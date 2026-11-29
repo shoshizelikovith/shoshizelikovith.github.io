@@ -111,7 +111,7 @@ function hook(id,rows,tipf){const tip=$('#tip');document.querySelectorAll('#'+id
   b.onmouseleave=()=>tip.style.display='none';b.onclick=b.onmousemove})}
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'-';
 function lineYears(L,title){if(!L)return '';const rows=Object.entries(L.by_year);
-  return `<div class="card"><h3>${title}</h3>${tbl(['שנה','רוכשות','מהן חדשות','נטו'],rows.map(([y,v])=>[y,fmt(v.buyers),v.new!=null?fmt(v.new):'-',ils(v.net)]))}<div class="note">סה״כ מאז 2016: ${ils(L.net)}, ${fmt(L.buyers)} רוכשות שונות.</div></div>`}
+  return `<div class="card"><h3>${title}</h3>${tbl(['שנה','רוכשות באשראי','מהן חדשות','סה״כ הכנסה','מזה לא באשראי'],rows.map(([y,v])=>[y,v.buyers!=null?fmt(v.buyers):'-',v.new!=null?fmt(v.new):'-',ils(v.net),v.other?ils(v.other):'-']))}<div class="note">סה״כ מאז 2016: ${ils(L.net)}${L.other?` (מזה ${ils(L.other)} בהעברות, שיקים ומזומן)`:''}.</div></div>`}
 
 function render(D){
   const A=D.audience||{},S=D.since9||{},C=D.club||{},W=D.wa||{},L=D.leads||{},X=D.cross||{},N=X.names||{},LN=D.lines||{},CH=D.club_hist||{};
@@ -130,16 +130,16 @@ function render(D){
      D.changes.length?'<ul style="margin:0;padding-inline-start:18px">'+D.changes.map(c=>`<li>${esc(c.k)}: ${fmt(c.from)} ← ${fmt(c.to)} <span style="opacity:.7">(${c.to>c.from?'+':''}${fmt(c.to-c.from)})</span></li>`).join('')+'</ul>':'<p style="margin:0">לא היו שינויים במדדים המרכזיים מאז המדידה הקודמת.</p>'}</div>
   <h2 style="margin-top:28px">תמונה כללית</h2><p class="lead-in">העסק במספרים, מ-2016 ועד היום.</p>
   <div class="grid g4">
-   <div class="card kpi"><div class="v">${ils(Y.reduce((a,y)=>a+y.net,0))}</div><div class="l">הכנסה נטו מאז 2016</div><div class="s">דרך קארדקום בלבד</div></div>
-   <div class="card kpi"><div class="v">${ils(D.last12)}</div><div class="l">12 החודשים האחרונים</div><div class="s">${trend!==null?`מול ${ils(D.prev12)} בשנה שלפני (${trend>0?'+':''}${trend}%)`:''}</div></div>
+   <div class="card kpi"><div class="v">${ils(Y.reduce((a,y)=>a+y.net,0))}</div><div class="l">הכנסה נטו מאז 2016</div><div class="s">${ils(Y.reduce((a,y)=>a+(y.credit||0),0))} באשראי, ${ils(Y.reduce((a,y)=>a+(y.other||0),0))} בהעברות, שיקים ומזומן</div></div>
+   <div class="card kpi"><div class="v">${ils(D.last12)}</div><div class="l">12 החודשים האחרונים (אשראי)</div><div class="s">${trend!==null?`מול ${ils(D.prev12)} בשנה שלפני (${trend>0?'+':''}${trend}%)`:''}</div></div>
    <div class="card kpi"><div class="v">${fmt(X.payers)}</div><div class="l">לקוחות משלמות שונות מאז 2016</div><div class="s">ממוצע ${ils(X.ltv_avg)} ללקוחה, חציון ${ils(X.ltv_median)}</div></div>
    <div class="card kpi"><div class="v">${X.top10pct_share??'-'}%</div><div class="l">מההכנסה מגיעה מ-10% הלקוחות הגדולות</div></div>
   </div>
   <div class="card" style="margin-top:14px"><h3>הכנסה נטו לפי שנה</h3>${vbars(Y,y=>y.net,y=>y.y,null,'chY')}
-   <div class="note">2017 חלקית: לקארדקום חסרים 101 ימים בין ינואר לאוגוסט. 2026 עד ${esc(D.coverage&&D.coverage.to)}.</div></div>
+   ${tbl(['שנה','אשראי','העברות, שיקים ומזומן','סה״כ'],Y.slice().reverse().map(y=>[y.y,ils(y.credit),ils(y.other),ils(y.net)]))}<div class="note">כולל מע״מ. 2017 לפי חשבוניות האשראי, כי בעסקאות חסרים 101 ימים. 2026 עד ${esc(D.coverage&&D.coverage.to)}. תשלומים שלא הופקה עליהם חשבונית לא כלולים.</div></div>
   <div class="grid g2" style="margin-top:14px">
    <div class="card"><h3>הכנסה לפי קו מוצר, כל השנים</h3>${hbars(Object.entries(LN).filter(([k])=>!/תשלום פתוח/.test(k)).sort((a,b)=>b[1].net-a[1].net),r=>r[1].net,r=>esc(r[0])+` <small style="color:var(--soft)">(${fmt(r[1].buyers)})</small>`,ils)}
-    <div class="note">״לא מסווג״ הם בעיקר חיובי הוראות קבע ותשלומים ישנים (2016-2021) שאין להם שם מוצר בקארדקום.</div></div>
+    <div class="note">אשראי + העברות, שיקים ומזומן. ״לא מסווג״ = חיובים ומסמכים ישנים (בעיקר 2016-2021) שאין עליהם שם מוצר.</div>${D.methods?`<h3 style="margin-top:18px">איך שילמו מי שלא שילמה באשראי</h3>${hbars(Object.entries(D.methods).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]),r=>r[1],r=>esc(r[0]),ils)}`:''}</div>
    <div class="card"><h3>הלקוחות חוזרות - כמה מוצרים כל אחת קנתה</h3>${tbl(['קנתה','לקוחות','חלק מההכנסה','ממוצע ללקוחה'],(X.by_lines||[]).map(r=>[esc(r.label),fmt(r.people),r.share+'%',ils(r.avg)]))}
     <h3 style="margin-top:18px">לפי שנה: לקוחות חדשות מול חוזרות</h3>${tbl(['שנה','חדשות','מהן','חוזרות','מהן'],(X.by_year||[]).map(y=>[y.year,fmt(y.new_people),ils(y.new),fmt(y.returning_people),ils(y.returning)]))}
     <div class="note">״חוזרת״ = קנתה משהו בשנה קודמת. מ-2024 רוב ההכנסה מגיעה מלקוחות חוזרות.</div></div>
@@ -259,9 +259,9 @@ function render(D){
   o+=`<section id="web"><h2>שושי ברשת</h2><p class="lead-in">אזכורים שבוודאות מדברים על שושי: תקשורת, פודקאסטים, הרצאות ורשתות.</p><div class="grid g2">`+
    (Wb.items||[]).map(m=>`<a class="card asset" href="${esc(m.url)}" target="_blank" rel="noopener"><span class="tag">${esc(m.type)}</span><h4 style="margin-top:6px">${esc(m.title)}</h4><p>${esc(m.source)}${m.date?' · '+esc(m.date):''}</p><p style="margin-top:6px;color:var(--navy)">${esc(m.summary)}</p>${m.numbers&&!/לא פורסם|לא נמדד/.test(m.numbers)?`<div class="meta"><b>${esc(m.numbers)}</b></div>`:''}</a>`).join('')+`</div></section>`;
 
-  o+=`<p class="note" style="margin-top:40px">איך נספר: הכנסה = קארדקום (מסופים 35061 ו-44196), נטו אחרי ביטולים. ״לקוחה״ = מייל או טלפון, מאוחדים כשהם מופיעים יחד ברב מסר. ״קנתה X ואחר כך Y״ = התאריך הראשון של Y אחרי התאריך הראשון של X, לפי קארדקום ולפי רשימות הרוכשות. העברות בנקאיות, ביט ומזומן לא כלולים. בדף אין שמות, טלפונים או מיילים.</p>`;
+  o+=`<p class="note" style="margin-top:40px">איך נספר: הכנסה = קארדקום (מסופים 35061 ו-44196): עסקאות אשראי, וחשבוניות שהופקו על העברות, שיקים ומזומן. נטו אחרי ביטולים, כולל מע״מ. ״לקוחה״ = מייל או טלפון, מאוחדים כשהם מופיעים יחד ברב מסר. ״קנתה X ואחר כך Y״ = התאריך הראשון של Y אחרי התאריך הראשון של X, לפי קארדקום ולפי רשימות הרוכשות. תשלום שלא הופקה עליו חשבונית לא כלול. בדף אין שמות, טלפונים או מיילים.</p>`;
   $('#app').innerHTML=o;
-  hook('chY',Y,y=>`<b>${y.y}: ${ils(y.net)}</b>${fmt(y.buyers)} רוכשות`);
+  hook('chY',Y,y=>`<b>${y.y}: ${ils(y.net)}</b>אשראי: ${ils(y.credit)}<br>העברות, שיקים ומזומן: ${ils(y.other)}<br>${fmt(y.buyers)} רוכשות באשראי`);
   hook('chM',M,x=>`<b>${ml(x.m)}: ${ils(x.net)}</b>${fmt(x.n)} עסקאות<br>`+Object.entries(x.cats).sort((a,c)=>c[1]-a[1]).map(([k,v])=>esc(k)+': '+fmt(v)).join('<br>'));
 }
 function academyBlock(a){
