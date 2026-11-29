@@ -119,7 +119,7 @@ function render(D){
   const flowRow=(a,b)=>{const f=flow(a,b);return f?[`${esc(N[a])} ← ${esc(N[b])}`,fmt(f.of),fmt(f.n),pct(f.n,f.of),ils(f.revenue_to)]:null};
   const flowTbl=pairs=>tbl(['קנתה קודם ← ואחר כך','קנו את הראשון','המשיכו','אחוז','הכסף מההמשך'],pairs.map(p=>flowRow(...p)).filter(Boolean));
   const trend=D.prev12?Math.round((D.last12-D.prev12)/D.prev12*100):null;
-  const nav=[['sum','תמונה כללית'],['mental','אימון מנטלי והמועדון'],['couple','זוגיות'],['practice','תרגול והמשך'],['magnetit','מגנטית'],['school','בית הספר למאמנות'],['academy','אתר הקורסים'],['camp','קמפיינים'],['free','תוכן חינמי וקהלים'],['now','השקה נוכחית'],['assets','נכסים'],['web','ברשת']];
+  const nav=[['sum','תמונה כללית'],['products','המוצרים היום'],['mental','אימון מנטלי והמועדון'],['couple','זוגיות'],['practice','תרגול והמשך'],['magnetit','מגנטית'],['school','בית הספר למאמנות'],['academy','אתר הקורסים'],['clips','סרטונים קצרים'],['camp','קמפיינים'],['free','תוכן חינמי וקהלים'],['now','השקה נוכחית'],['assets','נכסים'],['web','ברשת']];
   let o=`<header><h1>תמונת מצב - <span>העסק של שושי זליקוביץ</span></h1>
   <div class="upd">עודכן ${esc(D.built)}. מתעדכן כל שבוע. כל המספרים נמדדו מהמערכות עצמן (קארדקום מ-${esc(D.coverage&&D.coverage.from)}, רב מסר, סקולר, אתר הקורסים, ווטסאפ, יוטיוב ו-Meta). מה שלא נמדד כתוב כך.</div></header>
   <nav>${nav.map(([a,b])=>`<a href="#${a}">${b}</a>`).join('')}</nav>`;
@@ -144,6 +144,16 @@ function render(D){
     <h3 style="margin-top:18px">לפי שנה: לקוחות חדשות מול חוזרות</h3>${tbl(['שנה','חדשות','מהן','חוזרות','מהן'],(X.by_year||[]).map(y=>[y.year,fmt(y.new_people),ils(y.new),fmt(y.returning_people),ils(y.returning)]))}
     <div class="note">״חוזרת״ = קנתה משהו בשנה קודמת. מ-2024 רוב ההכנסה מגיעה מלקוחות חוזרות.</div></div>
   </div></section>`;
+
+  // ===== המוצרים היום
+  const PR=D.products||{};const pcard=(p,extra)=>{const inner=`<h4>${esc(p.name)}</h4><p>${esc(p.what||'')}</p><div class="meta">${p.price?'<b>מחיר:</b> '+esc(p.price)+'<br>':''}${p.where?'<b>איפה:</b> '+esc(p.where)+'<br>':''}<b>מצב:</b> ${esc(p.status)}</div>`;return p.page?`<a class="card asset" href="${esc(p.page)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="card asset">${inner}</div>`};
+  const IP=PR.in_progress||{};
+  o+=`<section id="products"><h2>המוצרים היום - מה אפשר למכור</h2><p class="lead-in">מה נמכר עכשיו, מה מוכן ואפשר למכור אבל אין לו עדיין דף מכירה, ומה בבנייה. לחיצה פותחת את הדף.</p>
+  <h3>נמכר עכשיו <span class="tag">${(PR.ready||[]).length}</span></h3><div class="grid g3">${(PR.ready||[]).map(p=>pcard(p)).join('')}</div>
+  <h3 style="margin-top:22px">מוכן למכירה, בלי דף מכירה <span class="tag">${(PR.can_sell_no_page||[]).length}</span></h3><div class="grid g3">${(PR.can_sell_no_page||[]).map(p=>pcard(p)).join('')}</div>
+  <h3 style="margin-top:22px">בבנייה</h3><div class="card"><h4 style="margin:0 0 6px;font-size:18px">${esc(IP.name)}</h4><p style="margin:0 0 10px;color:var(--soft)">${esc(IP.what)}</p><b>מה חסר כדי להשיק:</b><ul style="margin:6px 0 0;padding-inline-start:20px">${(IP.missing||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>
+  <h3 style="margin-top:22px">חינמי - מביא קהל</h3><div class="grid g3">${(PR.free||[]).map(p=>pcard(p)).join('')}</div>
+  <p class="note">עודכן ${esc(PR.updated)}. מחירי ״מוכן למכירה״ עוד לא נקבעו.</p></section>`;
 
   // ===== אימון מנטלי
   const CY=Object.entries(CH.by_year||{});
@@ -211,6 +221,12 @@ function render(D){
   o+=`<section id="academy"><h2>אתר הקורסים (האקדמיה)</h2><p class="lead-in">כל הקורסים המוקלטים מהשנים הקודמות.</p>${academyBlock(D.academy)}
    <div class="card" style="margin-top:14px"><h3>הקורסים בסקולר היום</h3>${tbl(['קורס','שיעורים','תלמידות','פעילות'],(D.schooler||[]).map(c=>[esc(c.name),fmt(c.lessons),fmt(c.total),fmt(c.active)]))}</div></section>`;
 
+  // ===== סרטונים קצרים
+  const CL=D.clips||{lessons:[]};const ncl=CL.lessons.reduce((a,l)=>a+l.clips.length,0);
+  o+=`<section id="clips"><h2>סרטוני התוכן הקצרים מהשיעורים</h2><p class="lead-in">${fmt(ncl)} סרטונים קצרים ערוכים מ-${fmt(CL.lessons.length)} שיעורים של אשה רוצה עושה 2026. הם משמשים גם לרשתות וגם כמאגר שהבוטית באפליקציה תתאים לכל אשה לפי הקושי שלה. לחיצה על שם השיעור פותחת את תיקיית הסרטונים בדרייב.</p>`+
+   CL.lessons.map(l=>`<div class="card" style="margin-top:12px"><h3>${l.folder?`<a href="${esc(l.folder)}" target="_blank" rel="noopener" style="color:var(--purple)">שיעור ${esc(l.lesson)} - ${esc(l.name)}</a>`:`שיעור ${esc(l.lesson)} - ${esc(l.name)}`} <span class="tag">${l.clips.length}</span></h3>${tbl(['סרטון','אורך','על מה'],l.clips.map(c=>[c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(c.title)}</a>`:esc(c.title),esc(c.duration),esc(c.summary)]))}</div>`).join('')+
+   `<p class="note">הקטלוג עודכן ${esc(CL.updated)}. ייתכן שצפייה בתיקייה בדרייב דורשת הרשאה מהחשבון של שושי.</p></section>`;
+
   // ===== קמפיינים
   o+=`<section id="camp"><h2>הקמפיינים הגדולים</h2><p class="lead-in">חלונות זמן שבהם המכירות קפצו, לפי קארדקום. 25 הגדולים מכל השנים.</p><div class="card">${tbl(['מוצר','מ-','עד','רוכשות חדשות','סכום','מחירים (כמות)'],(D.campaigns||[]).map(c=>[esc(c.names||c.line),esc(c.from),esc(c.to),fmt(c.new),ils(c.gross),esc(c.prices)]))}</div></section>`;
 
@@ -231,7 +247,14 @@ function render(D){
   <div class="grid g2" style="margin-top:14px">
    <div class="card"><h3>קהלים לפי ערוץ</h3>${tbl(['ערוץ','גודל','פרטים'],[['רשימת המייל',fmt(A.mail_active),'נמענות פעילות'],['פייסבוק',fmt(A.fb&&A.fb.followers),esc(A.fb&&A.fb.page)],['אינסטגרם',fmt(A.ig&&A.ig.followers),`${fmt(A.ig&&A.ig.media_count)} פוסטים`],['יוטיוב',fmt(A.yt&&A.yt.subscribers),`${fmt(A.yt&&A.yt.total_views)} צפיות`],['ווטסאפ - הקבוצות של שושי',fmt(W.groups_sum),`${fmt((W.groups||[]).length)} קבוצות, יש חפיפה`]])}
     <h3 style="margin-top:18px">קבוצות הווטסאפ</h3>${tbl(['קבוצה','סוג','חברות'],(W.groups||[]).map(g=>[esc(g.name),esc(g.kind),fmt(g.n)]))}</div>
-   <div class="card"><h3>הסרטונים הנצפים ביוטיוב</h3>${tbl(['סרטון','צפיות','פורסם'],(A.yt_top||[]).slice(0,10).map(v=>[`<a href="${esc(v.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(v.title)}</a>`,fmt(v.views),esc(v.published)]))}</div></div></section>`;
+   <div class="card"><h3>רשתות חברתיות</h3>${(()=>{const so=D.social||{},yt=so.youtube||{},ig=so.instagram||{},fb=so.facebook||{};return tbl(['',''],[
+     ['יוטיוב - פעיל מאז',esc(yt.since)],['יוטיוב - מנויים',fmt(yt.subscribers)],['יוטיוב - סרטונים ציבוריים',fmt(yt.videos_public)],['יוטיוב - צפיות בסך הכל',fmt(yt.views_total)],
+     ['יוטיוב - Shorts',`${fmt(yt.shorts&&yt.shorts.n)} סרטונים, ${fmt(yt.shorts&&yt.shorts.views)} צפיות`],
+     ['אינסטגרם - עוקבות',fmt(ig.followers_count)],['אינסטגרם - פוסטים',fmt(ig.media_count)],['אינסטגרם - רילס (צפיות)','לא נמדד: חסרה הרשאת Insights באפליקציה של Meta'],['אינסטגרם - לייקים ממוצעים לרילס',fmt(ig.reels_avg_likes)],
+     ['פייסבוק - עוקבים',fmt(fb.followers)],['פייסבוק - רילס',`${fmt(fb.reels_in_api)} רילס, ${fmt(fb.reels_views_api)} צפיות לפי ה-API. בדף העמוד מוצג ${esc(fb.reels_views_page)}`]])})()}
+    <div class="note">הפער בצפיות הרילס בפייסבוק (8 אלף ב-API מול 1.8 מיליון בדף) עוד לא נבדק. ייתכן שהמספר בדף כולל רילס ששותפו או סרטונים שאינם רילס.</div></div></div>
+  ${(()=>{const yt=(D.social||{}).youtube||{};const YY=Object.entries(yt.by_year||{});return `<div class="grid g2" style="margin-top:14px"><div class="card"><h3>יוטיוב לפי שנת העלאה</h3>${tbl(['שנה','סרטונים','מהם Shorts','צפיות'],YY.map(([y,v])=>[y,fmt(v.videos),fmt(v.shorts),fmt(v.views)]))}</div>
+   <div class="card"><h3>הסרטונים הנצפים ביוטיוב</h3>${tbl(['סרטון','צפיות','פורסם'],(yt.top||[]).map(v=>[`<a href="${esc(v.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(v.title)}</a>`,fmt(v.views),esc(v.published)]))}</div></div>`})()}</section>`;
 
   // ===== השקה נוכחית
   const K=L.by_kind||{},CHn=L.by_channel||{},SR=L.by_source||{},M=D.monthly||[];
