@@ -179,6 +179,19 @@ function render(D){
   // ===== זוגיות
   const a2=D.alm297||{},i97=X.ilm297||{},ia=i97.after||{};
   o+=`<section id="couple"><h2>זוגיות - להיות אשה ואשה ללא מאמץ</h2><p class="lead-in">להיות אשה הוא הקורס הוותיק והגדול. אשה ללא מאמץ נמכר ב-2025 ב-297, ומ-2026 הוא ממגנטת ויודעת.</p>
+  ${(()=>{const H=X.lehiyot||{};return `<div class="card" style="margin-bottom:14px"><h3>להיות אשה - כמה נשים קנו את הקורס, מכל המקורות</h3>
+   <div class="grid g4" style="margin-bottom:12px">
+    <div class="kpi"><div class="v" style="font-size:30px">${fmt(H.women_total)}</div><div class="l">נשים שונות קנו את להיות אשה</div><div class="s">איחוד קארדקום, חשבוניות ורשימות הלקוחות ברב מסר</div></div>
+    <div class="kpi"><div class="v" style="font-size:30px">${fmt(H.with_payment_record)}</div><div class="l">מהן עם תשלום רשום בקארדקום</div><div class="s">${fmt(H.paid_credit)} באשראי, ${fmt(H.paid_other)} בהעברה, שיק או מזומן</div></div>
+    <div class="kpi"><div class="v" style="font-size:30px">${ils(H.revenue)}</div><div class="l">הכנסה מלהיות אשה</div><div class="s">ממוצע ${ils(H.avg_paid)} לרוכשת</div></div>
+    <div class="kpi"><div class="v" style="font-size:30px">${fmt(H.in_main_customers_list)}</div><div class="l">ברשימת ״זוגיות - לקוחות (תוכנית אינטרנטית)״</div><div class="s">${fmt(H.in_rm_lists)} בכל רשימות הלקוחות והמחזורים</div></div>
+   </div>
+   <div class="grid g3">
+    <div>${tbl(['שנת רכישה ראשונה','נשים'],Object.entries(H.by_first_year||{}).filter(([y])=>y!=='????').map(([y,n])=>[y,fmt(n)]))}</div>
+    <div>${tbl(['כמה שילמה בסך הכל','נשים'],Object.entries(H.paid_buckets||{}).map(([k,n])=>[k+' ₪',fmt(n)]))}<div class="note">המחירים הנפוצים בעסקאות: ${(H.common_prices||[]).slice(0,8).map(([p,n])=>fmt(p)+' ₪ ('+fmt(n)+')').join(', ')}. חלק מהם הם תשלום אחד מתוך כמה.</div></div>
+    <div>${tbl(['מה קנו אחרי להיות אשה','נשים'],Object.entries(H.then||{}).filter(([k,v])=>v).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(N[k]),fmt(v)]))}</div>
+   </div>
+   <div class="note">${fmt(H.rm_only_no_payment)} נשים מופיעות ברשימות הלקוחות ברב מסר בלי תשלום רשום בקארדקום. רובן כנראה קנו לפני 2016 (קארדקום מתחיל ב-3.2016) או שילמו מכתובת מייל אחרת. שנת הרכישה שלהן לפי תאריך ההצטרפות לרשימה, שלפעמים הוא תאריך ייבוא.</div></div>`})()}
   <div class="grid g2">${lineYears(LN['זוגיות - להיות אשה'],'להיות אשה לפי שנה')}${lineYears(LN['זוגיות - אשה ללא מאמץ'],'אשה ללא מאמץ לפי שנה')}</div>
   <div class="card" style="margin-top:14px"><h3>אשה ללא מאמץ ב-297 (${esc(a2.first)} עד ${esc(a2.last)})</h3>
    <div class="grid g4" style="margin-bottom:12px">
