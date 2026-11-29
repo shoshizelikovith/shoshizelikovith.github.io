@@ -104,89 +104,147 @@ function hbars(rows,val,lab,unit){const mx=Math.max(...rows.map(val),1);
   return rows.map(r=>`<div class="hbar"><div>${lab(r)}</div><div class="t"><i style="width:${Math.max(2,val(r)/mx*100)}%"></i></div><div class="v">${unit(val(r))}</div></div>`).join('')}
 function tbl(head,rows){return `<table><thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td${i>0&&/^[\d,.₪ %]+$/.test(String(c).replace(/<[^>]+>/g,''))?' class="n"':''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 
-function render(D){
-  const A=D.audience||{},S=D.since9||{},C=D.club||{},W=D.wa||{},L=D.leads||{};
-  const sch=(D.schooler||[]).reduce((a,c)=>a+c.total,0);
-  const trend=D.prev12?Math.round((D.last12-D.prev12)/D.prev12*100):null;
-  let o=`<header><h1>תמונת מצב - <span>העסק של שושי זליקוביץ</span></h1>
-  <div class="upd">עודכן ${esc(D.built)}. מתעדכן כל שבוע. כל המספרים נמדדו מהמערכות עצמן. מה שלא נמדד כתוב כך.</div></header>
-  <nav><a href="#sum">תמונה כללית</a><a href="#sales">מכירות</a><a href="#cust">מאיפה הלקוחות</a><a href="#cyc">קורסים ומחזורים</a><a href="#aud">קהלים</a><a href="#wa">ווטסאפ</a><a href="#assets">נכסים דיגיטליים</a><a href="#web">ברשת</a></nav>`;
+function vbars(rows,val,lab,tipf,id){const mx=Math.max(...rows.map(val),1);
+  return `<div class="chart" id="${id}">${rows.map((r,i)=>`<div class="bar" data-i="${i}" style="height:${Math.max(1,val(r)/mx*100)}%"></div>`).join('')}</div><div class="xl">${rows.map(r=>`<span>${lab(r)}</span>`).join('')}</div>`}
+function hook(id,rows,tipf){const tip=$('#tip');document.querySelectorAll('#'+id+' .bar').forEach(b=>{
+  b.onmousemove=e=>{tip.innerHTML=tipf(rows[+b.dataset.i]);tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,e.clientX-w/2))+'px';tip.style.top=(e.clientY-tip.offsetHeight-14)+'px'};
+  b.onmouseleave=()=>tip.style.display='none';b.onclick=b.onmousemove})}
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+function lineYears(L,title){if(!L)return '';const rows=Object.entries(L.by_year);
+  return `<div class="card"><h3>${title}</h3>${tbl(['שנה','רוכשות','מהן חדשות','נטו'],rows.map(([y,v])=>[y,fmt(v.buyers),v.new!=null?fmt(v.new):'-',ils(v.net)]))}<div class="note">סה״כ מאז 2016: ${ils(L.net)}, ${fmt(L.buyers)} רוכשות שונות.</div></div>`}
 
-  // מה השתנה
+function render(D){
+  const A=D.audience||{},S=D.since9||{},C=D.club||{},W=D.wa||{},L=D.leads||{},X=D.cross||{},N=X.names||{},LN=D.lines||{},CH=D.club_hist||{};
+  const flow=(a,b)=>(X.flows||[]).find(f=>f.from===a&&f.to===b);
+  const flowRow=(a,b)=>{const f=flow(a,b);return f?[`${esc(N[a])} ← ${esc(N[b])}`,fmt(f.of),fmt(f.n),pct(f.n,f.of),ils(f.revenue_to)]:null};
+  const flowTbl=pairs=>tbl(['קנתה קודם ← ואחר כך','קנו את הראשון','המשיכו','אחוז','הכסף מההמשך'],pairs.map(p=>flowRow(...p)).filter(Boolean));
+  const trend=D.prev12?Math.round((D.last12-D.prev12)/D.prev12*100):null;
+  const nav=[['sum','תמונה כללית'],['mental','אימון מנטלי והמועדון'],['couple','זוגיות'],['practice','תרגול והמשך'],['magnetit','מגנטית'],['school','בית הספר למאמנות'],['academy','אתר הקורסים'],['camp','קמפיינים'],['free','תוכן חינמי וקהלים'],['now','השקה נוכחית'],['assets','נכסים'],['web','ברשת']];
+  let o=`<header><h1>תמונת מצב - <span>העסק של שושי זליקוביץ</span></h1>
+  <div class="upd">עודכן ${esc(D.built)}. מתעדכן כל שבוע. כל המספרים נמדדו מהמערכות עצמן (קארדקום מ-${esc(D.coverage&&D.coverage.from)}, רב מסר, סקולר, אתר הקורסים, ווטסאפ, יוטיוב ו-Meta). מה שלא נמדד כתוב כך.</div></header>
+  <nav>${nav.map(([a,b])=>`<a href="#${a}">${b}</a>`).join('')}</nav>`;
+
+  // ===== תמונה כללית
+  const Y=D.years||[];
   o+=`<section id="sum"><div class="chg"><h3>מה השתנה השבוע</h3>${D.first_measure?'<p style="margin:0">זו המדידה הראשונה (29.11.2026). מהשבוע הבא יופיעו כאן השינויים מול השבוע הקודם.</p>':
      D.changes.length?'<ul style="margin:0;padding-inline-start:18px">'+D.changes.map(c=>`<li>${esc(c.k)}: ${fmt(c.from)} ← ${fmt(c.to)} <span style="opacity:.7">(${c.to>c.from?'+':''}${fmt(c.to-c.from)})</span></li>`).join('')+'</ul>':'<p style="margin:0">לא היו שינויים במדדים המרכזיים מאז המדידה הקודמת.</p>'}</div>
-  <h2 style="margin-top:28px">תמונה כללית</h2><p class="lead-in">המספרים המרכזיים של העסק, נכון להיום.</p>
+  <h2 style="margin-top:28px">תמונה כללית</h2><p class="lead-in">העסק במספרים, מ-2016 ועד היום.</p>
   <div class="grid g4">
-   <div class="card kpi"><div class="v">${ils(D.last12)}</div><div class="l">הכנסה ב-12 החודשים האחרונים (נטו)</div><div class="s">${trend!==null?`לעומת ${ils(D.prev12)} בשנה שלפני (${trend>0?'+':''}${trend}%)`:''}</div></div>
-   <div class="card kpi"><div class="v">${ils(S.net)}</div><div class="l">מכירות מ-1.9.2026</div><div class="s">${fmt(S.tx)} עסקאות</div></div>
-   <div class="card kpi"><div class="v">${ils(C.monthly)}</div><div class="l">הכנסה חודשית קבועה מהמועדון</div><div class="s">${fmt(C.active)} הוראות קבע פעילות</div></div>
-   <div class="card kpi"><div class="v">${fmt(sch)}</div><div class="l">תלמידות בקורסים בסקולר</div><div class="s">${fmt((D.schooler||[]).length)} קורסים</div></div>
-   <div class="card kpi"><div class="v">${fmt(A.mail_active)}</div><div class="l">נמענות פעילות ברשימת המייל</div><div class="s">מתוך ${fmt(A.mail_total)} שנרשמו אי פעם</div></div>
-   <div class="card kpi"><div class="v">${fmt(A.fb&&A.fb.followers)}</div><div class="l">עוקבים בעמוד הפייסבוק</div></div>
-   <div class="card kpi"><div class="v">${fmt(W.contacts)}</div><div class="l">אנשי קשר בווטסאפ העסקי</div><div class="s">הערכה</div></div>
-   <div class="card kpi"><div class="v">${fmt(A.yt&&A.yt.total_views)}</div><div class="l">צפיות ביוטיוב</div><div class="s">${fmt(A.yt&&A.yt.subscribers)} מנויים, ${fmt(A.yt&&A.yt.videos_public)} סרטונים</div></div>
-  </div></section>`;
-
-  // מכירות
-  const M=D.monthly||[];
-  o+=`<section id="sales"><h2>מכירות</h2><p class="lead-in">הכנסה נטו לפי חודש מקארדקום, מינואר 2024. העבירו את העכבר על עמודה לפירוט לפי מוצר. העברות בנקאיות, ביט ומזומן לא כלולים.</p>
-  <div class="card"><div class="chart" id="ch">${(()=>{const mx=Math.max(...M.map(x=>x.net),1);return M.map((x,i)=>`<div class="bar" data-i="${i}" style="height:${Math.max(1,x.net/mx*100)}%" aria-label="${ml(x.m)} ${x.net}"></div>`).join('')})()}</div>
-  <div class="xl">${M.map(x=>`<span>${['01','04','07','10'].includes(x.m.slice(5))?ml(x.m):''}</span>`).join('')}</div>
-  <details><summary>הטבלה המלאה לפי חודש</summary>${tbl(['חודש','נטו','עסקאות','פירוט'],M.slice().reverse().map(x=>[ml(x.m),ils(x.net),fmt(x.n),Object.entries(x.cats).map(([k,v])=>esc(k)+': '+fmt(v)).join(' · ')]))}</details></div>
+   <div class="card kpi"><div class="v">${ils(Y.reduce((a,y)=>a+y.net,0))}</div><div class="l">הכנסה נטו מאז 2016</div><div class="s">דרך קארדקום בלבד</div></div>
+   <div class="card kpi"><div class="v">${ils(D.last12)}</div><div class="l">12 החודשים האחרונים</div><div class="s">${trend!==null?`מול ${ils(D.prev12)} בשנה שלפני (${trend>0?'+':''}${trend}%)`:''}</div></div>
+   <div class="card kpi"><div class="v">${fmt(X.payers)}</div><div class="l">לקוחות משלמות שונות מאז 2016</div><div class="s">ממוצע ${ils(X.ltv_avg)} ללקוחה, חציון ${ils(X.ltv_median)}</div></div>
+   <div class="card kpi"><div class="v">${X.top10pct_share??'-'}%</div><div class="l">מההכנסה מגיעה מ-10% הלקוחות הגדולות</div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>הכנסה נטו לפי שנה</h3>${vbars(Y,y=>y.net,y=>y.y,null,'chY')}
+   <div class="note">2017 חלקית: לקארדקום חסרים 101 ימים בין ינואר לאוגוסט. 2026 עד ${esc(D.coverage&&D.coverage.to)}.</div></div>
   <div class="grid g2" style="margin-top:14px">
-   <div class="card"><h3>מ-1.9.2026 לפי מוצר</h3>${tbl(['מוצר','עסקאות','סכום','ביטולים'],(S.by_product||[]).map(r=>[esc(r.name),fmt(r.n),ils(r.gross),r.refunds?ils(r.refunds):'-']))}</div>
-   <div class="card"><h3>איך שילמו</h3>${hbars(S.by_payment||[],r=>r.amount,r=>esc(r.name)+` <small style="color:var(--soft)">(${fmt(r.n)})</small>`,ils)}
-    <h3 style="margin-top:20px">המועדון - הוראות קבע לפי מחיר חודשי</h3>${tbl(['מחיר','חברות'],Object.entries(C.by_price||{}).map(([p,n])=>[p+' ₪',fmt(n)]))}
-    <div class="note">${C.failed?`${fmt(C.failed.count)} חיובים שנכשלו מאז 1.9 (${ils(C.failed.amount)}).`:''}</div></div>
+   <div class="card"><h3>הכנסה לפי קו מוצר, כל השנים</h3>${hbars(Object.entries(LN).filter(([k])=>!/תשלום פתוח/.test(k)).sort((a,b)=>b[1].net-a[1].net),r=>r[1].net,r=>esc(r[0])+` <small style="color:var(--soft)">(${fmt(r[1].buyers)})</small>`,ils)}
+    <div class="note">״לא מסווג״ הם בעיקר חיובי הוראות קבע ותשלומים ישנים (2016-2021) שאין להם שם מוצר בקארדקום.</div></div>
+   <div class="card"><h3>הלקוחות חוזרות - כמה מוצרים כל אחת קנתה</h3>${tbl(['קנתה','לקוחות','חלק מההכנסה','ממוצע ללקוחה'],(X.by_lines||[]).map(r=>[esc(r.label),fmt(r.people),r.share+'%',ils(r.avg)]))}
+    <h3 style="margin-top:18px">לפי שנה: לקוחות חדשות מול חוזרות</h3>${tbl(['שנה','חדשות','מהן','חוזרות','מהן'],(X.by_year||[]).map(y=>[y.year,fmt(y.new_people),ils(y.new),fmt(y.returning_people),ils(y.returning)]))}
+    <div class="note">״חוזרת״ = קנתה משהו בשנה קודמת. מ-2024 רוב ההכנסה מגיעה מלקוחות חוזרות.</div></div>
   </div></section>`;
 
-  // לקוחות
-  const K=L.by_kind||{},CH=L.by_channel||{},SR=L.by_source||{};
-  o+=`<section id="cust"><h2>מאיפה הגיעו הלקוחות</h2><p class="lead-in">ההשקה של אשה ללא מאמץ (מ-20.10.2026): ${fmt(L.total_leads)} פניות, ${fmt(L.bought)} רכשו. כל פנייה נרשמה עם הערוץ ועם ההיסטוריה של הפונה.</p>
+  // ===== אימון מנטלי
+  const CY=Object.entries(CH.by_year||{});
+  o+=`<section id="mental"><h2>אימון מנטלי - המועדון וקורס אשה רוצה עושה</h2><p class="lead-in">המועדון הוא מנוי חודשי מתחדש. השם שלו השתנה לאורך השנים, וכאן הוא מוצג כרצף אחד.</p>
+  <div class="grid g4">
+   <div class="card kpi"><div class="v">${fmt(CH.active_now&&CH.active_now.count)}</div><div class="l">מנויות פעילות היום</div><div class="s">${ils(CH.active_now&&CH.active_now.monthly_income_if_all_charged)} בחודש</div></div>
+   <div class="card kpi"><div class="v">${fmt(CH.started)}</div><div class="l">פעמים שאשה הצטרפה למועדון מאז 2017</div></div>
+   <div class="card kpi"><div class="v">${fmt(CH.avg_life)}</div><div class="l">חודשים בממוצע עד עזיבה</div><div class="s">חציון ${fmt(CH.median_life)} חודשים</div></div>
+   <div class="card kpi"><div class="v">${ils(LN['אימון מנטלי - המועדון']&&LN['אימון מנטלי - המועדון'].net)}</div><div class="l">הכנסה מהמועדון מאז 2017</div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>השמות של המועדון לאורך השנים</h3>${tbl(['שם','מ-','עד','מחיר נפוץ','משלמות','הכנסה','חודשים בממוצע'],(CH.by_name||[]).map(n=>[esc(n.name),esc(n.from),esc(n.to),n.price?n.price+' ₪':'-',fmt(n.payers),ils(n.gross),n.avg_months!=null?fmt(n.avg_months):'-']))}
+   <div class="note">מנויות ותיקות ממשיכות להיות מחויבות תחת השם הישן, ולכן תאריך הסיום של שם ישן יכול להיות היום.</div></div>
+  <div class="card" style="margin-top:14px"><h3>המועדון לפי שנה</h3>${tbl(['שנה','הצטרפו','עזבו','פעילות בסוף השנה','משלמות בשנה','הכנסה','מחיר ממוצע','חודשים עד עזיבה'],CY.map(([y,v])=>[y,fmt(v.starts),fmt(v.ends),fmt(v.active_end_of_year),fmt(v.payers),ils(v.income_monthly_charges),v.avg_price?fmt(v.avg_price)+' ₪':'-',v.avg_life_months_of_ended!=null?fmt(v.avg_life_months_of_ended):'-']))}
+   <div class="note">״עזבה״ = לא חויבה 40 יום (אין בקארדקום תאריך ביטול). מנוי שנתי: ${Object.entries(CH.annual||{}).map(([y,v])=>`${y}: ${fmt(v.buyers)} מנויות (${ils(v.gross)})`).join(' · ')}.</div></div>
+  <div class="grid g2" style="margin-top:14px">
+   <div class="card"><h3>כמה זמן נשארות</h3>${hbars(Object.entries(CH.life||{}),r=>r[1],r=>esc(r[0]),fmt)}<div class="note">מתוך ${fmt(CH.ended)} מנויות שעזבו.</div></div>
+   <div class="card"><h3>מאיפה מגיעות למועדון, ולאן ממשיכות</h3>${flowTbl([['lehiyot','club'],['coaching','club'],['practice','club'],['ilm','club'],['club','lehiyot'],['club','practice'],['club','mental'],['club','ilm']])}</div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">${lineYears(LN['אימון מנטלי - קורסים וסדנאות (כולל אשה רוצה עושה)'],'קורס אשה רוצה עושה וסדנאות האימון המנטלי')}
+   <div class="card"><h3>מחזור 2026 ומועדון 2027</h3>${tbl(['',''],[['חברות במועדון אשה רוצה עושה (רב מסר)',fmt(((D.rm_buyers||[]).find(r=>/מועדון אשה רוצה עושה/.test(r.product_line))||{}).unique_emails_in_line)],['קבוצת הווטסאפ של הקורס 2026',fmt(((W.groups||[]).find(g=>/אשה רוצה עושה 2026/.test(g.name))||{}).n)],['קבוצת הווטסאפ של מועדון 2027',fmt(((W.groups||[]).find(g=>/2027/.test(g.name))||{}).n)],['הוראות קבע במחיר 250 (המועדון החדש)',fmt(C.by_price&&C.by_price['250'])]])}</div>
+  </div></section>`;
+
+  // ===== זוגיות
+  const a2=D.alm297||{},i97=X.ilm297||{},ia=i97.after||{};
+  o+=`<section id="couple"><h2>זוגיות - להיות אשה ואשה ללא מאמץ</h2><p class="lead-in">להיות אשה הוא הקורס הוותיק והגדול. אשה ללא מאמץ נמכר ב-2025 ב-297, ומ-2026 הוא ממגנטת ויודעת.</p>
+  <div class="grid g2">${lineYears(LN['זוגיות - להיות אשה'],'להיות אשה לפי שנה')}${lineYears(LN['זוגיות - אשה ללא מאמץ'],'אשה ללא מאמץ לפי שנה')}</div>
+  <div class="card" style="margin-top:14px"><h3>אשה ללא מאמץ ב-297 (${esc(a2.first)} עד ${esc(a2.last)})</h3>
+   <div class="grid g4" style="margin-bottom:12px">
+    <div class="kpi"><div class="v" style="font-size:28px">${fmt(a2.at297&&a2.at297.buyers)}</div><div class="l">קנו ב-297</div><div class="s">${ils(a2.at297&&a2.at297.gross)}</div></div>
+    <div class="kpi"><div class="v" style="font-size:28px">${fmt(i97.new_to_shoshi)}</div><div class="l">מתוכן לא קנו משהו לפני כן</div><div class="s">מתוך ${fmt(i97.buyers)} (כולל 397)</div></div>
+    <div class="kpi"><div class="v" style="font-size:28px">${fmt(ia.lehiyot&&ia.lehiyot.n)}</div><div class="l">קנו אחר כך את להיות אשה</div><div class="s">${ils(ia.lehiyot&&ia.lehiyot.revenue)}${ia.lehiyot&&ia.lehiyot.prices&&ia.lehiyot.prices[0]?', בעיקר ב-'+fmt(ia.lehiyot.prices[0][0])+' ₪':''}</div></div>
+    <div class="kpi"><div class="v" style="font-size:28px">${fmt(ia.club&&ia.club.n)}</div><div class="l">הצטרפו אחר כך למועדון</div><div class="s">${ils(ia.club&&ia.club.revenue)} עד היום</div></div>
+   </div>
+   ${tbl(['מה קנו לפני ה-297','רוכשות'],Object.entries(i97.before||{}).filter(([k,v])=>v).map(([k,v])=>[esc(N[k]),fmt(v)]))}
+   ${tbl(['מה קנו אחרי ה-297','רוכשות','סכום'],Object.entries(ia).filter(([k,v])=>v.n).map(([k,v])=>[esc(N[k]),fmt(v.n),ils(v.revenue)]))}
+   <div class="note">מכירת להיות אשה לרוכשות ה-297: ${Object.entries(i97.lehiyot_after_by_month||{}).map(([m,n])=>`${ml(m)}: ${n}`).join(', ')||'-'}.</div></div>
+  <div class="grid g2" style="margin-top:14px">
+   <div class="card"><h3>מעברים בין קורסי הזוגיות</h3>${flowTbl([['lehiyot','ilm'],['lehiyot','practice'],['lehiyot','coaching'],['lehiyot','magnetit'],['parenting','lehiyot'],['lehiyot','school']])}</div>
+   <div class="card"><h3>מי קנתה את אשה ללא מאמץ ב-2026</h3>${tbl(['מאיפה הגיעה','רוכשות'],Object.entries(X.ilm2026_origin||{}).map(([k,v])=>[esc(k),fmt(v)]))}<div class="note">לפי כל מה שקנתה לפני כן, בקארדקום וברשימות הרוכשות ברב מסר. ${fmt(X.ilm2026_buyers)} רוכשות.</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">`;
+  const Yc=D.cycles||{};for(const[k,v]of Object.entries(Yc)){if(!/להיות אשה|הורות/.test(k))continue;const rows=Object.entries(v).sort();o+=`<div class="card"><h3>${esc(k)} - נרשמות לרשימות המחזורים</h3>${hbars(rows,r=>r[1].memberships,r=>r[0]+` <small style="color:var(--soft)">(${r[1].lists} רשימות)</small>`,fmt)}</div>`}
+  o+=`</div></section>`;
+
+  // ===== תרגול
+  o+=`<section id="practice"><h2>תרגול ותוכניות המשך לבוגרות</h2><p class="lead-in">בוגרות שקונות עוד תרגול, קבוצת המשך או תוכנית המשך.</p><div class="grid g2">${lineYears(LN['תרגול והמשך לבוגרות'],'תרגול והמשך לפי שנה')}
+   <div class="card"><h3>מי קונה תרגול</h3>${flowTbl([['lehiyot','practice'],['club','practice'],['ilm','practice'],['magnetit','practice'],['practice','club'],['practice','ilm']])}</div></div></section>`;
+
+  // ===== מגנטית
+  const MG=X.magnetit||{},MS=D.magnetit_sync||{},ML=LN['מגנטית']||{};
+  o+=`<section id="magnetit"><h2>מגנטית</h2><p class="lead-in">המוצר הקטן (57 / 87 ₪), נמכר מ-2026.</p><div class="grid g3">
+   <div class="card kpi"><div class="v">${fmt(MG.buyers_cardcom)}</div><div class="l">רוכשות בקארדקום</div><div class="s">${ils(ML.net)}</div></div>
+   <div class="card kpi"><div class="v">${fmt(MS.old_members)} / ${fmt(MS.new_members)}</div><div class="l">ברשימת המצטרפות ברב מסר הישן / החדש</div><div class="s">${fmt(MS.in_both)} בשתיהן, ${fmt(MS.only_new)} רק בחדש. הרשימות לא מסונכרנות אוטומטית.</div></div>
+   <div class="card kpi"><div class="v">${fmt(MG.before&&MG.before.lehiyot)}</div><div class="l">מהרוכשות הן בוגרות להיות אשה</div><div class="s">${fmt(MG.before&&MG.before.club)} היו במועדון</div></div></div>
+  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>מה קנו לפני מגנטית</h3>${tbl(['','רוכשות'],Object.entries(MG.before||{}).filter(([k,v])=>v).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(N[k]),fmt(v)]))}</div>
+   <div class="card"><h3>מה קנו אחרי מגנטית</h3>${tbl(['','רוכשות'],Object.entries(MG.then||{}).filter(([k,v])=>v).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(N[k]),fmt(v)]))}</div></div></section>`;
+
+  // ===== בית הספר
+  const O=D.overlaps||{};
+  o+=`<section id="school"><h2>בית הספר להכשרת מאמנות</h2><p class="lead-in">הכשרת מאמנות ״שלם״ וסופרוויז׳ן.</p><div class="grid g2">${lineYears(LN['בית הספר להכשרת מאמנות וסופרוויז׳ן'],'בית הספר לפי שנה')}
+   <div class="card"><h3>מחזורים והמשכיות</h3>${hbars(Object.entries(Yc['בית הספר להכשרת מאמנות']||{}).sort(),r=>r[1].memberships,r=>r[0],fmt)}
+   ${tbl(['','מתוך','המשיכו'],[['בוגרות בית הספר ← סופרוויז׳ן',fmt(O.academy_all_unique),fmt(O.academy_all_to_supervision)],['מאמנות שהן בוגרות להיות אשה',fmt(O.academy_all_to_lehiyot_isha&&O.academy_all_to_lehiyot_isha.of),fmt(O.academy_all_to_lehiyot_isha&&O.academy_all_to_lehiyot_isha.overlap)]])}</div></div></section>`;
+
+  // ===== אתר הקורסים
+  o+=`<section id="academy"><h2>אתר הקורסים (האקדמיה)</h2><p class="lead-in">כל הקורסים המוקלטים מהשנים הקודמות.</p>${academyBlock(D.academy)}
+   <div class="card" style="margin-top:14px"><h3>הקורסים בסקולר היום</h3>${tbl(['קורס','שיעורים','תלמידות','פעילות'],(D.schooler||[]).map(c=>[esc(c.name),fmt(c.lessons),fmt(c.total),fmt(c.active)]))}</div></section>`;
+
+  // ===== קמפיינים
+  o+=`<section id="camp"><h2>הקמפיינים הגדולים</h2><p class="lead-in">חלונות זמן שבהם המכירות קפצו, לפי קארדקום. 25 הגדולים מכל השנים.</p><div class="card">${tbl(['מוצר','מ-','עד','רוכשות חדשות','סכום','מחירים (כמות)'],(D.campaigns||[]).map(c=>[esc(c.names||c.line),esc(c.from),esc(c.to),fmt(c.new),ils(c.gross),esc(c.prices)]))}</div></section>`;
+
+  // ===== תוכן חינמי וקהלים
+  const F=D.free||{},FM=Object.entries(F.monthly||{});
+  o+=`<section id="free"><h2>תוכן חינמי וקהלים</h2><p class="lead-in">הדיוורים, הסדרות החינמיות, הקהלים בכל ערוץ.</p>
+  <div class="grid g4">
+   <div class="card kpi"><div class="v">${fmt(A.mail_active)}</div><div class="l">נמענות פעילות במייל</div></div>
+   <div class="card kpi"><div class="v">${fmt(A.fb&&A.fb.followers)}</div><div class="l">עוקבים בפייסבוק</div></div>
+   <div class="card kpi"><div class="v">${fmt(A.yt&&A.yt.total_views)}</div><div class="l">צפיות ביוטיוב</div><div class="s">${fmt(A.yt&&A.yt.subscribers)} מנויים</div></div>
+   <div class="card kpi"><div class="v">${fmt(W.contacts)}</div><div class="l">אנשי קשר בווטסאפ</div></div></div>
+  <div class="card" style="margin-top:14px"><h3>דיוורים חינמיים ב-12 החודשים האחרונים</h3>${tbl(['חודש','דיוורים','נשלחו','פתיחה','הקלקה'],FM.map(([m,v])=>[ml(m),fmt(v.messages),fmt(v.sent_total),v.open_rate_pct+'%',v.click_rate_pct+'%']))}
+   <div class="note">ביולי 2026 עבר הדיוור לרשימה נקייה של כ-4,700 נמענות פעילות, ולכן שיעור הפתיחה קפץ מ-12% ל-44%. פתיחות נמדדות בפיקסל ולכן הן הערכה.</div></div>
+  <div class="grid g2" style="margin-top:14px">
+   <div class="card"><h3>סדרת הסרטונים החינמית</h3>${tbl(['סרטון','נשלח','נמענות','פתיחות','הקלקות'],(F.series_new||[]).map(s=>[esc(s.name.replace(/^סדרה חינמית - /,'')),esc(s.sent_date),fmt(s.sent),fmt(s.opens),fmt(s.clicks)]))}</div>
+   <div class="card"><h3>סימניה נשית</h3>${tbl(['מייל','נשלח','נמענות','פתיחות','הקלקות'],(F.simaniya||[]).map(s=>[esc(s.name),esc(s.sent_date),fmt(s.sent),fmt(s.opens),fmt(s.clicks)]))}
+    <h3 style="margin-top:18px">נרשמות לתוכן חינמי</h3>${tbl(['מה','נרשמות'],(F.magnets||[]).filter(m=>m.n>1).map(m=>[esc(m.name),fmt(m.n)]))}</div></div>
+  <div class="grid g2" style="margin-top:14px">
+   <div class="card"><h3>קהלים לפי ערוץ</h3>${tbl(['ערוץ','גודל','פרטים'],[['רשימת המייל',fmt(A.mail_active),'נמענות פעילות'],['פייסבוק',fmt(A.fb&&A.fb.followers),esc(A.fb&&A.fb.page)],['אינסטגרם',fmt(A.ig&&A.ig.followers),`${fmt(A.ig&&A.ig.media_count)} פוסטים`],['יוטיוב',fmt(A.yt&&A.yt.subscribers),`${fmt(A.yt&&A.yt.total_views)} צפיות`],['ווטסאפ - הקבוצות של שושי',fmt(W.groups_sum),`${fmt((W.groups||[]).length)} קבוצות, יש חפיפה`]])}
+    <h3 style="margin-top:18px">קבוצות הווטסאפ</h3>${tbl(['קבוצה','סוג','חברות'],(W.groups||[]).map(g=>[esc(g.name),esc(g.kind),fmt(g.n)]))}</div>
+   <div class="card"><h3>הסרטונים הנצפים ביוטיוב</h3>${tbl(['סרטון','צפיות','פורסם'],(A.yt_top||[]).slice(0,10).map(v=>[`<a href="${esc(v.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(v.title)}</a>`,fmt(v.views),esc(v.published)]))}</div></div></section>`;
+
+  // ===== השקה נוכחית
+  const K=L.by_kind||{},CHn=L.by_channel||{},SR=L.by_source||{},M=D.monthly||[];
+  o+=`<section id="now"><h2>ההשקה הנוכחית ומכירות מ-1.9.2026</h2><p class="lead-in">${fmt(L.total_leads)} פניות מ-20.10.2026, ${fmt(L.bought)} רכשו. מכירות מ-1.9: ${ils(S.net)} ב-${fmt(S.tx)} עסקאות.</p>
   <div class="grid g3">
    <div class="card"><h3>מי קנתה</h3>${tbl(['סוג','פנו','קנו'],Object.entries(K).map(([k,v])=>[esc(k),fmt(v.leads),fmt(v.bought)]))}</div>
-   <div class="card"><h3>באיזה ערוץ</h3>${tbl(['ערוץ','פנו','קנו'],Object.entries(CH).map(([k,v])=>[esc(k),fmt(v.leads),fmt(v.bought)]))}</div>
-   <div class="card"><h3>מה הביא אותה</h3>${tbl(['מקור','פנו','קנו'],Object.entries(SR).map(([k,v])=>[esc(k),fmt(v.leads),fmt(v.bought)]))}</div>
-  </div><p class="note">״בוגרת קורס״ = אומתה כבוגרת וקיבלה את הצעת הבוגרות במחיר מופחת. ״לא בוגרת״ = לא למדה קורס קודם וקיבלה את ההצעה הרגילה. רובן מכירות את שושי מהמייל, מהסטטוס או מהקבוצות. מקור הפנייה מסווג לפי ההודעה הראשונה, ולכן הוא קירוב. המעקב התחיל ב-20.10.2026. מכירות לפני כן (ובהן אשה ללא מאמץ ביוני, באוגוסט ובספטמבר) מופיעות בטבלה למטה, בלי ערוץ.</p>
-  <div class="card" style="margin-top:14px"><h3>אשה ללא מאמץ - כל המכירות מדצמבר 2025</h3>${tbl(['חודש','סכום'],(D.ilm_year||[]).map(x=>[ml(x.m),ils(x.amount)]))}</div></section>`;
+   <div class="card"><h3>באיזה ערוץ</h3>${tbl(['ערוץ','פנו','קנו'],Object.entries(CHn).map(([k,v])=>[esc(k),fmt(v.leads),fmt(v.bought)]))}</div>
+   <div class="card"><h3>מה הביא אותה</h3>${tbl(['מקור','פנו','קנו'],Object.entries(SR).map(([k,v])=>[esc(k),fmt(v.leads),fmt(v.bought)]))}</div></div>
+  <div class="grid g2" style="margin-top:14px">
+   <div class="card"><h3>מ-1.9.2026 לפי מוצר</h3>${tbl(['מוצר','עסקאות','סכום','ביטולים'],(S.by_product||[]).map(r=>[esc(r.name),fmt(r.n),ils(r.gross),r.refunds?ils(r.refunds):'-']))}</div>
+   <div class="card"><h3>הכנסה חודשית מינואר 2024</h3>${vbars(M,x=>x.net,x=>['01','04','07','10'].includes(x.m.slice(5))?ml(x.m):'',null,'chM')}<h3 style="margin-top:18px">איך שילמו מ-1.9</h3>${hbars(S.by_payment||[],r=>r.amount,r=>esc(r.name)+` <small style="color:var(--soft)">(${fmt(r.n)})</small>`,ils)}</div></div></section>`;
 
-  // מחזורים
-  const Y=D.cycles||{},O=D.overlaps||{};
-  o+=`<section id="cyc"><h2>קורסים ומחזורים לאורך השנים</h2><p class="lead-in">מספר הנרשמות לרשימות המחזורים ברב מסר הישן, לפי שנה. זה מספר החברות ברשימה, קירוב טוב למספר המשתתפות.</p><div class="grid g2">`;
-  for(const[k,v]of Object.entries(Y)){const rows=Object.entries(v).sort();o+=`<div class="card"><h3>${esc(k.replace(/ - .*$/,''))}</h3>${hbars(rows,r=>r[1].memberships,r=>r[0]+` <small style="color:var(--soft)">(${r[1].lists} רשימות)</small>`,fmt)}</div>`}
-  o+=`</div><div class="grid g2" style="margin-top:14px">
-   <div class="card"><h3>המשכיות - מי ממשיכה לשלב הבא</h3>${tbl(['מעבר','מתוך','המשיכו'],[
-     ['בית הספר למאמנות ← סופרוויז׳ן (כל המחזורים)',fmt(O.academy_all_unique),fmt(O.academy_all_to_supervision)],
-     ['בוגרות להיות אשה ← ממגנטת (אשה ללא מאמץ)',fmt(O.lehiyot_isha_to_mamagnetet_learning&&O.lehiyot_isha_to_mamagnetet_learning.of),fmt(O.lehiyot_isha_to_mamagnetet_learning&&O.lehiyot_isha_to_mamagnetet_learning.overlap)],
-     ['בוגרות להיות אשה ← מגנטית',fmt(O.lehiyot_isha_to_magnetit_joined&&O.lehiyot_isha_to_magnetit_joined.of),fmt(O.lehiyot_isha_to_magnetit_joined&&O.lehiyot_isha_to_magnetit_joined.overlap)],
-     ['רוכשות אשה רוצה עושה שהן בוגרות להיות אשה',fmt(O.lehiyot_isha_to_isha_rotza_osa_buyers&&O.lehiyot_isha_to_isha_rotza_osa_buyers.of),fmt(O.lehiyot_isha_to_isha_rotza_osa_buyers&&O.lehiyot_isha_to_isha_rotza_osa_buyers.overlap)],
-     ['מאמנות בית הספר שהן בוגרות להיות אשה',fmt(O.academy_all_to_lehiyot_isha&&O.academy_all_to_lehiyot_isha.of),fmt(O.academy_all_to_lehiyot_isha&&O.academy_all_to_lehiyot_isha.overlap)]])}
-    <div class="note">בוגרות להיות אשה לאורך כל השנים: ${fmt(O.lehiyot_isha_unique)} נשים שונות.</div></div>
-   <div class="card"><h3>הקורסים בסקולר היום</h3>${tbl(['קורס','שיעורים','תלמידות','פעילות'],(D.schooler||[]).map(c=>[esc(c.name),fmt(c.lessons),fmt(c.total),fmt(c.active)]))}</div>
-  </div>${academyBlock(D.academy)}</section>`;
-
-  // קהלים
-  o+=`<section id="aud"><h2>קהלים</h2><p class="lead-in">כמה נשים יש בכל ערוץ.</p><div class="grid g2">
-   <div class="card"><h3>לפי ערוץ</h3>${tbl(['ערוץ','גודל','פרטים'],[
-     ['רשימת המייל (רב מסר)',fmt(A.mail_active),'נמענות פעילות'],
-     ['פייסבוק',fmt(A.fb&&A.fb.followers),esc(A.fb&&A.fb.page)],
-     ['אינסטגרם',fmt(A.ig&&A.ig.followers),`${fmt(A.ig&&A.ig.media_count)} פוסטים`],
-     ['יוטיוב',fmt(A.yt&&A.yt.subscribers),`${fmt(A.yt&&A.yt.total_views)} צפיות, העלאה אחרונה ${esc(A.yt&&A.yt.latest_upload)}`],
-     ['ווטסאפ - אנשי קשר',fmt(W.contacts),'הערכה'],
-     ['ווטסאפ - הקבוצות של שושי',fmt(W.groups_sum),`${fmt((W.groups||[]).length)} קבוצות, יש חפיפה`]])}</div>
-   <div class="card"><h3>הסרטונים הנצפים ביוטיוב</h3>${tbl(['סרטון','צפיות','פורסם'],(A.yt_top||[]).slice(0,10).map(v=>[`<a href="${esc(v.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(v.title)}</a>`,fmt(v.views),esc(v.published)]))}</div>
-  </div>
-  <div class="card" style="margin-top:14px"><h3>הרשימות הגדולות ברב מסר הישן</h3><p class="note" style="margin-top:0">${fmt(A.old_lists_total)} רשימות. אלה מספרי הרשמות היסטוריים (עם חפיפה), והם מראים את היקף ההרשמות לאורך השנים.</p>${tbl(['רשימה','הרשמות'],(A.old_largest||[]).map(x=>[esc(x.name),fmt(x.memberships)]))}</div></section>`;
-
-  // ווטסאפ
-  const ch_=W.chats||{};
-  o+=`<section id="wa"><h2>ווטסאפ</h2><p class="lead-in">המספר העסקי. נמדד ${esc(W.measured)}.</p><div class="grid g2">
-   <div class="card"><h3>הקבוצות של שושי</h3>${tbl(['קבוצה','סוג','חברות'],(W.groups||[]).map(g=>[esc(g.name),esc(g.kind),fmt(g.n)]))}</div>
-   <div class="card"><h3>שיחות</h3>${tbl(['',''],[['שיחות פרטיות',fmt(ch_.total)],['פעילות ב-7 ימים',fmt(ch_.active_7d)],['פעילות ב-30 יום',fmt(ch_.active_30d)]])}
-    <p class="note">צפיות בסטטוס: עוד לא נמדד. מהשבוע הבא הן יימדדו בכל סטטוס שעולה.</p></div>
-  </div></section>`;
-
-  // נכסים
+  // ===== נכסים
   const G={};(D.assets||[]).forEach(a=>{(G[a.group]=G[a.group]||[]).push(a)});
   const order=['קורס ראשי','קורס','קורסי בונוס','אפליקציה','אתר','דפי מכירה','סדרות מסרים','בוטים','ערוצים','דפי תודה','תקנונים ומשפטי'];
   o+=`<section id="assets"><h2>הנכסים הדיגיטליים</h2><p class="lead-in">כל מה שקיים היום: קורסים, דפים, סדרות מסרים, אפליקציה ובוטים. לחיצה פותחת את הנכס.</p>`;
@@ -196,28 +254,22 @@ function render(D){
       return a.url&&/^https?:/.test(a.url)?`<a class="card asset" href="${esc(a.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="card asset">${inner}</div>`}).join('')+'</div>'}
   o+=`</section>`;
 
-  // ברשת
+  // ===== ברשת
   const Wb=D.web||{};
   o+=`<section id="web"><h2>שושי ברשת</h2><p class="lead-in">אזכורים שבוודאות מדברים על שושי: תקשורת, פודקאסטים, הרצאות ורשתות.</p><div class="grid g2">`+
    (Wb.items||[]).map(m=>`<a class="card asset" href="${esc(m.url)}" target="_blank" rel="noopener"><span class="tag">${esc(m.type)}</span><h4 style="margin-top:6px">${esc(m.title)}</h4><p>${esc(m.source)}${m.date?' · '+esc(m.date):''}</p><p style="margin-top:6px;color:var(--navy)">${esc(m.summary)}</p>${m.numbers&&!/לא פורסם|לא נמדד/.test(m.numbers)?`<div class="meta"><b>${esc(m.numbers)}</b></div>`:''}</a>`).join('')+`</div></section>`;
 
-  o+=`<p class="note" style="margin-top:40px">המקורות: קארדקום, רב מסר (חדש וישן), סקולר, אתר האקדמיה, YouTube, Meta, ווטסאפ העסקי, וחיפוש ברשת. בדף אין שמות, טלפונים או מיילים של לקוחות.</p>`;
+  o+=`<p class="note" style="margin-top:40px">איך נספר: הכנסה = קארדקום (מסופים 35061 ו-44196), נטו אחרי ביטולים. ״לקוחה״ = מייל או טלפון, מאוחדים כשהם מופיעים יחד ברב מסר. ״קנתה X ואחר כך Y״ = התאריך הראשון של Y אחרי התאריך הראשון של X, לפי קארדקום ולפי רשימות הרוכשות. העברות בנקאיות, ביט ומזומן לא כלולים. בדף אין שמות, טלפונים או מיילים.</p>`;
   $('#app').innerHTML=o;
-
-  const tip=$('#tip');
-  document.querySelectorAll('#ch .bar').forEach(b=>{
-    b.onmousemove=e=>{const x=M[+b.dataset.i];tip.innerHTML=`<b>${ml(x.m)}: ${ils(x.net)}</b>${fmt(x.n)} עסקאות<br>`+Object.entries(x.cats).sort((a,c)=>c[1]-a[1]).map(([k,v])=>esc(k)+': '+fmt(v)).join('<br>');
-      tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,e.clientX-w/2))+'px';tip.style.top=(e.clientY-tip.offsetHeight-14)+'px'};
-    b.onmouseleave=()=>tip.style.display='none';
-    b.onclick=b.onmousemove;
-  });
+  hook('chY',Y,y=>`<b>${y.y}: ${ils(y.net)}</b>${fmt(y.buyers)} רוכשות`);
+  hook('chM',M,x=>`<b>${ml(x.m)}: ${ils(x.net)}</b>${fmt(x.n)} עסקאות<br>`+Object.entries(x.cats).sort((a,c)=>c[1]-a[1]).map(([k,v])=>esc(k)+': '+fmt(v)).join('<br>'));
 }
 function academyBlock(a){
   if(!a)return `<div class="card" style="margin-top:14px"><h3>אתר הקורסים (האקדמיה)</h3><p class="note">הנתונים בדרך.</p></div>`;
   const rows=(a.courses||[]).map(c=>[esc(c.name)+(c.free?' <span class="tag">חינם</span>':''),fmt(c.students),fmt(c.lessons),fmt(c.views)]);
   const kp=[['תלמידות שנרשמו לאתר',a.students_total],['הרשמות לקורסים',a.enrollments],['צפיות בשיעורים (מצטבר)',a.views_total],['השמעות וידאו בוימאו (מצטבר)',a.vimeo_plays],
             ['פעילות ב-7 ימים',a.active_7d],['פעילות ב-30 יום',a.active_30d],['פעילות בשנה האחרונה',a.active_365d],['קורסים / שיעורים',`${fmt(a.courses_n)} / ${fmt(a.lessons)}`]];
-  return `<div class="card" style="margin-top:14px"><h3>אתר הקורסים (האקדמיה)</h3><p class="note" style="margin-top:0">כל הקורסים המוקלטים של השנים הקודמות. ${fmt(a.paid)} בתשלום ו-${fmt(a.free)} חינמיים.</p>
+  return `<div class="card"><p class="note" style="margin-top:0">כל הקורסים המוקלטים של השנים הקודמות. ${fmt(a.paid)} בתשלום ו-${fmt(a.free)} חינמיים.</p>
   <div class="grid g4" style="margin-bottom:14px">${kp.map(([l,v])=>`<div class="kpi"><div class="v" style="font-size:28px">${fmt(v)}</div><div class="l">${l}</div></div>`).join('')}</div>
   <p class="note">״פעילות״ = תלמידות שונות שעשו פעולה בקורס בתקופה. חסם תחתון: שני הקורסים הגדולים לא נכללו בספירה הזו.</p>
   <details><summary>כל ${rows.length} הקורסים באתר</summary>${tbl(['קורס','רשומות','שיעורים','צפיות'],rows)}</details></div>`;
