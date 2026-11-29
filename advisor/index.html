@@ -91,8 +91,9 @@ async function decrypt(pass){
   return JSON.parse(new TextDecoder().decode(pt));
 }
 async function open_(pass){
+  const le=$('#lerr'); if(le){le.style.color='var(--soft)';le.textContent='פותח את הנתונים, עוד כמה שניות...'}
   try{const D=await decrypt(pass);store.set('advisor-k',pass);render(D)}
-  catch(e){$('#lerr').textContent='הקוד לא נכון'}
+  catch(e){const le=$('#lerr');if(le){le.style.color='var(--pink)';le.textContent=location.protocol==='file:'?'הדף נפתח כקובץ מקומי. צריך לפתוח אותו מהכתובת באתר.':'הקוד לא נכון'}}
 }
 $('#lf').onsubmit=e=>{e.preventDefault();open_($('#lk').value.trim())};
 const h=new URLSearchParams(location.hash.slice(1)).get('k');
