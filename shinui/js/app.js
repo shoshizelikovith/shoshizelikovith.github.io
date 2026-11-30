@@ -473,7 +473,7 @@ function renderOpen(day, isToday = false) {
     const ach = hasAchievement() ? card(`<div class="ct">${T.achievementTop} ${helpBtn('achievement')}</div><p class="ach">${esc(F().achievement)}</p>${F().achievement_date ? `<p class="hint">${esc(T.achievementDate)}: ${esc(shortDate(F().achievement_date))}</p>` : ''}`, 'flat') : '';
     shell(`${isToday ? banners() : ''}${hd(dayLabel(day), isToday || day === today() ? T.goodMorning(firstName()) : T.openDayTitle, 'open')}
     ${bgBtn()}
-    ${card(`<small class="over">${T.beingSub}</small><div class="ct">${T.beingTitle} ${tag(1)} ${helpBtn('being')}</div>
+    ${card(`<small class="over">${T.beingSub}</small><div class="ct">${T.beingTitle} ${tag(1)}</div>
       ${openMain ? `<p class="hint">${T.beingsPickHint}</p>${beingChips('bmain', (b) => b === m.being)}${inp('being', m.being, T.beingPlaceholder)}`
         : `<div class="chips"><button type="button" class="on" disabled>${esc(m.being)}</button><button type="button" class="more" id="chg">${T.beingsChange}</button></div>`}`, '', 'being')}
     ${card(`<div class="ct"><span id="bm">${hb(T.beingMeaning, m.being)}</span> ${tag(1)} ${helpBtn('sub_beings')}</div><p class="hint">${T.subBeingsHint}</p>
