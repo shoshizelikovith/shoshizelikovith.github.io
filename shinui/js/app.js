@@ -71,6 +71,8 @@ const fullMode = () => levelOf() === 'full' && hasBase();
 const goalsMode = () => levelOf() === 'goals';
 const LEVELS = () => [['being', T.levelBeing], ['goals', T.levelGoals], ['full', T.levelFull]];
 const levelSub = (l) => (l === 'full' ? T.levelFullSub : l === 'goals' ? T.levelGoalsSub : T.levelBeingSub);
+// בחירת השלב: כל שלב עם ההסבר שלו (שושי 30.11)
+const levelPick = (cur) => `<div class="seg lvpick" role="radiogroup" aria-label="${esc(T.levelSettingsTitle)}" data-seg="level">${LEVELS().map(([v, l]) => `<button type="button" role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-v="${v}"><b>${esc(l)}</b><small>${esc(levelSub(v))}</small></button>`).join('')}</div>`;
 const chkOpts = () => (goalsMode() ? { ...T.chk, na: T.chkNa } : T.chk);
 const channelsDone = () => ['physical', 'cognitive', 'spiritual', 'emotional'].every((k) => (F().channels || {})[k] && filled(F().channels[k].score));
 const futureDone = () => filled(F().future_general) || filled(F().future_specific);
@@ -345,8 +347,7 @@ function renderTerms() {
       <ul class="lstx">${T.termsLines.map((l) => `<li class="it" style="margin-bottom:8px">${l}</li>`).join('')}</ul>
       <label class="q" for="nm">${T.nameLabel}</label><input id="nm" type="text" autocomplete="name" value="${esc(m.full_name)}">
       <p class="q">${T.kindQ}</p>${seg('kind', m.kind, Object.entries(T.kinds))}
-      <p class="q">${T.levelQ}</p><div class="lvseg">${seg('level', m.level, LEVELS())}</div>
-      <p class="hint" id="lvh">${levelSub(m.level)}</p>
+      <p class="q">${T.levelQ}</p>${levelPick(m.level)}
       <p class="q">${T.shareQ}</p>${seg('share', null, [['yes', T.shareYes], ['no', T.shareNo]])}
       <p class="hint">${T.shareNote}</p>
       <label class="agree"><input type="checkbox" id="ag"> ${T.termsAgree}</label>
@@ -355,7 +356,6 @@ function renderTerms() {
       <button class="btn" id="go">${T.enter}</button>
     </section></div></main>`;
   bindForm(m, () => {});
-  $('[data-seg="level"]').addEventListener('pick', (e) => { $('#lvh').textContent = levelSub(e.detail); });
   $('#go').addEventListener('click', () => {
     const er = $('#er');
     if (!$('#ag').checked) { er.textContent = T.mustAgree; er.hidden = false; return; }
@@ -1353,7 +1353,7 @@ function renderSettings() {
   shell(`${hd('', T.settingsTitle, 'settings')}
     ${card(`<label class="q" for="nm">${T.myName}</label><input id="nm" type="text" value="${esc(p.full_name)}">`)}
     ${card(`<div class="ct">${p.share_journal ? T.shareStatusOn : T.shareStatusOff}</div><button class="btn2" id="sh">${p.share_journal ? T.shareToggleOn : T.shareToggleOff}</button>`)}
-    ${card(`<div class="ct">${T.levelSettingsTitle}</div><div class="lvseg">${seg('level', levelOf(), LEVELS())}</div><p class="hint" id="lvh">${levelSub(levelOf())}</p><p class="hint">${T.levelSettingsHint}</p>`)}
+    ${card(`<div class="ct">${T.levelSettingsTitle}</div>${levelPick(levelOf())}<p class="hint">${T.levelSettingsHint}</p>`)}
     ${WFB_ON ? card(`<div class="ct">${T.fbSettingsTitle}</div><p class="hint">${fbActive() ? T.fbOnStatus : T.fbOffStatus}</p><div class="btnrow"><button class="btn2" id="wfb">${fbActive() ? T.fbTurnOff : T.fbTurnOn}</button>${WFB().length ? `<a class="btn2" href="#/reflect">${T.fbNav}</a>` : ''}</div>`) : ''}
     ${card(`<div class="ct">${T.genderTitle}</div>${seg('gender', p.gender === 'm' ? 'm' : 'f', [['f', T.genderF], ['m', T.genderM]])}`)}
     ${card(`<div class="ct">${T.pinTitle} ${tag(0)}</div><p class="hint">${p.pin_hash ? T.pinOnHint : T.pinOffHint}</p>
@@ -1368,7 +1368,7 @@ function renderSettings() {
   const lv = { level: levelOf(), gender: p.gender === 'm' ? 'm' : 'f' }; bindForm(lv, () => {});
   $('#wfb')?.addEventListener('click', () => { api.saveProfile({ weekly_fb: fbActive() ? 'off' : 'on' }); toast(T.saved); renderSettings(); });
   $('[data-seg="gender"]').addEventListener('pick', (e) => { api.saveProfile({ gender: e.detail }); applyGender(e.detail); renderSettings(); toast(T.saved); });
-  $('[data-seg="level"]').addEventListener('pick', (e) => { api.saveProfile({ level: e.detail }); $('#lvh').textContent = levelSub(e.detail); toast(T.saved); });
+  $('[data-seg="level"]').addEventListener('pick', (e) => { api.saveProfile({ level: e.detail }); toast(T.saved); });
   $('#pinoff')?.addEventListener('click', () => { if (!confirm(T.pinRemoveQ)) return; api.saveProfile({ pin_hash: null }); toast(T.pinRemoved); renderSettings(); });
   $('#out').addEventListener('click', async () => { await api.logout(); setUnlocked(false); D = null; go('#/'); });
 }
