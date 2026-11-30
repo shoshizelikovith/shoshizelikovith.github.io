@@ -57,6 +57,14 @@ const hasAchievement = () => filled(F().achievement);
 const hasPlan = () => (F().plan_once || []).some((x) => filled(x.text)) || (F().plan_habits || []).some((x) => filled(x.text));
 const hasBase = () => hasAchievement() && hasPlan();
 // שתי רמות תרגול (שושי 12.11): ״הוויה״ (כמו שיעורים 6-12) או היומן המלא מול הישג המפתח. היומן המלא פעיל רק כשיש בסיס
+// פעולת המפתח (שושי 30.11): נבחרת בבסיס מתוך תוכנית הפעולה, מתוכננת בפתק השבועי, ומגיעה מוכנה לפתיחת היום
+const planActs = (f = F()) => [...new Set([...(f.plan_habits || []), ...(f.plan_once || []), ...(f.plan_support || [])].map((x) => String((x || {}).text || '').trim()).filter(Boolean))];
+const keyFromPlan = (t, f = F()) => {
+  const s = String(t || '').trim(); const h = (f.plan_habits || []).find((x) => String((x || {}).text || '').trim() === s);
+  if (h) return { text: s, amount: h.amount || '', when: h.days || '' };
+  const o = (f.plan_once || []).find((x) => String((x || {}).text || '').trim() === s);
+  return { text: s, when: o && o.date ? shortDate(o.date) : '' };
+};
 const levelOf = () => P().level || (P().kind === 'graduate' ? 'full' : 'being');
 const fullMode = () => levelOf() === 'full' && hasBase();
 const channelsDone = () => ['physical', 'cognitive', 'spiritual', 'emotional'].every((k) => (F().channels || {})[k] && filled(F().channels[k].score));
@@ -468,6 +476,8 @@ function renderOpen(day, isToday = false) {
   if (!m.sub_beings || m.sub_beings.length < 4) m.sub_beings = [...(m.sub_beings || []), '', '', '', ''].slice(0, 4);
   m.steps = [0, 1, 2].map((i) => ({ ...((m.steps || [])[i] || {}) }));
   const base = fullMode();
+  const kw = (D.weeks[weekStart(day)] || {}).key_week || {};
+  if (base && !m.opened_at && !filled(m.key_action) && filled(kw.text)) { m.key_action = kw.text; if (!filled(m.key_amount)) m.key_amount = kw.amount || ''; if (!filled(m.key_when)) m.key_when = kw.when || ''; }
   let openMain = !m.being, openSub = false;
   const draw = () => {
     const ach = hasAchievement() ? card(`<div class="ct">${T.achievementTop} ${helpBtn('achievement')}</div><p class="ach">${esc(F().achievement)}</p>${F().achievement_date ? `<p class="hint">${esc(T.achievementDate)}: ${esc(shortDate(F().achievement_date))}</p>` : ''}`, 'flat') : '';
@@ -489,6 +499,7 @@ function renderOpen(day, isToday = false) {
     ${card(`<div class="ct"><span id="bwh">${hb(T.whereNeeded, m.being)}</span> ${tag(0)}</div><p class="hint">${T.whereNeededHint}</p>${ta('where_needed', m.where_needed, T.writeHere, 2)}`)}
     ${base ? ach : ''}
     ${base ? card(`<div class="ct">${T.keyActionToday} ${tag(1)} ${helpBtn('key_action')}</div><p class="hint">${T.keyActionHint}</p>
+      ${filled(kw.text) && String(m.key_action || '').trim() === String(kw.text).trim() ? `<p class="kw-src">${T.keyFromWeek}${filled(kw.where) ? ` · ${T.wkWhere}: ${esc(kw.where)}` : ''}</p>` : ''}
       ${ta('key_action', m.key_action, T.keyActionPh, 2)}
       <div class="row2" style="margin-top:8px">${inp('key_amount', m.key_amount, T.keyAmount)}${inp('key_when', m.key_when, T.keyWhen)}</div>`, '', 'key') : ''}
     ${base ? card(`<div class="ct">${T.stepsTitle} ${tag(0)} ${helpBtn('steps')}</div><p class="hint">${T.stepsHint}</p>
@@ -706,7 +717,9 @@ const wsFromHash = () => { const q = (location.hash.split('?')[1] || ''); return
 const noteItems = (w) => {
   const out = [];
   if (filled(w.result)) out.push({ id: 'r', kind: 'result', text: w.result });
-  (w.habits || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'h' + i, kind: 'habit', text: h.text, chips: [h.amount, h.freq && h.freq + ' ' + T.times, h.days].filter(filled) }); });
+  const kw = w.key_week || {};
+  if (filled(kw.text)) out.push({ id: 'k', kind: 'key', text: kw.text, chips: [kw.amount, kw.when, kw.where].filter(filled), more: kw.more });
+  (w.habits || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'h' + i, kind: 'habit', text: h.text, chips: [h.amount, h.freq && h.freq + ' ' + T.times, h.days, h.where].filter(filled) }); });
   (w.onetime || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'o' + i, kind: 'once', text: h.text, day: h.day }); });
   String(w.beings || '').split(/[,،·\n/]/).map((s) => s.trim()).filter(Boolean).forEach((b, i) => out.push({ id: 'b' + i, kind: 'being', text: b }));
   if (filled(w.win_belief)) out.push({ id: 'wb', kind: 'belief', text: w.win_belief });
@@ -726,11 +739,13 @@ function goalNote(w, ws, debrief = null) {
   const by = (k) => items.filter((it) => it.kind === k);
   const sec = (cls, label, inner) => inner ? `<div class="gn-sec ${cls}"><span class="gn-lab">${label}</span>${inner}</div>` : '';
   const r = by('result')[0];
+  const k = by('key')[0];
   return `<article class="gnote${debrief ? ' dbm' : ''}">
     <header class="gn-top"><small>${esc(T.gnFrom(shortDate(ws)))}</small><h2>${esc(T.gnTitle(firstName()))}</h2></header>
     ${sec('c-mag', T.gnResult, r ? `<p class="gn-big">${esc(r.text)}</p>${mark(r)}` : '')}
-    ${sec('c-plum', T.gnHabits, by('habit').map((it) => `<div class="gn-it"><p>${esc(it.text)}</p>${it.chips.length ? `<div class="gn-chips">${it.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${mark(it)}</div>`).join(''))}
-    ${sec('c-orange', T.gnOnce, by('once').map((it) => `<div class="gn-it"><p>${filled(it.day) ? `<i class="gn-day">${esc(it.day)}</i>` : ''}${esc(it.text)}</p>${mark(it)}</div>`).join(''))}
+    ${sec('c-mag gn-keysec', T.gnKey, k ? `<div class="gn-it"><p class="gn-key">${esc(k.text)}</p>${k.chips.length ? `<div class="gn-chips">${k.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${filled(k.more) ? `<p class="gn-more">${esc(k.more)}</p>` : ''}${mark(k)}</div>` : '')}
+    ${sec('c-plum', k ? T.gnHelpHabits : T.gnHabits, by('habit').map((it) => `<div class="gn-it"><p>${esc(it.text)}</p>${it.chips.length ? `<div class="gn-chips">${it.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${mark(it)}</div>`).join(''))}
+    ${sec('c-orange', k ? T.gnHelpOnce : T.gnOnce, by('once').map((it) => `<div class="gn-it"><p>${filled(it.day) ? `<i class="gn-day">${esc(it.day)}</i>` : ''}${esc(it.text)}</p>${mark(it)}</div>`).join(''))}
     ${sec('c-navy', T.gnBeings, debrief
       ? by('being').map((it) => `<div class="gn-it"><p class="gn-pill1">${esc(it.text)}</p>${mark(it)}</div>`).join('')
       : by('being').length ? `<div class="gn-pills">${by('being').map((it) => `<span>${esc(it.text)}</span>`).join('')}</div>` : '')}
@@ -780,11 +795,23 @@ function renderWeekOpen() {
   if (!m.opened_at && !m.habits.length && (prev.habits || []).some((h) => filled(h.text))) m.habits = prev.habits.filter((h) => filled(h.text)).map((h) => ({ ...h }));
   if (!m.opened_at && !filled(m.beings) && filled(prev.beings)) m.beings = prev.beings;
   if (!m.habits.length) m.habits = (F().plan_habits || []).filter((h) => filled(h.text)).map((h) => ({ ...h })).slice(0, 3);
+  // פעולת המפתח של השבוע (שושי 30.11), רק ביומן המלא: מהפתק האחרון שהייתה בו, אחרת מהבסיס
+  const full = fullMode();
+  m.key_week = { ...(m.key_week || {}) };
+  let kwSrc = '', swapOpen = false;
+  if (full && !filled(m.key_week.text)) {
+    const pk = Object.keys(D.weeks).filter((k) => k < ws && filled((D.weeks[k].key_week || {}).text)).sort().pop();
+    if (pk) { const p = D.weeks[pk].key_week; m.key_week = { text: p.text, amount: p.amount || '', when: p.when || '', where: p.where || '', more: p.more || '' }; kwSrc = 'prev'; }
+    else if (filled(F().key_action_base)) { m.key_week = keyFromPlan(F().key_action_base); kwSrc = 'base'; }
+  }
+  // הפעולה עצמה לא חוזרת ברשימת ״מה יעזור לזה לקרות״
+  if (full && !m.opened_at && filled(m.key_week.text)) m.habits = m.habits.filter((h) => String(h.text || '').trim() !== String(m.key_week.text).trim());
   if (!m.habits.length) m.habits = [{}];
   if (!m.onetime.length) m.onetime = [{}];
+  const kOpts = planActs();
   const lessons = [[T.dbKeep, prev.keep_it], [T.dbDrop, prev.drop_it], [T.dbAdd, prev.add_it], [T.dbChange, prev.change_it], [T.dbTry, prev.next_try]].filter(([, v]) => filled(v));
   const habitRow = (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="habits.${i}" aria-label="להסיר">×</button>` : ''}
-      ${inp(`habits.${i}.text`, h.text, T.habitText)}<div class="row3" style="margin-top:8px">${inp(`habits.${i}.amount`, h.amount, T.habitAmount)}${inp(`habits.${i}.freq`, h.freq, T.habitFreq, 'text', 'inputmode="numeric"')}${inp(`habits.${i}.days`, h.days, T.habitDays)}</div></div>`;
+      ${inp(`habits.${i}.text`, h.text, T.habitText)}<div class="${full ? 'row2' : 'row3'}" style="margin-top:8px">${inp(`habits.${i}.amount`, h.amount, T.habitAmount)}${inp(`habits.${i}.freq`, h.freq, T.habitFreq, 'text', 'inputmode="numeric"')}${inp(`habits.${i}.days`, h.days, T.habitDays)}${full ? inp(`habits.${i}.where`, h.where, T.wkWhere) : ''}</div></div>`;
   const onceRow = (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="onetime.${i}" aria-label="להסיר">×</button>` : ''}
       <div class="row3" style="grid-template-columns:2fr 1fr">${inp(`onetime.${i}.text`, h.text, T.onceText)}${inp(`onetime.${i}.day`, h.day, T.onceDay)}</div></div>`;
   const draw = () => {
@@ -793,9 +820,17 @@ function renderWeekOpen() {
       ${lessons.length ? card(`<div class="ct">${T.fromDebrief}</div>${lessons.map(([l, v]) => `<p class="it"><b>${l}</b> ${esc(v)}</p>`).join('')}`, 'flat') : ''}
       ${card(`<div class="ct">${T.weekResult} ${tag(1)}</div><p class="hint">${T.weekResultHint}</p>${ta('result', m.result, '', 2)}
         ${hasAchievement() ? `<p class="hint" style="margin-top:8px"><b>${T.achievementCard}:</b> ${esc(F().achievement)}</p>` : ''}`, '', 'result')}
-      ${card(`<div class="ct">${T.weekHabits} ${tag(1)} <span class="hint" style="margin:0">${T.weekHabitsHint}</span></div>
+      ${full ? card(`<div class="ct">${T.wkKeyTitle} ${tag(1)}</div><p class="hint">${T.wkKeyHint}</p>
+        ${kwSrc ? `<p class="kw-src">${kwSrc === 'prev' ? T.wkKeyFromPrev : T.wkKeyFromBase}</p>` : ''}
+        ${ta('key_week.text', m.key_week.text, T.wkKeyPh, 2)}
+        <div class="row3" style="margin-top:8px">${inp('key_week.amount', m.key_week.amount, T.keyAmount)}${inp('key_week.when', m.key_week.when, T.keyWhen)}${inp('key_week.where', m.key_week.where, T.wkWhere)}</div>
+        <div style="margin-top:8px">${inp('key_week.more', m.key_week.more, T.wkMore)}</div>
+        ${kOpts.length ? `<p class="hint" style="margin-top:12px">${T.wkKeySwapHint}</p><button type="button" class="more" id="kwswap" aria-expanded="${swapOpen}">${T.wkKeySwap}</button>
+        ${swapOpen ? `<div class="chips kopts" id="kwopts">${kOpts.map((o) => `<button type="button" aria-pressed="${o === String(m.key_week.text || '').trim()}" class="${o === String(m.key_week.text || '').trim() ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}` : ''}`, 'kwcard', 'wkey')
+        + `<p class="sech">${T.wkHelpTitle}</p><p class="hint" style="margin:0 4px 10px">${T.wkHelpHint}</p>` : ''}
+      ${card(`<div class="ct">${full ? T.wkHelpHabits : T.weekHabits} ${tag(!full)} <span class="hint" style="margin:0">${full ? T.wkHelpHabitsHint : T.weekHabitsHint}</span></div>
         <div class="rows">${m.habits.map(habitRow).join('')}</div><button type="button" class="more" data-add="habits">${T.addRow}</button>`, '', 'habits')}
-      ${card(`<div class="ct">${T.weekOnce} ${tag(0)} <span class="hint" style="margin:0">${T.weekOnceHint}</span></div>
+      ${card(`<div class="ct">${full ? T.wkHelpOnce : T.weekOnce} ${tag(0)} <span class="hint" style="margin:0">${full ? T.wkHelpOnceHint : T.weekOnceHint}</span></div>
         <div class="rows">${m.onetime.map(onceRow).join('')}</div><button type="button" class="more" data-add="onetime">${T.addRow}</button>`, '', 'once')}
       ${card(`<div class="ct">${T.optionalMore} ${tag(0)}</div>
         <p class="q">${T.winBeliefWeek}</p>${ta('win_belief', m.win_belief)}
@@ -804,15 +839,18 @@ function renderWeekOpen() {
         ${Object.entries(T.channels).map(([k, c]) => `<p class="hint" style="margin-top:6px"><b>${c.name}:</b> ${c.q}</p>${inp('channels.' + k, (m.channels || {})[k])}`).join('')}`)}
       <p class="err" id="er" role="alert" hidden></p>
       <button class="btn" id="done">${m.opened_at ? T.saveBase : T.openWeek}</button>`, 'week');
-    const save = (x) => api.saveWeek(ws, { result: x.result, habits: x.habits, onetime: x.onetime, win_belief: x.win_belief, beings: x.beings, channels: x.channels });
+    const save = (x) => api.saveWeek(ws, { result: x.result, habits: x.habits, onetime: x.onetime, win_belief: x.win_belief, beings: x.beings, channels: x.channels, key_week: full ? x.key_week : undefined });
     const flushNow = bindForm(m, save);
+    $('#kwswap')?.addEventListener('click', () => { flushNow(); swapOpen = !swapOpen; draw(); $('#kwswap')?.focus({ preventScroll: true }); });
+    $('#kwopts')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; flushNow(); m.key_week = keyFromPlan(b.dataset.o); kwSrc = ''; swapOpen = false; save(m); draw(); $('[data-req="wkey"]')?.scrollIntoView({ block: 'center' }); });
     $$('[data-add]').forEach((b) => b.addEventListener('click', () => { flushNow(); const k = b.dataset.add; m[k].push({}); draw(); $(`[data-k="${k}.${m[k].length - 1}.text"]`)?.focus(); }));
     $$('[data-del]').forEach((b) => b.addEventListener('click', () => { flushNow(); const [k, i] = b.dataset.del.split('.'); m[k].splice(+i, 1); save(m); draw(); }));
     $('#done').addEventListener('click', () => {
       flushNow();
       const miss = [];
       if (!filled(m.result)) miss.push('result');
-      if (!m.habits.some((h) => filled(h.text))) miss.push('habits');
+      if (full && !filled(m.key_week.text)) miss.push('wkey');
+      if (!full && !m.habits.some((h) => filled(h.text))) miss.push('habits'); // ביומן המלא פעולת המפתח היא החובה, ההרגלים הם ״מה יעזור״
       if (miss.length) { const er = $('#er'); er.textContent = T.missingRequired + ' ' + miss.map((k) => T.reqNames[k]).join(', '); er.hidden = false; return markMissing(miss); }
       api.saveWeek(ws, { opened_at: (D.weeks[ws] || {}).opened_at || new Date().toISOString() });
       celebrate('week', T.weekOpenedToast); go('#/week');
@@ -1180,7 +1218,8 @@ function renderBase() {
     ${hasPlan() ? card(`<div class="ct">${T.basePlanTitle}</div>
       ${habits.map((h) => `<p class="it">${esc([h.text, h.amount, h.freq && h.freq + ' ' + T.times, h.days].filter(Boolean).join(' · '))}</p>`).join('')}
       ${once.map((h) => `<p class="it">${esc([h.date && shortDate(h.date), h.text].filter(Boolean).join(' · '))}</p>`).join('')}
-      <a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}`, 'base');
+      <a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}
+    ${filled(f.key_action_base) ? card(`<div class="ct">${T.kbLabel}</div><p class="ach">${esc(f.key_action_base)}</p><a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}`, 'base');
 }
 function renderBasePart(part) {
   const m = JSON.parse(JSON.stringify(F()));
@@ -1202,7 +1241,12 @@ function renderBasePart(part) {
       body = `<p class="hint">${T.planHint} ${helpBtn('plan')}</p>`
         + card(`<div class="ct">${T.planHabits}</div>${rowsOf('plan_habits', (h, i) => `${inp(`plan_habits.${i}.text`, h.text, T.habitText)}<div class="row3" style="margin-top:8px">${inp(`plan_habits.${i}.amount`, h.amount, T.habitAmount)}${inp(`plan_habits.${i}.freq`, h.freq, T.habitFreq)}${inp(`plan_habits.${i}.days`, h.days, T.habitDays)}</div>`)}`, '', 'plan')
         + card(`<div class="ct">${T.planOnce}</div>${rowsOf('plan_once', (h, i) => `<div class="row3" style="grid-template-columns:2fr 1fr">${inp(`plan_once.${i}.text`, h.text, T.onceText)}${inp(`plan_once.${i}.date`, h.date, '', 'date')}</div>`)}`)
-        + card(`<div class="ct">${T.planSupport}</div>${rowsOf('plan_support', (h, i) => inp(`plan_support.${i}.text`, h.text, T.onceText))}`) + lessonLinks('plan');
+        + card(`<div class="ct">${T.planSupport}</div>${rowsOf('plan_support', (h, i) => inp(`plan_support.${i}.text`, h.text, T.onceText))}`)
+        + (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
+          return card(`<div class="ct">${T.kbTitle}</div><p class="hint">${opts.length ? T.kbHint : T.kbEmpty}</p>
+            ${opts.length ? `<div class="chips kopts" id="kbopts">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" class="${o === cur ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
+            ${inp('key_action_base', opts.includes(cur) ? '' : cur, T.kbOwnPh, 'text', 'id="kbown"')}`, 'kbcard', 'kb'); })()
+        + lessonLinks('plan');
     }
     if (part === 'channels') body = `<p class="hint">${T.channelsHint} ${helpBtn('channels')}</p>` + Object.entries(T.channels).map(([k, c]) => card(`<div class="ct">${c.name}</div><p class="hint">${c.q}</p>
         <div class="row3" style="grid-template-columns:1fr 3fr">${inp(`channels.${k}.score`, (m.channels[k] || {}).score, '1-10', 'number', 'min="1" max="10" inputmode="numeric"')}${inp(`channels.${k}.note`, (m.channels[k] || {}).note, T.channelNotePh)}</div>`)).join('') + lessonLinks('channels');
@@ -1211,6 +1255,10 @@ function renderBasePart(part) {
     const flushNow = bindForm(m, save);
     $$('[data-add]').forEach((b) => b.addEventListener('click', () => { flushNow(); const k = b.dataset.add; m[k].push({}); draw(); $(`[data-k="${k}.${m[k].length - 1}.text"]`)?.focus(); }));
     $$('[data-del]').forEach((b) => b.addEventListener('click', () => { flushNow(); const [k, i] = b.dataset.del.split('.'); m[k].splice(+i, 1); save(m); draw(); }));
+    // בחירת פעולת המפתח בבסיס: לחיצה בוחרת, לחיצה שנייה מבטלת. כתיבה חופשית מחליפה את הבחירה
+    $('#kbopts')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const o = b.dataset.o; m.key_action_base = m.key_action_base === o ? '' : o;
+      $$('#kbopts button').forEach((x) => { const on = x.dataset.o === m.key_action_base; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); const own = $('#kbown'); if (own) own.value = ''; save(m); });
+    $('#kbown')?.addEventListener('input', () => $$('#kbopts button').forEach((x) => { x.classList.remove('on'); x.setAttribute('aria-pressed', false); }));
     $('#chk')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.c; m.achievement_checks[k] = !m.achievement_checks[k]; b.classList.toggle('on'); b.setAttribute('aria-pressed', m.achievement_checks[k]); save(m); });
     $('#done').addEventListener('click', () => { flushNow(); toast(T.saved); go('#/base'); });
   };

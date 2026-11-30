@@ -425,6 +425,10 @@ details.qs ul li{margin-bottom:6px}
 .gn-belief{margin:16px 14px 0;background:var(--mag);color:var(--cream);border-radius:16px;padding:12px 16px}
 .gn-belief .gn-lab{color:var(--cream);opacity:.85}
 .gn-belief p{font-size:19px;line-height:1.4;font-weight:700}
+.gn-keysec .gn-key{font-size:19px;font-weight:700;line-height:1.4}
+.gn-more{font-size:15px!important;font-weight:500!important;opacity:.8;margin-top:6px}
+.kw-src{display:inline-block;font-size:13px;font-weight:600;color:var(--plum);background:rgba(166,47,125,.08);border-radius:999px;padding:2px 10px;margin:0 0 8px}
+.chips.kopts button{text-align:start;line-height:1.35;padding:8px 16px}
 .gn-foot{margin:14px 18px 0;font-size:14px;color:rgba(13,18,44,.62);font-weight:600}
 /* במצב תחקיר: סימון ליד כל דבר */
 .gnote.dbm{box-shadow:none;border:1px solid var(--line)}
