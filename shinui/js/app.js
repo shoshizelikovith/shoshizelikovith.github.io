@@ -505,7 +505,7 @@ function renderOpen(day, isToday = false) {
       ${openSub ? beingChips('bsub', (b) => m.sub_beings.includes(b)) : ''}`, '', 'sub')}
     ${card(`<div class="ct"><span id="bw">${hb(T.whyTodayQ, m.being)}</span> ${tag(1)} ${helpBtn('why_today')}</div><p class="hint">${T.whyTodayHint}</p>
       ${inp('why_today', m.why_today, T.whyTodayPh)}`, '', 'why')}
-    ${card(`<div class="ct">${T.beingSign} ${tag(1)} ${helpBtn('being_sign')}</div><p class="hint">${gm ? T.gBeingSignHint : T.beingSignHint}</p>
+    ${card(`<div class="ct">${T.beingSign} ${tag(1)} ${helpBtn('being_sign')}</div><p class="hint">${base ? T.beingSignHint : gm ? T.gBeingSignHint : T.beingSignHintBeing}</p>
       ${ta('being_sign', m.being_sign, T.writeHere, 2)}
       <details class="qs"><summary>${T.beingSignExamplesTitle}</summary><ul>${T.beingSignExamples.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`, '', 'sign')}
     ${card(`<div class="ct"><span id="bwh">${hb(T.whereNeeded, m.being)}</span> ${tag(0)}</div><p class="hint">${T.whereNeededHint}</p>${ta('where_needed', m.where_needed, T.writeHere, 2)}`)}
@@ -1257,7 +1257,7 @@ function renderBase() {
       ${habits.map((h) => `<p class="it">${esc([h.text, h.amount, h.freq && h.freq + ' ' + T.times, h.days].filter(Boolean).join(' · '))}</p>`).join('')}
       ${once.map((h) => `<p class="it">${esc([h.date && shortDate(h.date), h.text].filter(Boolean).join(' · '))}</p>`).join('')}
       <a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}
-    ${filled(f.key_action_base) && !goalsMode() ? card(`<div class="ct">${T.kbLabel}</div><p class="ach">${esc(f.key_action_base)}</p><a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}`, 'base');
+    ${filled(f.key_action_base) && levelOf() === 'full' ? card(`<div class="ct">${T.kbLabel}</div><p class="ach">${esc(f.key_action_base)}</p><a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}`, 'base');
 }
 function renderBasePart(part) {
   const m = JSON.parse(JSON.stringify(F()));
@@ -1280,7 +1280,8 @@ function renderBasePart(part) {
         + card(`<div class="ct">${T.planHabits}</div>${rowsOf('plan_habits', (h, i) => `${inp(`plan_habits.${i}.text`, h.text, T.habitText)}<div class="row3" style="margin-top:8px">${inp(`plan_habits.${i}.amount`, h.amount, T.habitAmount)}${inp(`plan_habits.${i}.freq`, h.freq, T.habitFreq)}${inp(`plan_habits.${i}.days`, h.days, T.habitDays)}</div>`)}`, '', 'plan')
         + card(`<div class="ct">${T.planOnce}</div>${rowsOf('plan_once', (h, i) => `<div class="row3" style="grid-template-columns:2fr 1fr">${inp(`plan_once.${i}.text`, h.text, T.onceText)}${inp(`plan_once.${i}.date`, h.date, '', 'date')}</div>`)}`)
         + card(`<div class="ct">${T.planSupport}</div>${rowsOf('plan_support', (h, i) => inp(`plan_support.${i}.text`, h.text, T.onceText))}`)
-        + (goalsMode() ? '' : (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
+        // פעולת המפתח נלמדת רק משיעור 15: הכרטיס מוצג רק ביומן המלא (שושי 30.11). מה שכבר נבחר נשמר
+        + (levelOf() !== 'full' ? '' : (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
           return card(`<div class="ct">${T.kbTitle}</div><p class="hint">${opts.length ? T.kbHint : T.kbEmpty}</p>
             ${opts.length ? `<div class="chips kopts" id="kbopts">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" class="${o === cur ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
             ${inp('key_action_base', opts.includes(cur) ? '' : cur, T.kbOwnPh, 'text', 'id="kbown"')}`, 'kbcard', 'kb'); })())
