@@ -1248,7 +1248,7 @@ function renderBasePart(part) {
             ${inp('key_action_base', opts.includes(cur) ? '' : cur, T.kbOwnPh, 'text', 'id="kbown"')}`, 'kbcard', 'kb'); })()
         + lessonLinks('plan');
     }
-    if (part === 'channels') body = `<p class="hint">${T.channelsHint} ${helpBtn('channels')}</p>` + Object.entries(T.channels).map(([k, c]) => card(`<div class="ct">${c.name}</div><p class="hint">${c.q}</p>
+    if (part === 'channels') body = `<p class="hint">${T.channelsHint} ${helpBtn('channels')}</p>` + Object.entries(T.planChannels).map(([k, c]) => card(`<div class="ct">${c.name}</div><p class="hint">${c.q}</p>
         <div class="row3" style="grid-template-columns:1fr 3fr">${inp(`channels.${k}.score`, (m.channels[k] || {}).score, '1-10', 'number', 'min="1" max="10" inputmode="numeric"')}${inp(`channels.${k}.note`, (m.channels[k] || {}).note, T.channelNotePh)}</div>`)).join('') + lessonLinks('channels');
     shell(`${hd(T.baseTitle, T.baseParts[part] || '', ['future', 'achievement', 'plan', 'channels'].includes(part) ? part : '')}${body}
       <button class="btn" id="done">${T.saveBase}</button><a class="btn2" href="#/base">${T.backBase}</a>`, 'base');
