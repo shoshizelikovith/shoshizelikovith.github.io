@@ -225,6 +225,7 @@ async function render() {
     case 'close': return renderClose(r2 || today());
     case 'open': return renderOpen(r2 || today());
     case 'refine': return renderRefine(r2 || 'open');
+    case 'being-guide': return renderBeingGuide();
     case 'settings': return r2 === 'pin' ? renderPinSet() : renderSettings();
     case 'feedback': return renderFeedback();
     case 'reflect': return WFB_ON ? renderWeeklyFb() : go('#/today');
@@ -471,6 +472,7 @@ function renderOpen(day, isToday = false) {
   const draw = () => {
     const ach = hasAchievement() ? card(`<div class="ct">${T.achievementTop} ${helpBtn('achievement')}</div><p class="ach">${esc(F().achievement)}</p>${F().achievement_date ? `<p class="hint">${esc(T.achievementDate)}: ${esc(shortDate(F().achievement_date))}</p>` : ''}`, 'flat') : '';
     shell(`${isToday ? banners() : ''}${hd(dayLabel(day), isToday || day === today() ? T.goodMorning(firstName()) : T.openDayTitle, 'open')}
+    ${bgBtn()}
     ${card(`<small class="over">${T.beingSub}</small><div class="ct">${T.beingTitle} ${tag(1)} ${helpBtn('being')}</div>
       ${openMain ? `<p class="hint">${T.beingsPickHint}</p>${beingChips('bmain', (b) => b === m.being)}${inp('being', m.being, T.beingPlaceholder)}`
         : `<div class="chips"><button type="button" class="on" disabled>${esc(m.being)}</button><button type="button" class="more" id="chg">${T.beingsChange}</button></div>`}`, '', 'being')}
@@ -1210,6 +1212,37 @@ function renderBasePart(part) {
   };
   if (!T.baseParts[part]) return go('#/base');
   draw();
+}
+
+// ===== מדריך ״איך בוחרים הוויה בבוקר״ (שושי אישרה תוכן ועיצוב 30.11). הטקסטים ב-T.bg, העיצוב ב-hg- ב-app.css =====
+const bgTx = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const bgBtn = () => `<a class="hg-btn" href="#/being-guide"><img src="img/note/art-morning-window.png" width="64" height="58" alt="" aria-hidden="true"><span><b>${esc(T.bg.btnTitle)}</b><small>${esc(T.bg.btnSub)}</small></span><span class="ar" aria-hidden="true">&#8249;</span></a>`;
+function renderBeingGuide() {
+  const g = T.bg;
+  // חוזרים לפתיחת היום שממנה הגיעו (כמו במסכי הדיוק)
+  let back = null;
+  try { back = JSON.parse(sessionStorage.getItem('ls-work')); } catch {}
+  if (!Array.isArray(back) || back[1] !== 'open') back = ['#/open/' + today(), 'open'];
+  const ps = (a) => (a || []).map((x) => `<p class="hg-p">${bgTx(x)}</p>`).join('');
+  const note = (x) => (x ? `<p class="hg-note">${bgTx(x)}</p>` : '');
+  const qs = (a, cls = '') => `<ul class="hg-q${cls}">${a.map((x) => `<li>${bgTx(x)}</li>`).join('')}</ul>`;
+  const sec = (n, title, after = '', before = '') => `<div class="hg-sec">${before}${n ? `<span class="n">${n}</span>` : ''}<h2>${esc(title)}</h2>${after}</div>`;
+  const ICO = { future: '<img src="img/icons/future.png" width="40" height="48" alt="" aria-hidden="true">' };
+  shell(`<div class="hg-hero"><img src="img/note/art-morning-sun.png" width="150" height="131" alt="" aria-hidden="true"><h1>${esc(g.title)}</h1><p>${bgTx(g.intro)}</p></div>
+    <div class="hg-quick"><h2>${esc(g.quickTitle)}</h2><p class="hint">${esc(g.quickHint)}</p><ol>${g.quick.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
+    <p class="hg-deeper">${esc(g.deeper)}<span aria-hidden="true">&#8964;</span></p>
+    ${sec(0, g.whatTitle)}${card(`${ps(g.what)}${note(g.whatNote)}`)}
+    ${g.sections.map((s, i) => `${sec(i + 1, s.title, ICO[s.icon] || '')}${card(`${qs(s.qs)}${note(s.note)}`)}`).join('')}
+    ${sec(g.sections.length + 1, g.waysTitle)}
+    <div class="hg-ways">${g.ways.map((w, i) => `<div class="hg-way${i ? ' b' : ''}"><span class="lb">${esc(w.lb)}</span><h3>${esc(w.title)}</h3>${ps(w.ps)}</div>`).join('')}</div>
+    <section class="card" style="margin-top:12px"><div class="ct">${esc(g.exTitle)}</div><p class="hg-p">${bgTx(g.exText)}</p>
+      <div class="hg-ex">${g.examples.map(([a, b, c]) => `<div>${esc(a)} <span class="ar" aria-hidden="true">&#8592;</span> <b>${esc(b)}</b>${esc(c || '')}</div>`).join('')}</div></section>
+    ${sec(g.sections.length + 2, g.checkTitle)}${card(`${qs(g.checks, ' hg-check')}${note(g.checkNote)}`)}
+    ${sec(0, g.longTitle, '', '<img src="img/note/art-book.png" width="40" height="39" alt="" aria-hidden="true">')}${card(ps(g.long))}
+    ${g.cards.map((c) => card(`<div class="ct">${esc(c.title)}</div>${ps(c.ps)}${note(c.note)}`)).join('')}
+    <div class="hg-gold" style="margin-top:22px"><img src="img/note/art-rays.png" width="110" height="110" alt="" aria-hidden="true"><h2>${esc(g.goldTitle)}</h2><p class="big">${esc(g.goldBig)}</p>${ps(g.gold)}</div>
+    <div class="hg-close">${g.close.map((x) => `<p>${bgTx(x)}</p>`).join('')}<p class="sig">${esc(g.sig)}</p></div>
+    <a class="btn" href="${esc(back[0])}">${T.backTo.open}</a>`, 'today');
 }
 
 // ===== איך לדייק =====
