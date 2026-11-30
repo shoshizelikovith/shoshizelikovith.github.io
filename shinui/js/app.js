@@ -67,6 +67,11 @@ const keyFromPlan = (t, f = F()) => {
 };
 const levelOf = () => P().level || (P().kind === 'graduate' ? 'full' : 'being');
 const fullMode = () => levelOf() === 'full' && hasBase();
+// שלב ביניים ״פתק מטרות כללי״ (שושי 30.11, שיעורים 12-14): פתק שבועי כללי, תחקיר עם 4 סימונים, ובכל בוקר ״הפעולה הכי חשובה לי היום״ מתוך הפתק. בלי פעולת מפתח
+const goalsMode = () => levelOf() === 'goals';
+const LEVELS = () => [['being', T.levelBeing], ['goals', T.levelGoals], ['full', T.levelFull]];
+const levelSub = (l) => (l === 'full' ? T.levelFullSub : l === 'goals' ? T.levelGoalsSub : T.levelBeingSub);
+const chkOpts = () => (goalsMode() ? { ...T.chk, na: T.chkNa } : T.chk);
 const channelsDone = () => ['physical', 'cognitive', 'spiritual', 'emotional'].every((k) => (F().channels || {})[k] && filled(F().channels[k].score));
 const futureDone = () => filled(F().future_general) || filled(F().future_specific);
 const firstName = () => (P().full_name || '').split(' ')[0];
@@ -212,7 +217,7 @@ async function render() {
   applyGender(P().gender);
   // קישור משיעור: ?level=being או ?level=full
   const qLevel = new URLSearchParams(location.search).get('level');
-  if ((qLevel === 'being' || qLevel === 'full') && P().level !== qLevel) api.saveProfile({ level: qLevel });
+  if (['being', 'goals', 'full'].includes(qLevel) && P().level !== qLevel) api.saveProfile({ level: qLevel });
   if (P().pin_hash && !isUnlocked()) return renderLock();
   if (!P().terms_at) return renderTerms();
   const [, r1, r2] = (location.hash || '#/today').split('?')[0].split('/');
@@ -340,8 +345,8 @@ function renderTerms() {
       <ul class="lstx">${T.termsLines.map((l) => `<li class="it" style="margin-bottom:8px">${l}</li>`).join('')}</ul>
       <label class="q" for="nm">${T.nameLabel}</label><input id="nm" type="text" autocomplete="name" value="${esc(m.full_name)}">
       <p class="q">${T.kindQ}</p>${seg('kind', m.kind, Object.entries(T.kinds))}
-      <p class="q">${T.levelQ}</p>${seg('level', m.level, [['being', T.levelBeing], ['full', T.levelFull]])}
-      <p class="hint" id="lvh">${m.level === 'full' ? T.levelFullSub : T.levelBeingSub}</p>
+      <p class="q">${T.levelQ}</p><div class="lvseg">${seg('level', m.level, LEVELS())}</div>
+      <p class="hint" id="lvh">${levelSub(m.level)}</p>
       <p class="q">${T.shareQ}</p>${seg('share', null, [['yes', T.shareYes], ['no', T.shareNo]])}
       <p class="hint">${T.shareNote}</p>
       <label class="agree"><input type="checkbox" id="ag"> ${T.termsAgree}</label>
@@ -350,7 +355,7 @@ function renderTerms() {
       <button class="btn" id="go">${T.enter}</button>
     </section></div></main>`;
   bindForm(m, () => {});
-  $('[data-seg="level"]').addEventListener('pick', (e) => { $('#lvh').textContent = e.detail === 'full' ? T.levelFullSub : T.levelBeingSub; });
+  $('[data-seg="level"]').addEventListener('pick', (e) => { $('#lvh').textContent = levelSub(e.detail); });
   $('#go').addEventListener('click', () => {
     const er = $('#er');
     if (!$('#ag').checked) { er.textContent = T.mustAgree; er.hidden = false; return; }
@@ -380,7 +385,7 @@ function banners() {
     out.push(`<div class="banner">${T.closeYesterday(yn)} <a class="lnk" href="#/close/${y}">${T.closeYesterdayCta(yn)}</a></div>`); }
   if (hasAchievement() && F().achievement_date && F().achievement_date < t) out.push(`<div class="banner">${T.achievementPassedBanner} <a class="lnk" href="#/base/achievement">${T.achievementPassedCta}</a></div>`);
   if (levelOf() === 'being') { if (hasBase()) out.push(`<div class="banner soft">${T.levelUpBanner} <a class="lnk" href="#/settings">${T.levelUpCta}</a></div>`); }
-  else if (!hasBase()) out.push(`<div class="banner"><b>${T.baseTitle}</b>${T.needBaseBanner} <a class="lnk" href="#/base">${T.baseGo}</a></div>`);
+  else if (!goalsMode() && !hasBase()) out.push(`<div class="banner"><b>${T.baseTitle}</b>${T.needBaseBanner} <a class="lnk" href="#/base">${T.baseGo}</a></div>`);
   else {
     const w = D.weeks[weekStart(t)];
     if (!w || !w.opened_at) out.push(`<div class="banner soft">${T.weekNoteReminder} <a class="lnk" href="#/week/open">${T.weekNoteCta}</a></div>`);
@@ -432,7 +437,7 @@ function renderToday() {
       ${card(`<p class="ach">${esc(T.noteToday)} ${esc(d.being)}.</p>
         ${(d.sub_beings || []).filter(Boolean).length ? `<p class="hint">${esc(d.sub_beings.filter(Boolean).join(' · '))}</p>` : ''}
         ${filled(d.why_today) ? `<p class="it">${esc(d.why_today)}</p>` : ''}
-        ${filled(d.key_action) ? `<p class="q">${fullMode() ? T.keyAction : T.keyActionSmall}</p><p class="it">${esc([d.key_action, d.key_amount, d.key_when].filter(Boolean).join(' · '))}</p>` : ''}
+        ${filled(d.key_action) ? `<p class="q">${fullMode() ? T.keyAction : goalsMode() ? T.gKeyLabel : T.keyActionSmall}</p><p class="it">${esc([d.key_action, d.key_amount, d.key_when].filter(Boolean).join(' · '))}</p>` : ''}
         ${d.win_belief ? `<p class="hint" style="margin-top:8px">״${esc(d.win_belief)}״</p>` : ''}`)}
       <p class="hint">${filled(d.close_plan) ? T.closeAt(normTime(d.close_plan)) : T.dayOpenedSub}</p>
       <a class="btn" href="#/close/${t}">${T.toClose}</a>
@@ -458,6 +463,7 @@ const beingChips = (id, isOn) => `<div class="chips bgrid" id="${id}">${allBeing
 function openMissing(m) {
   const miss = [];
   if (fullMode() && !filled(m.key_action)) miss.push('key');
+  if (goalsMode() && !filled(m.key_action)) miss.push('gkey');
   if (!filled(m.being)) miss.push('being');
   if ((m.sub_beings || []).filter(filled).length < 4) miss.push('sub');
   if (!filled(m.why_today)) miss.push('why'); // חובה, שורה אחת (שושי 18.11)
@@ -477,6 +483,12 @@ function renderOpen(day, isToday = false) {
   m.steps = [0, 1, 2].map((i) => ({ ...((m.steps || [])[i] || {}) }));
   const base = fullMode();
   const kw = (D.weeks[weekStart(day)] || {}).key_week || {};
+  // שלב פתק המטרות הכללי: בוחרים כל בוקר מחדש את הפעולה הכי חשובה, מתוך הפתק של השבוע (שיעור 13)
+  const gm = goalsMode();
+  const gw = D.weeks[weekStart(day)] || {};
+  const gOpts = []; const seen = new Set();
+  [...(gw.habits || []).map((h) => ({ text: h.text, amount: h.amount || '', when: h.days || '' })), ...(gw.onetime || []).map((h) => ({ text: h.text, amount: '', when: h.day || '' }))]
+    .forEach((o) => { const t = String(o.text || '').trim(); if (t && !seen.has(t)) { seen.add(t); gOpts.push({ ...o, text: t }); } });
   if (base && !m.opened_at && !filled(m.key_action) && filled(kw.text)) { m.key_action = kw.text; if (!filled(m.key_amount)) m.key_amount = kw.amount || ''; if (!filled(m.key_when)) m.key_when = kw.when || ''; }
   let openMain = !m.being, openSub = false;
   const draw = () => {
@@ -493,11 +505,17 @@ function renderOpen(day, isToday = false) {
       ${openSub ? beingChips('bsub', (b) => m.sub_beings.includes(b)) : ''}`, '', 'sub')}
     ${card(`<div class="ct"><span id="bw">${hb(T.whyTodayQ, m.being)}</span> ${tag(1)} ${helpBtn('why_today')}</div><p class="hint">${T.whyTodayHint}</p>
       ${inp('why_today', m.why_today, T.whyTodayPh)}`, '', 'why')}
-    ${card(`<div class="ct">${T.beingSign} ${tag(1)} ${helpBtn('being_sign')}</div><p class="hint">${T.beingSignHint}</p>
+    ${card(`<div class="ct">${T.beingSign} ${tag(1)} ${helpBtn('being_sign')}</div><p class="hint">${gm ? T.gBeingSignHint : T.beingSignHint}</p>
       ${ta('being_sign', m.being_sign, T.writeHere, 2)}
       <details class="qs"><summary>${T.beingSignExamplesTitle}</summary><ul>${T.beingSignExamples.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`, '', 'sign')}
     ${card(`<div class="ct"><span id="bwh">${hb(T.whereNeeded, m.being)}</span> ${tag(0)}</div><p class="hint">${T.whereNeededHint}</p>${ta('where_needed', m.where_needed, T.writeHere, 2)}`)}
-    ${base ? ach : ''}
+    ${base || gm ? ach : ''}
+    ${gm ? card(`<div class="ct">${T.gKeyTitle} ${tag(1)}</div><p class="hint">${T.gKeyHint}</p>
+      ${gOpts.length ? `<p class="q">${T.gKeyPick}</p><div class="chips kopts" id="gkopts">${gOpts.map((o, i) => `<button type="button" aria-pressed="${o.text === String(m.key_action || '').trim()}" class="${o.text === String(m.key_action || '').trim() ? 'on' : ''}" data-i="${i}">${esc(o.text)}</button>`).join('')}</div>` : `<p class="hint">${T.gKeyNoNote}</p>`}
+      ${ta('key_action', m.key_action, T.keyActionPh, 2)}
+      <div class="row2" style="margin-top:8px">${inp('key_amount', m.key_amount, T.keyAmount)}${inp('key_when', m.key_when, T.keyWhen)}</div>`, '', 'gkey') : ''}
+    ${gm ? card(`<div class="ct">${T.gStepsTitle} ${tag(0)}</div><p class="hint">${T.gStepsHint}</p>
+      <div class="steps">${[0, 1, 2].map((i) => `<div class="stp"><b aria-hidden="true">${i + 1}</b>${inp(`steps.${i}.text`, m.steps[i].text, T.gStepPh(i + 1))}</div>`).join('')}</div>`) : ''}
     ${base ? card(`<div class="ct">${T.keyActionToday} ${tag(1)} ${helpBtn('key_action')}</div><p class="hint">${T.keyActionHint}</p>
       ${filled(kw.text) && String(m.key_action || '').trim() === String(kw.text).trim() ? `<p class="kw-src">${T.keyFromWeek}${filled(kw.where) ? ` · ${T.wkWhere}: ${esc(kw.where)}` : ''}</p>` : ''}
       ${ta('key_action', m.key_action, T.keyActionPh, 2)}
@@ -534,6 +552,8 @@ function renderOpen(day, isToday = false) {
       const y = window.scrollY, ry = root.scrollTop; save(m); draw(); window.scrollTo(0, y); root.scrollTop = ry;
     });
     $('#lastsub')?.addEventListener('click', () => { m.sub_beings = [...pd.sub_beings]; save(m); draw(); });
+    $('#gkopts')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; flushNow(); const o = gOpts[+b.dataset.i]; if (!o) return;
+      m.key_action = o.text; m.key_amount = o.amount; m.key_when = o.when; save(m); draw(); $('[data-req="gkey"]')?.scrollIntoView({ block: 'center' }); });
     $('[data-seg="voice"]').addEventListener('pick', (e) => { const g = e.detail === 'god'; $('#cg').textContent = g ? T.convGuideGod : T.convGuideFuture; $('#cf').textContent = g ? T.convFieldGod : T.convFieldFuture; });
     $('#done').addEventListener('click', () => {
       flushNow();
@@ -566,6 +586,8 @@ function renderClose(day) {
   const steps = m.steps.map((x, i) => [x, i]).filter(([x]) => filled(x.text));
   const deepCount = Object.values(m.deep).filter(filled).length;
   const full = fullMode(); // ההתבוננות העמוקה ושאלות הפעולה רק ביומן המלא (שושי 12.11)
+  const act = full || goalsMode(); // בשלב פתק המטרות: סימון הפעולה הכי חשובה, בלי ההתבוננות העמוקה (30.11)
+  const gm = !full && goalsMode();
   shell(`${hd(dayLabel(day) + ' · ' + T.closeDayLabel, T.goodEvening(firstName()), 'close')}
     ${card(`<div class="ct">${T.helloQ} ${tag(1)}</div><p class="hint">${T.helloHint}</p>${ta('day_how', m.day_how, T.writeHere, 2)}`, '', 'hello')}
     ${card(`<div class="ct">${hb(T.presenceQ2, d.being)} ${tag(1)} ${helpBtn('presence')}</div>${scale('presence', m.presence, T.presenceQ2(d.being))}`, '', 'presence')}
@@ -579,15 +601,15 @@ function renderClose(day) {
       <p class="q">${T.out2BackQ}</p>${ta('back_help', m.back_help, T.backHelpPh, 2)}`, 'outc', 'out')}
     ${filled(d.being_sign) ? card(`<div class="ct">${hb(T.signCloseQ2, d.being)} ${tag(1)}</div><p class="it">${esc(d.being_sign)}</p>
       <p class="q">${T.signMarkQ}</p>${seg('sign_status', m.sign_status, Object.entries(T.signStatus2))}`, '', 'signc') : ''}
-    ${full && (filled(d.key_action) || steps.length) ? `<p class="sech">${T.actTitle}</p>` : ''}
-    ${full && filled(d.key_action) ? card(`<div class="ct">${T.actKeyTitle} ${tag(1)}</div>
+    ${act && (filled(d.key_action) || steps.length) ? `<p class="sech">${gm ? T.gActTitle : T.actTitle}</p>` : ''}
+    ${act && filled(d.key_action) ? card(`<div class="ct">${gm ? T.gActKeyTitle : T.actKeyTitle} ${tag(1)}</div>
       <p class="it">${esc([d.key_action, d.key_amount].filter(Boolean).join(' · '))}</p>
       <p class="q">${T.actKeyMark}</p>${seg('key_status', m.key_status, Object.entries(T.actKeyStatus))}
       <div id="kof"${m.key_status === 'partial' ? '' : ' hidden'}><p class="q">${T.actKeyOfQ}</p>${inp('key_of', m.key_of, T.keyOfPh)}</div>
       <p class="q">${T.actKeyReflectQ} ${tag(0)}</p>${ta('key_reflect', m.key_reflect, T.writeHere, 2)}`, '', 'keys') : ''}
-    ${full && steps.length ? card(`<div class="ct">${T.actStepsQ} ${tag(0)}</div>
+    ${act && steps.length ? card(`<div class="ct">${gm ? T.gActStepsQ : T.actStepsQ} ${tag(0)}</div>
       ${steps.map(([x, i]) => `<p class="q">${esc(x.text)}</p>${seg(`steps.${i}.status`, x.status, Object.entries(T.actStepStatus))}`).join('')}
-      <p class="q">${T.stepsReflectQ}</p>${ta('steps_reflect', m.steps_reflect, T.writeHere, 2)}`) : ''}
+      <p class="q">${gm ? T.gStepsReflectQ : T.stepsReflectQ}</p>${ta('steps_reflect', m.steps_reflect, T.writeHere, 2)}`) : ''}
     ${full ? `<details class="card deepbox"${T.deep2.some((g) => g.qs.some(([k]) => filled(m.deep[k]))) ? ' open' : ''}><summary><span><img class="ct-ico" src="img/icons/channels.png" width="34" height="34" alt="" aria-hidden="true">${T.deep2Btn}<small class="dsub">${T.deep2BtnSub}</small></span></summary>
       <p class="hint">${T.deep2Intro} ${helpBtn('deep')}</p>
       ${T.deep2.map((g) => { const has = g.qs.some(([k]) => filled(m.deep[k])); return `${g.before ? `<p class="q dhead">${g.before}</p>` : ''}<details class="card chcard"${has ? ' open' : ''}><summary>${esc(g.h)}</summary>
@@ -613,7 +635,7 @@ function renderClose(day) {
     if (!filled(m.day_how)) miss.push('hello');
     if (m.presence == null) miss.push('presence');
     if (subs.some((s, i) => s && m.sub_presence[i] == null)) miss.push('subp');
-    if (full && filled(d.key_action) && !m.key_status) miss.push('keys');
+    if (act && filled(d.key_action) && !m.key_status) miss.push('keys');
     if (!filled(m.being_found)) miss.push('found');
     if (m.presence !== 5 && !(filled(m.out_situation) && filled(m.out_inner) && filled(m.out_thought))) miss.push('out');
     if (filled(d.being_sign) && !m.sign_status) miss.push('signc');
@@ -649,7 +671,7 @@ async function renderNote(day) {
     <button class="btn2" id="share">${T.shareImage}</button>
     <a class="btn2" href="#/today">${T.backToday}</a>`, 'today');
   let cv;
-  const draw = async () => { cv = insp ? await quoteCard(d.win_belief, { kind: 'morning', label: T.morningLabel, name: firstName(), dateLabel: hebShort(day), bg }) : wall ? await wallpaper(d.win_belief, { head: d.voice === 'god' ? T.wallHeadGod : T.wallHeadFuture, bg }) : await morningNote({ ...d, hasBase: fullMode() }, { full, dateLabel: hebShort(day), bg }); const pv = $('#pv'); if (!pv) return; pv.innerHTML = ''; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', T.noteTitle); pv.appendChild(cv); };
+  const draw = async () => { cv = insp ? await quoteCard(d.win_belief, { kind: 'morning', label: T.morningLabel, name: firstName(), dateLabel: hebShort(day), bg }) : wall ? await wallpaper(d.win_belief, { head: d.voice === 'god' ? T.wallHeadGod : T.wallHeadFuture, bg }) : await morningNote({ ...d, hasBase: fullMode(), keyLabel: goalsMode() ? T.gKeyLabel : '' }, { full, dateLabel: hebShort(day), bg }); const pv = $('#pv'); if (!pv) return; pv.innerHTML = ''; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', T.noteTitle); pv.appendChild(cv); };
   await draw();
   wireBg('note', async (v) => { bg = v; await draw(); });
   $('#kind').addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; full = b.dataset.v === '1'; wall = b.dataset.v === '2'; insp = b.dataset.v === '3'; $('#wh').hidden = !wall; $$('#kind button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); await draw(); });
@@ -719,7 +741,7 @@ const noteItems = (w) => {
   if (filled(w.result)) out.push({ id: 'r', kind: 'result', text: w.result });
   const kw = w.key_week || {};
   if (filled(kw.text)) out.push({ id: 'k', kind: 'key', text: kw.text, chips: [kw.amount, kw.when, kw.where].filter(filled), more: kw.more });
-  (w.habits || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'h' + i, kind: 'habit', text: h.text, chips: [h.amount, h.freq && h.freq + ' ' + T.times, h.days, h.where].filter(filled) }); });
+  (w.habits || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'h' + i, kind: 'habit', sup: !!h.sup, text: h.text, chips: [h.amount, h.freq && h.freq + ' ' + T.times, h.days, h.where].filter(filled) }); });
   (w.onetime || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'o' + i, kind: 'once', text: h.text, day: h.day }); });
   String(w.beings || '').split(/[,،·\n/]/).map((s) => s.trim()).filter(Boolean).forEach((b, i) => out.push({ id: 'b' + i, kind: 'being', text: b }));
   if (filled(w.win_belief)) out.push({ id: 'wb', kind: 'belief', text: w.win_belief });
@@ -733,18 +755,20 @@ function goalNote(w, ws, debrief = null) {
     if (!debrief) return '';
     // התוצאה של השבוע נבדקת בשאלה ״כמה התקדמתי להישג השבועי״ שמתחת לפתק (שושי 21.11)
     if (it.kind === 'result') return '';
-    const opts = it.kind === 'being' ? T.chkBeing : it.kind === 'belief' ? T.chkBelief : T.chk;
+    const opts = it.kind === 'being' ? T.chkBeing : it.kind === 'belief' ? T.chkBelief : chkOpts(); // בשלב פתק המטרות גם ״כבר לא היה רלוונטי״ (שיעור 13)
     return `${it.kind === 'belief' ? `<p class="gn-ask">${T.chkBeliefQ}</p>` : ''}${seg('checks.' + it.id, (debrief.checks || {})[it.id], Object.entries(opts))}`;
   };
   const by = (k) => items.filter((it) => it.kind === k);
   const sec = (cls, label, inner) => inner ? `<div class="gn-sec ${cls}"><span class="gn-lab">${label}</span>${inner}</div>` : '';
   const r = by('result')[0];
   const k = by('key')[0];
+  const sups = by('habit').filter((it) => it.sup); // הרגלים תומכים (שלב פתק המטרות)
   return `<article class="gnote${debrief ? ' dbm' : ''}">
     <header class="gn-top"><small>${esc(T.gnFrom(shortDate(ws)))}</small><h2>${esc(T.gnTitle(firstName()))}</h2></header>
     ${sec('c-mag', T.gnResult, r ? `<p class="gn-big">${esc(r.text)}</p>${mark(r)}` : '')}
     ${sec('c-mag gn-keysec', T.gnKey, k ? `<div class="gn-it"><p class="gn-key">${esc(k.text)}</p>${k.chips.length ? `<div class="gn-chips">${k.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${filled(k.more) ? `<p class="gn-more">${esc(k.more)}</p>` : ''}${mark(k)}</div>` : '')}
-    ${sec('c-plum', k ? T.gnHelpHabits : T.gnHabits, by('habit').map((it) => `<div class="gn-it"><p>${esc(it.text)}</p>${it.chips.length ? `<div class="gn-chips">${it.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${mark(it)}</div>`).join(''))}
+    ${sec('c-plum', k ? T.gnHelpHabits : goalsMode() || sups.length ? T.gnDirect : T.gnHabits, by('habit').filter((it) => k || !it.sup).map((it) => `<div class="gn-it"><p>${esc(it.text)}</p>${it.chips.length ? `<div class="gn-chips">${it.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${mark(it)}</div>`).join(''))}
+    ${k ? '' : sec('c-plum', T.gnSup, sups.map((it) => `<div class="gn-it"><p>${esc(it.text)}</p>${it.chips.length ? `<div class="gn-chips">${it.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${mark(it)}</div>`).join(''))}
     ${sec('c-orange', k ? T.gnHelpOnce : T.gnOnce, by('once').map((it) => `<div class="gn-it"><p>${filled(it.day) ? `<i class="gn-day">${esc(it.day)}</i>` : ''}${esc(it.text)}</p>${mark(it)}</div>`).join(''))}
     ${sec('c-navy', T.gnBeings, debrief
       ? by('being').map((it) => `<div class="gn-it"><p class="gn-pill1">${esc(it.text)}</p>${mark(it)}</div>`).join('')
@@ -806,14 +830,18 @@ function renderWeekOpen() {
   }
   // הפעולה עצמה לא חוזרת ברשימת ״מה יעזור לזה לקרות״
   if (full && !m.opened_at && filled(m.key_week.text)) m.habits = m.habits.filter((h) => String(h.text || '').trim() !== String(m.key_week.text).trim());
+  // שלב פתק המטרות הכללי (שיעור 12): הרגלים מקדמים ישירים והרגלים תומכים בנפרד. התומכים נשמרים באותה רשימה עם sup
+  const gm = !full && goalsMode();
+  if (gm) { m.sup = m.habits.filter((h) => h.sup).map((h) => ({ ...h })); m.habits = m.habits.filter((h) => !h.sup); if (!m.sup.length) m.sup = [{}]; }
   if (!m.habits.length) m.habits = [{}];
   if (!m.onetime.length) m.onetime = [{}];
   const kOpts = planActs();
   const lessons = [[T.dbKeep, prev.keep_it], [T.dbDrop, prev.drop_it], [T.dbAdd, prev.add_it], [T.dbChange, prev.change_it], [T.dbTry, prev.next_try]].filter(([, v]) => filled(v));
-  const habitRow = (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="habits.${i}" aria-label="להסיר">×</button>` : ''}
-      ${inp(`habits.${i}.text`, h.text, T.habitText)}<div class="${full ? 'row2' : 'row3'}" style="margin-top:8px">${inp(`habits.${i}.amount`, h.amount, T.habitAmount)}${inp(`habits.${i}.freq`, h.freq, T.habitFreq, 'text', 'inputmode="numeric"')}${inp(`habits.${i}.days`, h.days, T.habitDays)}${full ? inp(`habits.${i}.where`, h.where, T.wkWhere) : ''}</div></div>`;
+  const habitRowOf = (key) => (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="${key}.${i}" aria-label="להסיר">×</button>` : ''}
+      ${inp(`${key}.${i}.text`, h.text, T.habitText)}<div class="${full ? 'row2' : 'row3'}" style="margin-top:8px">${inp(`${key}.${i}.amount`, h.amount, T.habitAmount)}${inp(`${key}.${i}.freq`, h.freq, T.habitFreq, 'text', 'inputmode="numeric"')}${inp(`${key}.${i}.days`, h.days, T.habitDays)}${full ? inp(`${key}.${i}.where`, h.where, T.wkWhere) : ''}</div></div>`;
+  const habitRow = habitRowOf('habits');
   const onceRow = (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="onetime.${i}" aria-label="להסיר">×</button>` : ''}
-      <div class="row3" style="grid-template-columns:2fr 1fr">${inp(`onetime.${i}.text`, h.text, T.onceText)}${inp(`onetime.${i}.day`, h.day, T.onceDay)}</div></div>`;
+      <div class="row3" style="grid-template-columns:2fr 1fr">${inp(`onetime.${i}.text`, h.text, T.onceText)}${inp(`onetime.${i}.day`, h.day, gm ? T.gOnceDay : T.onceDay)}</div></div>`;
   const draw = () => {
     shell(`${hd(T.weekNum(weekNumber(ws)) + ' · ' + T.weekFrom(shortDate(ws)), T.gnTitle(firstName()), 'week')}${helpRow('week_note')}
       ${!hasBase() ? `<div class="banner">${T.needBaseWeek} <a class="lnk" href="#/base">${T.baseGo}</a></div>` : ''}
@@ -828,18 +856,26 @@ function renderWeekOpen() {
         ${kOpts.length ? `<p class="hint" style="margin-top:12px">${T.wkKeySwapHint}</p><button type="button" class="more" id="kwswap" aria-expanded="${swapOpen}">${T.wkKeySwap}</button>
         ${swapOpen ? `<div class="chips kopts" id="kwopts">${kOpts.map((o) => `<button type="button" aria-pressed="${o === String(m.key_week.text || '').trim()}" class="${o === String(m.key_week.text || '').trim() ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}` : ''}`, 'kwcard', 'wkey')
         + `<p class="sech">${T.wkHelpTitle}</p><p class="hint" style="margin:0 4px 10px">${T.wkHelpHint}</p>` : ''}
-      ${card(`<div class="ct">${full ? T.wkHelpHabits : T.weekHabits} ${tag(!full)} <span class="hint" style="margin:0">${full ? T.wkHelpHabitsHint : T.weekHabitsHint}</span></div>
-        <div class="rows">${m.habits.map(habitRow).join('')}</div><button type="button" class="more" data-add="habits">${T.addRow}</button>`, '', 'habits')}
-      ${card(`<div class="ct">${full ? T.wkHelpOnce : T.weekOnce} ${tag(0)} <span class="hint" style="margin:0">${full ? T.wkHelpOnceHint : T.weekOnceHint}</span></div>
+      ${gm ? `<p class="sech">${T.gPerfTitle}</p><p class="hint" style="margin:0 4px 10px">${T.gPerfHint}</p>` : ''}
+      ${card(`<div class="ct">${gm ? T.gDirect : full ? T.wkHelpHabits : T.weekHabits} ${tag(!full && !gm)} <span class="hint" style="margin:0">${gm ? T.gDirectHint : full ? T.wkHelpHabitsHint : T.weekHabitsHint}</span></div>
+        <div class="rows">${m.habits.map(habitRow).join('')}</div><button type="button" class="more" data-add="habits">${T.addRow}</button>`, '', gm ? 'gacts' : 'habits')}
+      ${card(`<div class="ct">${gm ? T.gOnce : full ? T.wkHelpOnce : T.weekOnce} ${tag(0)} <span class="hint" style="margin:0">${gm ? T.gOnceHint : full ? T.wkHelpOnceHint : T.weekOnceHint}</span></div>
         <div class="rows">${m.onetime.map(onceRow).join('')}</div><button type="button" class="more" data-add="onetime">${T.addRow}</button>`, '', 'once')}
-      ${card(`<div class="ct">${T.optionalMore} ${tag(0)}</div>
+      ${gm ? card(`<div class="ct">${T.gSup} ${tag(0)} <span class="hint" style="margin:0">${T.gSupHint}</span></div>
+        <div class="rows">${m.sup.map(habitRowOf('sup')).join('')}</div><button type="button" class="more" data-add="sup">${T.addRow}</button>`)
+        + card(`<div class="ct">${T.gBelief} ${tag(0)}</div><p class="hint">${T.gBeliefHint}</p>${ta('win_belief', m.win_belief)}`)
+        + card(`<div class="ct">${T.gBeings} ${tag(0)}</div>${inp('beings', m.beings, T.weekBeingsPh)}`)
+        + card(`<div class="ct">${T.gChannels} ${tag(0)}</div><p class="hint">${T.gChannelsHint}</p>
+        ${Object.entries(T.planChannels).map(([k, c]) => `<p class="hint" style="margin-top:6px"><b>${c.name}:</b> ${c.q}</p>${inp('channels.' + k, (m.channels || {})[k])}`).join('')}`) : ''}
+      ${gm ? '' : card(`<div class="ct">${T.optionalMore} ${tag(0)}</div>
         <p class="q">${T.winBeliefWeek}</p>${ta('win_belief', m.win_belief)}
         <p class="q">${T.weekBeings}</p>${inp('beings', m.beings, T.weekBeingsPh)}
         <p class="q">${T.weekChannels}</p>
         ${Object.entries(T.channels).map(([k, c]) => `<p class="hint" style="margin-top:6px"><b>${c.name}:</b> ${c.q}</p>${inp('channels.' + k, (m.channels || {})[k])}`).join('')}`)}
       <p class="err" id="er" role="alert" hidden></p>
       <button class="btn" id="done">${m.opened_at ? T.saveBase : T.openWeek}</button>`, 'week');
-    const save = (x) => api.saveWeek(ws, { result: x.result, habits: x.habits, onetime: x.onetime, win_belief: x.win_belief, beings: x.beings, channels: x.channels, key_week: full ? x.key_week : undefined });
+    const habOut = (x) => (gm ? [...x.habits.map(({ sup, ...h }) => h), ...(x.sup || []).map((h) => ({ ...h, sup: true }))] : x.habits);
+    const save = (x) => api.saveWeek(ws, { result: x.result, habits: habOut(x), onetime: x.onetime, win_belief: x.win_belief, beings: x.beings, channels: x.channels, key_week: full ? x.key_week : undefined });
     const flushNow = bindForm(m, save);
     $('#kwswap')?.addEventListener('click', () => { flushNow(); swapOpen = !swapOpen; draw(); $('#kwswap')?.focus({ preventScroll: true }); });
     $('#kwopts')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; flushNow(); m.key_week = keyFromPlan(b.dataset.o); kwSrc = ''; swapOpen = false; save(m); draw(); $('[data-req="wkey"]')?.scrollIntoView({ block: 'center' }); });
@@ -850,7 +886,8 @@ function renderWeekOpen() {
       const miss = [];
       if (!filled(m.result)) miss.push('result');
       if (full && !filled(m.key_week.text)) miss.push('wkey');
-      if (!full && !m.habits.some((h) => filled(h.text))) miss.push('habits'); // ביומן המלא פעולת המפתח היא החובה, ההרגלים הם ״מה יעזור״
+      if (gm && ![...m.habits, ...m.sup, ...m.onetime].some((h) => filled(h.text))) miss.push('gacts'); // פעולה אחת או הרגל אחד (שיעור 14)
+      if (!full && !gm && !m.habits.some((h) => filled(h.text))) miss.push('habits'); // ביומן המלא פעולת המפתח היא החובה, ההרגלים הם ״מה יעזור״
       if (miss.length) { const er = $('#er'); er.textContent = T.missingRequired + ' ' + miss.map((k) => T.reqNames[k]).join(', '); er.hidden = false; return markMissing(miss); }
       api.saveWeek(ws, { opened_at: (D.weeks[ws] || {}).opened_at || new Date().toISOString() });
       celebrate('week', T.weekOpenedToast); go('#/week');
@@ -872,7 +909,7 @@ function weekSummaryHtml(ws) {
   const lab = (k) => esc(dayLabel(k));
   return `<p class="it"><b>${T.sumDays(days.length, closed)}</b></p>
     <p class="q">${T.sumBeings}</p>${days.map((x) => `<p class="it">${lab(x.k)} · ${esc(x.d.being || '')}${x.d.presence != null ? ` · ${x.d.presence}/5` : ''}</p>`).join('')}
-    ${keys.length ? `<p class="q">${T.sumKey}</p><p class="hint">${T.sumKeyCounts(cnt('done'), cnt('partial'), cnt('no'))}</p>
+    ${keys.length ? `<p class="q">${goalsMode() ? T.gSumKey : T.sumKey}</p><p class="hint">${T.sumKeyCounts(cnt('done'), cnt('partial'), cnt('no'))}</p>
       ${keys.map((x) => `<p class="it">${lab(x.k)} · ${esc(x.d.key_action)}${x.d.key_status ? ` · <b>${esc(T.keyStatus[x.d.key_status])}</b>` : ''}</p>`).join('')}` : ''}
     ${signs.length ? `<p class="q">${T.sumSigns}</p>${signs.map((x) => `<p class="it">${lab(x.k)} · ${esc(x.d.being_sign)}${x.d.sign_status ? ` · <b>${esc(T.signStatus[x.d.sign_status])}</b>` : ''}</p>`).join('')}` : ''}
     ${ins.length ? `<p class="q">${T.sumInsights}</p>${ins.map((x) => `<p class="it">${lab(x.k)} · ${esc(insTx(x.d))}</p>`).join('')}` : ''}`;
@@ -1038,7 +1075,7 @@ function renderProgress() {
     ${(() => { const w = wordScores(s.ws, t); const a = wordScores('0000', t); return a.all == null ? '' : card(`<div class="ct">${T.wordTitle} ${helpBtn('word')}</div>
       <p class="kpi">${w.all != null ? w.all + '%' : '-'} <small>${T.wordWeek}</small></p><p class="hint">${T.wordAll(a.all)}</p>
       <table class="wtbl"><thead><tr><th></th><th>${T.wordColWeek}</th><th>${T.wordColAll}</th></tr></thead><tbody>
-      ${WORD_KEYS.filter((x) => a[x] != null).map((x) => `<tr><td>${T.wordItems[x]}</td><td>${w[x] != null ? w[x] + '%' : '-'}</td><td>${a[x]}%</td></tr>`).join('')}</tbody></table>`); })()}
+      ${WORD_KEYS.filter((x) => a[x] != null).map((x) => `<tr><td>${x === 'key' && goalsMode() ? T.gMrKey : x === 'steps' && goalsMode() ? T.gStepsTitle : T.wordItems[x]}</td><td>${w[x] != null ? w[x] + '%' : '-'}</td><td>${a[x]}%</td></tr>`).join('')}</tbody></table>`); })()}
     ${card(`<div class="ct">${T.dataShows}</div><p class="ins">${esc(ins || T.noDataYet)}</p>`)}
     ${s.closes.length ? card(`<div class="ct">${T.closeTimeTitle}</div>
       <p class="it">${s.fillAvg != null ? esc(T.closeTimeAvg(s.fillAvg)) : ''}</p>
@@ -1090,6 +1127,7 @@ function mirrorHero(n, p) {
   return { title, body };
 }
 const MR_C = { done: 'var(--mag)', partial: 'var(--plum)', no: 'var(--orange)' };
+const chkLab = (st) => (st === 'na' ? T.chkNa : T.chk[st]);
 // שורות פתק המטרות: הוויות עם אותו סימון בשורה אחת
 function mirrorGoalRows(n) {
   const rows = []; const beings = {};
@@ -1097,7 +1135,7 @@ function mirrorGoalRows(n) {
     if (!it.st) return;
     if (it.kind === 'being') { (beings[it.st] = beings[it.st] || []).push(it.text); return; }
     const text = it.kind === 'belief' ? T.mr.belief : it.kind === 'habit' && filled((it.chips || [])[1]) ? `${it.text}, ${it.chips[1]}` : it.text;
-    rows.push({ text, st: it.st, lab: (it.kind === 'belief' ? T.chkBelief : T.chk)[it.st] });
+    rows.push({ text, st: it.st, lab: it.kind === 'belief' ? T.chkBelief[it.st] : chkLab(it.st) });
   });
   ['done', 'partial', 'no'].filter((st) => beings[st]).reverse().forEach((st) => rows.unshift({ text: T.mr.beings(beings[st]), st, lab: T.chk[st] }));
   return rows;
@@ -1107,7 +1145,7 @@ function mirrorHtml(ws) {
   if (!n.opened) return `<p class="hint">${M.empty}</p>`;
   const h = mirrorHero(n, p);
   const tr = (a, b, fmt = (x) => x) => (hasP && a != null && b != null && a !== b ? `<span class="mr-trend ${a > b ? 'up' : 'down'}">${a > b ? '▲' : '▼'} ${fmt(rnd1(Math.abs(a - b)))}</span>` : '');
-  const counted = n.goals.filter((g) => g.st); const cnt = (st) => counted.filter((g) => g.st === st).length;
+  const counted = n.goals.filter((g) => g.st && g.st !== 'na'); const cnt = (st) => counted.filter((g) => g.st === st).length;
   const pct = (st) => (counted.length ? (100 * cnt(st)) / counted.length : 0);
   const res = Object.keys(D.weeks).filter((k) => k <= ws && (D.weeks[k].checks || {}).r).sort();
   return `<div class="mr-hero"><small>${M.heroSmall}</small><h2>${esc(h.title)}</h2><p>${h.body.map(esc).join(' ')}</p></div>
@@ -1119,7 +1157,7 @@ function mirrorHtml(ws) {
       ${n.strong ? `<div class="mr-subs"><span>${esc(M.strong(n.strong.names))}</span><span class="v">${f1(n.strong.v)}</span><span>${esc(M.weak(n.weak.names))}</span><span class="v lo">${f1(n.weak.v)}</span></div>` : ''}`) : ''}
     <div class="cols">
       ${card(`<p class="mini">${n.sign}/${n.opened}</p><span class="lbl">${M.sign}</span>${hasP ? `<p class="mr-vs">${M.prevShort(`${p.sign}/${p.opened}`)}</p>` : ''}`)}
-      ${card(`<p class="mini">${n.keyDone + n.keyPart}/${n.opened}</p><span class="lbl">${M.key}</span><p class="mr-vs">${M.keyCounts(n.keyDone, n.keyPart)}</p>`)}
+      ${card(`<p class="mini">${n.keyDone + n.keyPart}/${n.opened}</p><span class="lbl">${goalsMode() ? T.gMrKey : M.key}</span><p class="mr-vs">${M.keyCounts(n.keyDone, n.keyPart)}</p>`)}
       ${card(`<p class="mini">${n.back}</p><span class="lbl">${M.back}</span>`)}
       ${card(`<p class="mini">${n.late}</p><span class="lbl">${M.late}</span>`)}
     </div>
@@ -1138,7 +1176,7 @@ function mirrorRows(ws) {
   const h = mirrorHero(n, p);
   const rows = [[M.heroSmall, h.title + '. ' + h.body.join(' ')], [M.opened, `${n.both} ${M.ofDays}`]];
   if (n.presence != null) rows.push([M.presence, `${f1(n.presence)} ${M.of5}` + (n.strong ? `\n${M.strong(n.strong.names)} ${f1(n.strong.v)}\n${M.weak(n.weak.names)} ${f1(n.weak.v)}` : '')]);
-  rows.push([M.sign, `${n.sign}/${n.opened}`], [M.key, `${n.keyDone + n.keyPart}/${n.opened} · ${M.keyCounts(n.keyDone, n.keyPart)}`], [M.back, String(n.back)], [M.late, String(n.late)]);
+  rows.push([M.sign, `${n.sign}/${n.opened}`], [goalsMode() ? T.gMrKey : M.key, `${n.keyDone + n.keyPart}/${n.opened} · ${M.keyCounts(n.keyDone, n.keyPart)}`], [M.back, String(n.back)], [M.late, String(n.late)]);
   const gr = mirrorGoalRows(n); if (gr.length) rows.push([M.goals, gr.map((r) => `${r.text} · ${r.lab}`).join('\n')]);
   if (n.result && n.resultSt) rows.push([M.result, `${n.result} · ${M.resultSt[n.resultSt]}`]);
   return { head: `${T.mr.title} · ${T.weekNum(weekNumber(ws))} · ${shortDate(ws)} - ${shortDate(addDays(ws, 6))}`, rows };
@@ -1219,7 +1257,7 @@ function renderBase() {
       ${habits.map((h) => `<p class="it">${esc([h.text, h.amount, h.freq && h.freq + ' ' + T.times, h.days].filter(Boolean).join(' · '))}</p>`).join('')}
       ${once.map((h) => `<p class="it">${esc([h.date && shortDate(h.date), h.text].filter(Boolean).join(' · '))}</p>`).join('')}
       <a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}
-    ${filled(f.key_action_base) ? card(`<div class="ct">${T.kbLabel}</div><p class="ach">${esc(f.key_action_base)}</p><a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}`, 'base');
+    ${filled(f.key_action_base) && !goalsMode() ? card(`<div class="ct">${T.kbLabel}</div><p class="ach">${esc(f.key_action_base)}</p><a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}`, 'base');
 }
 function renderBasePart(part) {
   const m = JSON.parse(JSON.stringify(F()));
@@ -1242,10 +1280,10 @@ function renderBasePart(part) {
         + card(`<div class="ct">${T.planHabits}</div>${rowsOf('plan_habits', (h, i) => `${inp(`plan_habits.${i}.text`, h.text, T.habitText)}<div class="row3" style="margin-top:8px">${inp(`plan_habits.${i}.amount`, h.amount, T.habitAmount)}${inp(`plan_habits.${i}.freq`, h.freq, T.habitFreq)}${inp(`plan_habits.${i}.days`, h.days, T.habitDays)}</div>`)}`, '', 'plan')
         + card(`<div class="ct">${T.planOnce}</div>${rowsOf('plan_once', (h, i) => `<div class="row3" style="grid-template-columns:2fr 1fr">${inp(`plan_once.${i}.text`, h.text, T.onceText)}${inp(`plan_once.${i}.date`, h.date, '', 'date')}</div>`)}`)
         + card(`<div class="ct">${T.planSupport}</div>${rowsOf('plan_support', (h, i) => inp(`plan_support.${i}.text`, h.text, T.onceText))}`)
-        + (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
+        + (goalsMode() ? '' : (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
           return card(`<div class="ct">${T.kbTitle}</div><p class="hint">${opts.length ? T.kbHint : T.kbEmpty}</p>
             ${opts.length ? `<div class="chips kopts" id="kbopts">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" class="${o === cur ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
-            ${inp('key_action_base', opts.includes(cur) ? '' : cur, T.kbOwnPh, 'text', 'id="kbown"')}`, 'kbcard', 'kb'); })()
+            ${inp('key_action_base', opts.includes(cur) ? '' : cur, T.kbOwnPh, 'text', 'id="kbown"')}`, 'kbcard', 'kb'); })())
         + lessonLinks('plan');
     }
     if (part === 'channels') body = `<p class="hint">${T.channelsHint} ${helpBtn('channels')}</p>` + Object.entries(T.planChannels).map(([k, c]) => card(`<div class="ct">${c.name}</div><p class="hint">${c.q}</p>
@@ -1314,7 +1352,7 @@ function renderSettings() {
   shell(`${hd('', T.settingsTitle, 'settings')}
     ${card(`<label class="q" for="nm">${T.myName}</label><input id="nm" type="text" value="${esc(p.full_name)}">`)}
     ${card(`<div class="ct">${p.share_journal ? T.shareStatusOn : T.shareStatusOff}</div><button class="btn2" id="sh">${p.share_journal ? T.shareToggleOn : T.shareToggleOff}</button>`)}
-    ${card(`<div class="ct">${T.levelSettingsTitle}</div>${seg('level', levelOf(), [['being', T.levelBeing], ['full', T.levelFull]])}<p class="hint" id="lvh">${levelOf() === 'full' ? T.levelFullSub : T.levelBeingSub}</p><p class="hint">${T.levelSettingsHint}</p>`)}
+    ${card(`<div class="ct">${T.levelSettingsTitle}</div><div class="lvseg">${seg('level', levelOf(), LEVELS())}</div><p class="hint" id="lvh">${levelSub(levelOf())}</p><p class="hint">${T.levelSettingsHint}</p>`)}
     ${WFB_ON ? card(`<div class="ct">${T.fbSettingsTitle}</div><p class="hint">${fbActive() ? T.fbOnStatus : T.fbOffStatus}</p><div class="btnrow"><button class="btn2" id="wfb">${fbActive() ? T.fbTurnOff : T.fbTurnOn}</button>${WFB().length ? `<a class="btn2" href="#/reflect">${T.fbNav}</a>` : ''}</div>`) : ''}
     ${card(`<div class="ct">${T.genderTitle}</div>${seg('gender', p.gender === 'm' ? 'm' : 'f', [['f', T.genderF], ['m', T.genderM]])}`)}
     ${card(`<div class="ct">${T.pinTitle} ${tag(0)}</div><p class="hint">${p.pin_hash ? T.pinOnHint : T.pinOffHint}</p>
@@ -1329,7 +1367,7 @@ function renderSettings() {
   const lv = { level: levelOf(), gender: p.gender === 'm' ? 'm' : 'f' }; bindForm(lv, () => {});
   $('#wfb')?.addEventListener('click', () => { api.saveProfile({ weekly_fb: fbActive() ? 'off' : 'on' }); toast(T.saved); renderSettings(); });
   $('[data-seg="gender"]').addEventListener('pick', (e) => { api.saveProfile({ gender: e.detail }); applyGender(e.detail); renderSettings(); toast(T.saved); });
-  $('[data-seg="level"]').addEventListener('pick', (e) => { api.saveProfile({ level: e.detail }); $('#lvh').textContent = e.detail === 'full' ? T.levelFullSub : T.levelBeingSub; toast(T.saved); });
+  $('[data-seg="level"]').addEventListener('pick', (e) => { api.saveProfile({ level: e.detail }); $('#lvh').textContent = levelSub(e.detail); toast(T.saved); });
   $('#pinoff')?.addEventListener('click', () => { if (!confirm(T.pinRemoveQ)) return; api.saveProfile({ pin_hash: null }); toast(T.pinRemoved); renderSettings(); });
   $('#out').addEventListener('click', async () => { await api.logout(); setUnlocked(false); D = null; go('#/'); });
 }
@@ -1426,7 +1464,7 @@ function journalData() {
       ['ההוויה של היום', d.being ? d.being + ((d.sub_beings || []).filter(Boolean).length ? ' · ' + d.sub_beings.filter(Boolean).join(', ') : '') : ''],
       ['למה זה חשוב לי היום', d.why_today],
       ['הסימן שלי להוויה', d.being_sign ? d.being_sign + (d.sign_status ? ' · ' + (st[d.sign_status] || '') : '') : ''],
-      ['פעולת המפתח', d.key_action ? d.key_action + (d.key_status ? ' · ' + (st[d.key_status] || '') : '') : ''],
+      [fullMode() ? 'פעולת המפתח' : goalsMode() ? T.gKeyLabel : 'הפעולה שלי', d.key_action ? d.key_action + (d.key_status ? ' · ' + (st[d.key_status] || '') : '') : ''],
       ['מה עלול להוציא אותי', d.may_derail], ['מה יעזור לי לחזור', d.recover],
       ['רגע של שיחה', d.win_belief], ['איך עבר עליי היום', d.day_how],
       ['איפה מצאתי את עצמי בהוויה', d.being_found],

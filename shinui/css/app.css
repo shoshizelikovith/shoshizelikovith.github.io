@@ -484,7 +484,9 @@ details.qs ul li{margin-bottom:6px}
 .mr-items div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
 .mr-items div:last-child{border:0}
 .mr-st{font-weight:700;white-space:nowrap}
-.mr-st.s-done{color:var(--mag)} .mr-st.s-partial{color:var(--plum)} .mr-st.s-no{color:var(--orange)}
+.mr-st.s-done{color:var(--mag)} .mr-st.s-partial{color:var(--plum)} .mr-st.s-no{color:var(--orange)} .mr-st.s-na{opacity:.6}
+/* שלושת שלבי התרגול, אחד מתחת לשני לפי הסדר (30.11) */
+.lvseg .seg{flex-direction:column}
 .mr-tag{display:inline-block;background:var(--fld);border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700;margin-top:4px}
 
 /* ===== מדריך ״איך בוחרים הוויה בבוקר״ (hg-), שושי אישרה 30.11 ===== */

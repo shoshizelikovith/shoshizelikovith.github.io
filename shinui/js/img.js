@@ -54,7 +54,7 @@ export async function morningNote(d, { full = false, dateLabel = '', bg = 'cream
   add('one', 'היום אני', F(600, 40), 52, 0);
   add('w', d.being || '', F(700, 92), 100, 6);
   if (d.key_action) {
-    add('lab', d.hasBase === false ? 'הפעולה שלי' : 'פעולת המפתח', F(700, 32), 44, 56);
+    add('lab', d.keyLabel || (d.hasBase === false ? 'הפעולה שלי' : 'פעולת המפתח'), F(700, 32), 44, 56);
     add('w', d.key_action, F(600, 46), 60, 4);
     const sub = [d.key_amount, d.key_when].filter(Boolean).join(' · ');
     if (sub) add('sub', sub, F(400, 36), 48, 2);
