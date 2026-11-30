@@ -3,7 +3,7 @@
 const KIND = { graduate: 'בוגרת', club: 'מועדון', other: 'אחר' };
 const DAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 
-export async function renderAdmin({ root, api, esc, shell, toast, mdLite }) {
+export async function renderAdmin({ root, api, esc, shell, toast, mdLite, me }) {
   shell(`<div class="adm-h"><h1>הדשבורד שלך</h1></div><p class="hint">טוען...</p>`, '', { wide: true });
   let rows;
   try { rows = await api.admin.overview(null); } catch (e) {
@@ -12,6 +12,13 @@ export async function renderAdmin({ root, api, esc, shell, toast, mdLite }) {
   if (!location.hash.startsWith('#/admin')) return; // יצאה מהדשבורד בזמן הטעינה
   const t = new Date(); const ws = new Date(t); ws.setDate(t.getDate() - t.getDay());
   const weekLabel = `${ws.getDate()}.${ws.getMonth() + 1}`;
+  // שושי 30.11: ברירת המחדל - רק מתרגלות (מצטרפות, בהתנסות פעילה, ושושי). מי שההתנסות שלה נגמרה ולא הצטרפה, או שעזבה - בלשונית ״סיימו״.
+  // כל המספרים, ״צריכות מגע״ וההודעה לקבוצה מחושבים רק על המתרגלות.
+  const todayS = new Date().toLocaleDateString('sv-SE');
+  const isActive = (r) => r.member || r.id === me || (r.trial_end && r.trial_end >= todayS);
+  const allRows = rows; const endedRows = allRows.filter((r) => !isActive(r));
+  rows = allRows.filter(isActive);
+  let view = 'active';
 
   // חישובים
   const both = (r) => (r.week_open || []).filter((v, i) => v && (r.week_close || [])[i]).length;
@@ -39,7 +46,7 @@ export async function renderAdmin({ root, api, esc, shell, toast, mdLite }) {
       <tr><td><b>הכל ביחד</b></td><td><b>${pc(gavg('all', 'word_week'))}</b></td><td><b>${pc(gavg('all', 'word_all'))}</b></td></tr>
       ${Object.entries(WI).filter(([k]) => gavg(k, 'word_all') != null).map(([k, v]) => `<tr><td>${v}</td><td>${pc(gavg(k, 'word_week'))}</td><td>${pc(gavg(k, 'word_all'))}</td></tr>`).join('')}</tbody></table></div></section>`; };
   const table = () => {
-    const list = filter === 'touch' ? needTouch : filter === 'nobase' ? rows.filter(noBase) : rows;
+    const list = view === 'ended' ? endedRows : filter === 'touch' ? needTouch : filter === 'nobase' ? rows.filter(noBase) : rows;
     if (!list.length) return `<p class="hint">אין כאן אף אחת כרגע.</p>`;
     return `<div class="scrollx"><table class="tbl"><thead><tr><th>שם</th><th>השבוע</th><th>פעולות מפתח</th><th>במילה</th><th>עומק</th><th>סגירה</th><th>הישג מפתח</th><th>בסיס</th><th>יומן</th><th>סוג</th></tr></thead><tbody>
       ${list.map((r) => `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td>${esc(r.full_name || r.email)}</td><td>${dots(r)}</td>
@@ -55,7 +62,7 @@ export async function renderAdmin({ root, api, esc, shell, toast, mdLite }) {
   const draw = () => {
     shell(`<div class="adm-h"><h1>הדשבורד שלך</h1><span class="hint" style="margin:0">שבוע שמתחיל ב-${weekLabel}</span></div>
       <div class="kpis">
-        <section class="card"><p class="mini">${rows.length}</p><span class="lbl">נשים במערכת</span></section>
+        <section class="card"><p class="mini">${rows.length}</p><span class="lbl">מתרגלות עכשיו</span></section>
         <section class="card"><p class="mini">${steady}</p><span class="lbl">פתחו וסגרו 4 ימים ומעלה</span></section>
         <section class="card"><p class="mini">${rows.filter(silent).length}</p><span class="lbl">לא פתחו 4 ימים ומעלה</span></section>
         <section class="card"><p class="mini">${rows.filter(noBase).length}</p><span class="lbl">בלי הישג ותוכנית</span></section>
@@ -63,7 +70,9 @@ export async function renderAdmin({ root, api, esc, shell, toast, mdLite }) {
       ${wordAll()}
       <div>
         <section class="card">
-          <div class="filters chips" id="flt">
+          <div class="seg" id="vw" style="margin-bottom:12px"><button type="button" class="${view === 'active' ? 'on' : ''}" data-v="active">מתרגלות (${rows.length})</button><button type="button" class="${view === 'ended' ? 'on' : ''}" data-v="ended">סיימו (${endedRows.length})</button></div>
+          ${view === 'ended' ? `<p class="hint">ההתנסות שלהן נגמרה והן לא הצטרפו, או שעזבו. הן לא נספרות במספרים של המתרגלות.</p>` : ''}
+          <div class="filters chips" id="flt"${view === 'ended' ? ' hidden' : ''}>
             <button type="button" data-f="all" class="${filter === 'all' ? 'on' : ''}">כולן</button>
             <button type="button" data-f="touch" class="${filter === 'touch' ? 'on' : ''}">צריכות מגע (${needTouch.length})</button>
             <button type="button" data-f="nobase" class="${filter === 'nobase' ? 'on' : ''}">בלי בסיס</button>
@@ -87,12 +96,13 @@ export async function renderAdmin({ root, api, esc, shell, toast, mdLite }) {
       </div>`, '', { wide: true });
 
     root.querySelector('#flt').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { filter = b.dataset.f; draw(); } });
+    root.querySelector('#vw').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; draw(); } });
     root.querySelectorAll('tr.click').forEach((tr) => {
       const open = () => showUser(tr.dataset.id);
       tr.addEventListener('click', open); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
     });
     root.querySelector('#cp').addEventListener('click', async () => { try { await navigator.clipboard.writeText(groupMsg); toast('הועתק'); } catch { toast('לא הצלחתי להעתיק'); } });
-    root.querySelector('#csv').addEventListener('click', () => exportCsv(rows));
+    root.querySelector('#csv').addEventListener('click', () => exportCsv(view === 'ended' ? endedRows : rows));
     let kind = 'graduate';
     root.querySelector('#ik').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.v; root.querySelectorAll('#ik button').forEach((x) => x.classList.toggle('on', x === b)); });
     root.querySelector('#addinv').addEventListener('click', async () => {
@@ -108,7 +118,7 @@ export async function renderAdmin({ root, api, esc, shell, toast, mdLite }) {
   };
 
   async function showUser(id) {
-    const r = rows.find((x) => x.id === id);
+    const r = allRows.find((x) => x.id === id);
     const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
     m.innerHTML = `<div class="sheet"><button class="close" aria-label="סגירה">×</button><h2 style="font-size:24px">${esc(r.full_name || r.email)}</h2><p class="hint">טוען...</p></div>`;
     document.body.appendChild(m);

@@ -231,7 +231,7 @@ async function render() {
     case 'reflect': return WFB_ON ? renderWeeklyFb() : go('#/today');
     case 'offer': return renderOffer();
     case 'summary': return renderSummary();
-    case 'admin': return P().is_admin ? renderAdmin({ root, api, T, esc, shell, toast, CONFIG, mdLite }) : go('#/today');
+    case 'admin': return P().is_admin ? renderAdmin({ root, api, T, esc, shell, toast, CONFIG, mdLite, me: P().id }) : go('#/today');
     default: return renderToday();
   }
 }
@@ -744,8 +744,11 @@ function renderWeek() {
   const prevWs = addDays(ws, -7); const pw = D.weeks[prevWs];
   const nextWs = addDays(ws, 7); const nw = D.weeks[nextWs] || {};
   const dow = new Date().getDay();
-  // סגירת השבוע הקודם, אם נפתח ולא נסגר
-  const prevOpen = pw && pw.opened_at && !pw.closed_at;
+  // סגירת השבוע הקודם: אם תרגלה בו (פתק או לפחות יום אחד) ועוד לא עשתה תחקיר.
+  // שושי 30.11: גם מי שלא כתבה פתק בשבוע שעבר מגיעה לתחקיר שלו, ומי שכבר עשתה יכולה לחזור ולקרוא.
+  const prevActive = !!(pw && pw.opened_at) || [0, 1, 2, 3, 4, 5, 6].some((i) => (D.days[addDays(prevWs, i)] || {}).opened_at);
+  const prevOpen = prevActive && !(pw && pw.closed_at);
+  const prevDone = !!(pw && pw.closed_at);
   let body = `${hd(T.weekNum(weekNumber(ws)), w.opened_at ? T.weekOpened : T.weekOpenTitle, 'week')}`;
   if (!hasBase()) body += `<div class="banner">${T.needBaseWeek} <a class="lnk" href="#/base">${T.baseGo}</a></div>`;
   if (prevOpen) body += `<div class="banner soft"><b>${T.prevWeekOpen}</b><a class="lnk" href="#/week/close?${prevWs}">${T.weekCloseTitle}</a></div>`;
@@ -764,6 +767,7 @@ function renderWeek() {
   // השבוע שלך במספרים: של השבוע הזה אם כבר פתחה בו יום, אחרת של השבוע שעבר (שושי 22.11)
   const mws = [ws, prevWs].find((k) => [0, 1, 2, 3, 4, 5, 6].some((i) => (D.days[addDays(k, i)] || {}).opened_at));
   if (mws) body += mirrorLink(mws);
+  if (prevDone) body += `<a class="btn2" href="#/week/close?${prevWs}">${T.prevWeekClose}</a>`;
   if (WFB().length) body += `<a class="btn2" href="#/reflect">${T.fbNav}</a>`;
   shell(body, 'week');
 }
