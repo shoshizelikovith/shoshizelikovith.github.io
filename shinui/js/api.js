@@ -266,6 +266,22 @@ export const api = {
       await ensureFresh();
       return http('/rest/v1/rpc/admin_update', { method: 'POST', body: { p_id: id, p_kind: patch.kind ?? null, p_member: patch.member ?? null, p_trial_end: patch.trial_end ?? null } });
     },
+    // הדשבורד של המאמנת (1.12): רמת התרגול, שבוע אחד ביומן, ומה מאתגר אותן בלי שמות
+    async levels() {
+      if (!LIVE) return DEMO_WOMEN.map((w, i) => ({ id: 'demo-' + i, level: ['being', 'full', 'goals', null, 'full', 'being'][i], kind: i === 3 ? 'other' : 'graduate' }));
+      await ensureFresh();
+      return http('/rest/v1/rpc/admin_levels', { method: 'POST', body: {} });
+    },
+    async userWeek(id, week) {
+      if (!LIVE) return demoUserWeek(id, week);
+      await ensureFresh();
+      return http('/rest/v1/rpc/admin_user_week', { method: 'POST', body: { p_id: id, p_week: week || null } });
+    },
+    async challenges(weeks) {
+      if (!LIVE) return demoChallenges(weeks);
+      await ensureFresh();
+      return http('/rest/v1/rpc/admin_challenges', { method: 'POST', body: { p_weeks: weeks } });
+    },
     async feedback() {
       if (!LIVE) { const f = LS.get('ls.demo.feedback', null); return f ? [{ full_name: 'את (הדגמה)', email: '', answers: f, created_at: new Date().toISOString() }] : []; }
       await ensureFresh();
@@ -290,7 +306,7 @@ function demoOverview() {
     const dso = lastIdx < 0 ? null : (today.getDay() - lastIdx);
     return {
       id: 'demo-' + i, full_name: n + ' (הדגמה)', email: '', kind: i === 3 ? 'other' : 'graduate', self_kind: i === 3 ? 'club' : null, member: i === 1, share_journal: s === 'y',
-      trial_end: null, created_at: new Date(today - (20 + i) * 864e5).toISOString(),
+      trial_end: i === 2 ? null : new Date(+today + 10 * 864e5).toLocaleDateString('sv-SE'), created_at: new Date(today - (20 + i) * 864e5).toISOString(),
       achievement: ach, achievement_date: null, plan_count: ach ? 5 : 0, foundation_parts: parts,
       last_open: null, days_since_open: dso === null ? 12 : Math.max(dso, 0) + (i === 2 ? 4 : 0) + (i === 5 ? 3 : 0),
       days_since_join: 20 + i, week_open: wo, week_close: wc, depth, close_fill_min: 5 + i, late_close: i === 3 ? 1 : 0,
@@ -301,4 +317,39 @@ function demoOverview() {
 function demoUser(id) {
   const i = +id.split('-')[1]; const w = DEMO_WOMEN[i];
   return { profile: { full_name: w[0] + ' (הדגמה)', share_journal: w[1] === 'y' }, foundation: { achievement: w[5], plan_habits: [{ text: 'ריצה והליכה', amount: '25 דק׳', freq: '3', days: 'א׳ ג׳ ה׳' }] }, days: w[1] === 'y' ? [] : undefined };
+}
+
+// שבוע ביומן ומה מאתגר אותן - נתוני הדגמה בלבד (מסומנים), לבדיקת המסך בלי מסד
+const dISO = (d) => d.toLocaleDateString('sv-SE');
+function demoWs(week) { const t = week ? new Date(week + 'T12:00') : new Date(); t.setDate(t.getDate() - t.getDay()); return t; }
+function demoUserWeek(id, week) {
+  const i = +id.split('-')[1]; const shared = DEMO_WOMEN[i][1] === 'y'; const ws = demoWs(week);
+  const weeks = [0, 1, 2, 3].map((k) => { const x = demoWs(); x.setDate(x.getDate() - 7 * k); return dISO(x); });
+  const r = { week_start: dISO(ws), shared, weeks };
+  if (!shared) return r;
+  const off = Math.round((demoWs() - ws) / 864e5 / 7);
+  const n = off === 0 ? 2 : off < 4 ? 4 - off + 1 : 0;
+  r.days = Array.from({ length: n }, (_, k) => { const d = new Date(ws); d.setDate(d.getDate() + n - 1 - k); return {
+    day: dISO(d), opened_at: d.toISOString(), closed_at: d.toISOString(), being: ['סלחנית', 'נוכחת', 'רגועה'][k % 3], presence: 3 + (k % 3), sub_beings: ['שמחה', 'קשובה'], sub_presence: [4, 2],
+    key_action: 'הליכה של 25 דקות', key_status: k % 2 ? 'partial' : 'done', win_belief: 'אני כבר יודעת להיות רגועה (הדגמה)',
+    day_how: 'יום עמוס, אבל הצלחתי לעצור פעמיים ולנשום (הדגמה).',
+    out_situation: 'הילדים רבו ליד שולחן ארוחת הערב (הדגמה)', out_inner: 'לחץ בחזה, רצון לברוח', out_thought: '״אני לא עומדת בזה״', back_help: 'יצאתי למרפסת לשתי דקות',
+    hug_find: k ? '' : 'כשאני עייפה, כל רעש נשמע לי כמו התקפה (הדגמה)', strength_find: k ? '' : 'עצרתי לפני שצעקתי', thanks: 'על הקפה של הבוקר',
+    deep: { words: ['held', 'aware', 'forgot'][k % 3],
+      outs: k ? [] : [{ sit: 'הוא שאל למה לא התקשרתי (הדגמה)', inner: 'עלבון', thought: '״שוב אני לא בסדר״', help: 'הזכרתי לעצמי את המילים מהבוקר' }],
+      during: k ? [] : [{ id: 'a', k: 'insight', text: 'שמתי לב שאני נושמת יותר כשאני הולכת לאט (הדגמה)', at: d.toISOString() },
+        { id: 'b', k: 'plan', text: 'לקנות מחברת לכתיבה של הבוקר', at: d.toISOString() }] },
+  }; });
+  r.week = n ? { result: 'סיימתי שני פרקים (הדגמה)', win_belief: 'אני כותבת בקלות', closed_at: off ? dISO(ws) : null, heart: 'הרגשתי יותר שקט', eyes: 'ראיתי שאני מצליחה בבוקר', hands: 'לכתוב לפני שהבית מתעורר' } : null;
+  return r;
+}
+function demoChallenges(weeks) {
+  const k = weeks > 1 ? 3 : 1;
+  const rep = (a) => Array.from({ length: k }, () => a).flat().map((x, i) => (i < a.length ? x : x + ' (' + (Math.floor(i / a.length) + 1) + ')'));
+  return { from: '', to: '', n_active: 6, n_shared: 2, n_writers: 2,
+    sit: rep(['הילדים רבו ליד שולחן ארוחת הערב (הדגמה)', 'הוא שאל למה לא התקשרתי', 'הבוס ביקש דוח בדקה האחרונה', 'הילדים לא רצו לקום בבוקר', 'שיחה עם אמא שלי']),
+    inner: rep(['לחץ בחזה', 'עלבון', 'כעס ועייפות', 'לחץ ותחושה שאני לבד', 'עייפות']),
+    thought: rep(['״אני לא עומדת בזה״', '״שוב אני לא בסדר״', '״אף אחד לא רואה כמה אני עושה״', '״אני לא בסדר כאמא״']),
+    help: rep(['יצאתי למרפסת לשתי דקות', 'נשימה עמוקה', 'הזכרתי לעצמי את המילים מהבוקר', 'כוס מים ונשימה']),
+    find: rep(['כשאני עייפה, כל רעש נשמע לי כמו התקפה', 'אני נושמת יותר כשאני הולכת לאט', 'כשאני עוצרת לנשום, הכעס עובר']) };
 }
