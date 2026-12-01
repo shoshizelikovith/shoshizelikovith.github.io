@@ -616,6 +616,7 @@ function renderClose(day) {
         ${g.sub ? `<p class="hint">${esc(g.sub)}</p>` : ''}
         ${g.qs.map(([k, q, h]) => `${q && k !== 'g0' ? `<p class="q">${esc(q)}</p>` : ''}${h ? `<p class="hint">${esc(h)}</p>` : ''}${ta('deep.' + k, m.deep[k], T.writeHere, 2)}`).join('')}</details>`; }).join('')}
     </details>` : ''}
+    ${card(`<div class="ct">${T.futTitle} ${tag(0)}</div><p class="q">${act ? T.futQ : T.futQBeing}</p><p class="hint">${T.futHint}</p>${ta('deep.future', m.deep.future, T.writeHere, 2)}`, '', 'futc')}
     <p class="sech">${T.thanksHead}</p>
     ${card(`<div class="ct">${T.thanksQ2} ${tag(0)}</div><p class="hint">${T.thanksHint2}</p>${ta('thanks', m.thanks, T.writeHere, 2)}`)}
     ${card(`<div class="ct">${T.openTomorrowQ2} ${tag(1)}</div>${timeSel('open_tomorrow', m.open_tomorrow, T.openTomorrowQ2)}`, '', 'tomorrow')}
@@ -943,6 +944,7 @@ function renderWeekClose() {
       <p class="q">${T.dbDrop}</p>${inp('drop_it', m.drop_it)}
       <p class="q">${T.dbAdd}</p>${inp('add_it', m.add_it)}`, '', 'next')}
     ${card(`<div class="ct">${T.dbLearn} ${tag(0)}</div><p class="hint">${T.dbLearnHint}</p>${ta('learn', m.learn, T.writeHere, 2)}`)}
+    ${card(`<div class="ct">${T.futTitle} ${tag(0)}</div><p class="q">${T.futQDebrief}</p><p class="hint">${T.futHint}</p>${ta('checks.future', (m.checks || {}).future, T.writeHere, 2)}`, '', 'futw')}
     <p class="err" id="er" role="alert" hidden></p>
     <button class="btn" id="done">${m.closed_at ? T.saveBase : T.closeWeek}</button>`, 'week');
   const txt = (v) => (filled(v) ? String(v).trim() : null);
@@ -1081,9 +1083,7 @@ function renderProgress() {
       <p class="it">${s.fillAvg != null ? esc(T.closeTimeAvg(s.fillAvg)) : ''}</p>
       <p class="hint">${esc(T.closeTimeLate(s.closes.filter((c) => c.late).length, s.closes.length))}</p>
       ${s.odd.length ? `<p class="q">${T.closeTimeOdd}</p>${s.odd.map((c) => `<p class="hint">${esc(dayLabel(c.k))} · ${esc(c.late ? T.closedNextDay(T.dayNames[new Date(c.at).getDay()], hhmm(c.at)) : T.closeMinutes(c.min))}</p>`).join('')}` : ''}`) : ''}
-    ${card(`<div class="ct">${T.nextLive}</div><p class="it">${esc(CONFIG.ZOOM_WHEN)}</p>
-      <div class="lessons">${CONFIG.ZOOM_LINK ? `<a class="clip" href="${esc(CONFIG.ZOOM_LINK)}" target="_blank" rel="noopener"><i></i>${T.toZoom}</a>` : ''}
-      ${CONFIG.RECORDINGS_LINK ? `<a class="clip" href="${esc(CONFIG.RECORDINGS_LINK)}" target="_blank" rel="noopener"><i></i>${T.recordings}</a>` : ''}</div>`)}`, 'progress');
+`, 'progress'); // כרטיס ״השידור הבא״ הוסר (שושי 1.12: ״כרגע מיותר״). ההגדרות ב-config.js וב-T.nextLive נשארו
 }
 
 // ===== השבוע שלך במספרים (שושי 22.11): שיקוף של שבוע אחד, אחרי התחקיר ובסיכום. הכל מחושב מהיומן, בלי בינה מלאכותית =====
@@ -1471,7 +1471,7 @@ function journalData() {
       ['איפה מצאתי את עצמי בהוויה', d.being_found],
       ['מה הוציא אותי', [d.out_situation, d.out_inner, d.out_thought].filter(filled).join('\n')],
       ['מה עזר לי לחזור', d.back_help], ['תודה', d.thanks],
-      ['גילוי', d.insight], ['גילוי להיות איתו', d.hug_find], ['חיזוק ללכת איתו', d.strength_find]]);
+      [T.futTitle, (d.deep || {}).future], ['גילוי', d.insight], ['גילוי להיות איתו', d.hug_find], ['חיזוק ללכת איתו', d.strength_find]]);
     if (r.length) sections.push({ head: dayLabel(k), rows: r }); });
   const sub = (p.full_name || '') + (ks.length ? ' · ' + shortDate(ks[0]) + ' - ' + shortDate(ks[ks.length - 1]) : '');
   return { title: T.journalTitle, sub, sections, footer: (CONFIG.NOTE_APP_NAME || T.appName) + ' · עם ' + (CONFIG.NOTE_SIGNATURE || 'שושי זליקוביץ׳') };
