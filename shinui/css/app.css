@@ -550,3 +550,36 @@ details.qs ul li{margin-bottom:6px}
 .hg-close .sig{font-size:15px;opacity:.75;margin-top:14px}
 
 /* שתי הדרכים אחת מתחת לשנייה בכל רוחב, כמו בצילומים שאושרו (במחשב האפליקציה במסגרת טלפון של 430) */
+
+/* ===== 1.12: במהלך היום, פירוק סיטואציות, דירוג מילות הבוקר, סדר באוסף ===== */
+.durparts button{white-space:normal;text-align:center;line-height:1.3}
+.durform{margin:4px 0 10px;padding:12px 14px;border-radius:16px;background:var(--fld)}
+.durform .q{margin-top:0}
+.durform .durl{font-size:15px;font-weight:700;color:var(--plum);margin:10px 0 4px}
+.durform textarea{background:#fff}
+.durlist{display:grid;gap:8px;margin-top:4px}
+.durit{position:relative;background:var(--fld);border-radius:14px;padding:10px 14px 10px 52px}
+.durit small{display:block;font-size:14px;font-weight:700;color:var(--plum)}
+.durit p{white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
+.durdel{position:absolute;top:6px;left:6px;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--navy);font-size:22px;font-weight:700;opacity:.55;cursor:pointer}
+.durview{margin:0 0 8px}
+.durview ul{margin:2px 0 8px;padding-inline-start:18px}
+.durview li{margin-bottom:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.durview li small{font-weight:700;color:var(--plum)}
+.outblk{padding-top:4px}
+.outblk+.outblk{margin-top:14px;padding-top:14px;border-top:2px dashed rgba(166,47,125,.25)}
+.blkh{font-weight:800;color:var(--plum);font-size:17px;margin:2px 0 4px}
+.rmblk{margin-top:4px}
+.addout{margin:14px 0 0}
+.wq{font-size:16px;line-height:1.55;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fld);border-radius:14px;padding:10px 14px;margin:4px 0 10px;border-inline-start:4px solid var(--plum)}
+.seg.vert{flex-direction:column}
+.seg.vert button{white-space:normal;text-align:start;justify-content:flex-start}
+.ccard.k-strength{--k:var(--plum)}
+.ccard.k-notes{--k:var(--navy)}
+.ccard.k-bank,.ccard.k-helps{--k:var(--orange)}
+.ccard .blkh{position:relative;z-index:1;margin-top:10px;font-size:15px}
+.blist{list-style:none;margin:4px 0 0;padding:0;position:relative;z-index:1}
+.blist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(13,18,44,.08);line-height:1.5}
+.blist li:last-child{border-bottom:0}
+.blist li span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.blist li small{flex:none;font-size:13px;opacity:.6;white-space:nowrap}

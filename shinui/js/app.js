@@ -429,6 +429,54 @@ function renderWeeklyFb() {
 }
 root.addEventListener('click', (e) => { const b = e.target.closest('[data-fbshare]'); if (!b) return; api.shareWeeklyFb(b.dataset.fbshare); toast(T.saved); renderWeeklyFb(); });
 
+// ===== במהלך היום ופירוק סיטואציות (שושי 1.12) =====
+// בלי שינוי במסד, הכל בתוך days.deep: during = מה שנכתב במהלך היום, outs = רגעים נוספים בסגירה, words = דירוג מילות הבוקר.
+// הרגע הראשון בסגירה נשאר בעמודות הישנות (out_situation, out_inner, out_thought, back_help), כך שימים ישנים, הדשבורד וה-PDF ממשיכים לעבוד
+const durOf = (d) => ((d && d.deep && d.deep.during) || []).filter((e) => e && e.k && T.duringParts[e.k]);
+const extraOuts = (d) => ((d && d.deep && d.deep.outs) || []).filter(Boolean);
+const outFilled = (b) => !!b && [b.sit, b.inner, b.thought, b.help].some(filled);
+const outBlocks = (d) => [{ sit: d.out_situation, inner: d.out_inner, thought: d.out_thought, help: d.back_help }, ...extraOuts(d)].filter(outFilled);
+// לבנק החוויות: גם רגע שנכתב במהלך היום ועוד לא הגיע לסגירה (יום שלא נסגר)
+const dayOuts = (d) => [...outBlocks(d), ...durOf(d).filter((e) => e.k === 'out' && !e.used).map((e) => ({ sit: e.sit, inner: e.inner, thought: e.thought })).filter(outFilled)];
+// מה עזר לי לחזור בפועל: מכל הרגעים, ומה שנכתב במהלך היום
+const dayHelps = (d) => [...outBlocks(d).map((b) => b.help), ...durOf(d).filter((e) => e.k === 'help').map((e) => e.text)].filter(filled).map((x) => String(x).trim());
+const durText = (e) => (e.k === 'out' ? [e.sit, e.inner, e.thought].filter(filled).join(' · ') : String(e.text || ''));
+let durOpen = null; // איזה חלק פתוח לכתיבה במסך היום
+function duringHtml(day) {
+  const list = durOf(D.days[day] || {}); const PT = T.duringParts;
+  const form = durOpen ? `<div class="durform"><p class="q">${esc(PT[durOpen][0])}</p><p class="hint">${esc(PT[durOpen][1])}</p>
+    ${durOpen === 'out' ? T.duringOutFields.map(([l, ph], i) => `<p class="durl">${esc(l)}</p><textarea id="dur${i}" rows="2" placeholder="${esc(ph)}" aria-label="${esc(l)}"></textarea>`).join('') + `<p class="hint">${esc(T.duringOutNote)}</p>`
+      : `<textarea id="dur0" rows="3" placeholder="${esc(T.writeHere)}" aria-label="${esc(PT[durOpen][0])}"></textarea>`}
+    <button type="button" class="btn" id="dursave">${T.duringSave}</button><button type="button" class="btn2" id="durcancel">${T.duringCancel}</button></div>` : '';
+  return card(`<div class="ct"><img class="ct-ico" src="img/icons/reflect.png" width="34" height="34" alt="" aria-hidden="true">${T.duringTitle} ${tag(0)}</div><p class="hint">${T.duringIntro}</p>
+    <div class="chips durparts" id="durparts">${Object.entries(PT).map(([k, [l]]) => `<button type="button" aria-pressed="${durOpen === k}" class="${durOpen === k ? 'on' : ''}" data-dp="${k}">${esc(l)}</button>`).join('')}</div>
+    ${form}
+    ${list.length ? `<div class="durlist">${list.slice().reverse().map((e) => `<div class="durit"><small>${esc(hhmm(e.at))} · ${esc(PT[e.k][0])}</small><p>${esc(durText(e))}</p><button type="button" class="durdel" data-durdel="${esc(e.id)}" aria-label="${esc(T.duringDel)}">×</button></div>`).join('')}</div>` : ''}`, 'durcard');
+}
+function wireDuring(day) {
+  const redraw = () => { const y = window.scrollY; renderToday(); window.scrollTo(0, y); };
+  const saveList = (list) => { const d = D.days[day] || {}; api.saveDay(day, { deep: { ...(d.deep || {}), during: list } }); };
+  $('#durparts')?.addEventListener('click', (e) => { const b = e.target.closest('[data-dp]'); if (!b) return; durOpen = durOpen === b.dataset.dp ? null : b.dataset.dp; redraw(); $('#dur0')?.focus({ preventScroll: false }); });
+  $('#durcancel')?.addEventListener('click', () => { durOpen = null; redraw(); });
+  $('#dursave')?.addEventListener('click', () => {
+    const k = durOpen; const v = (i) => ($('#dur' + i)?.value || '').trim();
+    const e = k === 'out' ? { sit: v(0), inner: v(1), thought: v(2) } : { text: v(0) };
+    durOpen = null;
+    if (Object.values(e).some(filled)) { saveList([...durOf(D.days[day]), { id: Date.now().toString(36), at: new Date().toISOString(), k, ...e }]); toast(T.duringSaved); }
+    redraw();
+  });
+  $$('[data-durdel]').forEach((b) => b.addEventListener('click', () => {
+    if (!confirm(T.duringDelConfirm)) return;
+    saveList(durOf(D.days[day]).filter((e) => e.id !== b.dataset.durdel)); redraw();
+  }));
+}
+// בסגירה: כל מה שנכתב היום, מסודר לפי החלקים
+function duringView(d) {
+  const list = durOf(d); if (!list.length) return '';
+  return `<details class="qs durview"><summary>${esc(T.duringViewBtn(list.length))}</summary>
+    ${Object.entries(T.duringParts).map(([k, [l]]) => { const xs = list.filter((e) => e.k === k); return xs.length ? `<p class="q">${esc(l)}</p><ul>${xs.map((e) => `<li><small>${esc(hhmm(e.at))}</small> ${esc(durText(e))}</li>`).join('')}</ul>` : ''; }).join('')}</details>`;
+}
+
 function renderToday() {
   const t = today(); const d = D.days[t] || {};
   if (!d.opened_at) return renderOpen(t, true);
@@ -441,7 +489,9 @@ function renderToday() {
         ${d.win_belief ? `<p class="hint" style="margin-top:8px">״${esc(d.win_belief)}״</p>` : ''}`)}
       <p class="hint">${filled(d.close_plan) ? T.closeAt(normTime(d.close_plan)) : T.dayOpenedSub}</p>
       <a class="btn" href="#/close/${t}">${T.toClose}</a>
-      <div class="btnrow"><a class="btn2" href="#/note/${t}">${T.toMorningNote}</a><a class="btn2" href="#/open/${t}">${T.editOpening}</a></div>`, 'today');
+      <div class="btnrow"><a class="btn2" href="#/note/${t}">${T.toMorningNote}</a><a class="btn2" href="#/open/${t}">${T.editOpening}</a></div>
+      ${duringHtml(t)}`, 'today');
+    wireDuring(t);
     return;
   }
   shell(`${banners()}${hd(dayLabel(t), T.dayClosedTitle, 'close')}
@@ -580,8 +630,33 @@ function renderClose(day) {
     api.saveDay(day, { opened_at: new Date().toISOString() }); // מילאה את כל הפתיחה ולא לחצה ״פתחתי״ - נחשב פתוח
   }
   if (!d.closed_at && (!d.close_started_at || Date.now() - Date.parse(d.close_started_at) > 3 * 3600e3)) api.saveDay(day, { close_started_at: new Date().toISOString() }); // מודדים מהכניסה הראשונה בישיבה
+  // רגע שנכתב ״במהלך היום״ על משהו שהוציא אותה מגיע לכאן כבלוק מוכן (שושי 1.12). פעם אחת לכל רשומה
+  if (!d.closed_at) {
+    const fresh = durOf(d).filter((e) => e.k === 'out' && !e.used && [e.sit, e.inner, e.thought].some(filled));
+    if (fresh.length) {
+      const deep = { ...(d.deep || {}) }; const outs = [...extraOuts(d)]; const patch = {};
+      fresh.forEach((e, i) => {
+        if (!i && ![d.out_situation, d.out_inner, d.out_thought].some(filled)) { patch.out_situation = e.sit || ''; patch.out_inner = e.inner || ''; patch.out_thought = e.thought || ''; deep.out0_from = e.at; }
+        else outs.push({ sit: e.sit || '', inner: e.inner || '', thought: e.thought || '', help: '', from: e.at });
+      });
+      deep.outs = outs; deep.during = durOf(d).map((e) => (fresh.includes(e) ? { ...e, used: true } : e));
+      api.saveDay(day, { ...patch, deep });
+      return renderClose(day);
+    }
+  }
   const subs = (d.sub_beings || []).map((s) => s || '');
-  const m = { sub_presence: [], ...d, deep: { ...(d.deep || {}) }, steps: (d.steps || []).map((x) => ({ ...x })) };
+  const m = { sub_presence: [], ...d, deep: JSON.parse(JSON.stringify(d.deep || {})), steps: (d.steps || []).map((x) => ({ ...x })) };
+  m.deep.outs = extraOuts(m);
+  const outQs = (k, from) => `${from ? `<p class="kw-src">${esc(T.outFromDuring(hhmm(from)))}</p>` : ''}
+      <p class="q">${T.out3SitQ}</p><p class="hint">${T.out3SitHint}</p>${ta(k[0], k[0].startsWith('deep.') ? m.deep.outs[+k[0].split('.')[2]].sit : m.out_situation, T.out3SitPh, 2)}
+      <p class="q">${T.out3InnerQ}</p><p class="hint">${T.out3InnerHint}</p>${ta(k[1], k[1].startsWith('deep.') ? m.deep.outs[+k[1].split('.')[2]].inner : m.out_inner, T.outInnerPh, 2)}
+      <p class="q">${T.out3ThoughtQ}</p><p class="hint">${T.out3ThoughtHint}</p>${ta(k[2], k[2].startsWith('deep.') ? m.deep.outs[+k[2].split('.')[2]].thought : m.out_thought, T.outThoughtPh, 2)}
+      <p class="q">${T.out2BackQ} ${tag(0)}</p>${ta(k[3], k[3].startsWith('deep.') ? m.deep.outs[+k[3].split('.')[2]].help : m.back_help, T.backHelpPh, 2)}`;
+  const nOut = 1 + m.deep.outs.length;
+  const outsHtml = `<div class="outblk">${nOut > 1 ? `<p class="blkh">${T.outMoment(1)}</p>` : ''}${outQs(['out_situation', 'out_inner', 'out_thought', 'back_help'], m.deep.out0_from)}</div>
+      ${m.deep.outs.map((b, i) => `<div class="outblk" data-blk="${i}"><p class="blkh">${T.outMoment(i + 2)}</p>${outQs(['sit', 'inner', 'thought', 'help'].map((f) => `deep.outs.${i}.${f}`), b.from)}
+        <button type="button" class="more rmblk" data-rmblk="${i}">${T.outRemoveBtn}</button></div>`).join('')}
+      <button type="button" class="btn2 addout" id="addout">${T.outAddBtn}</button>`;
   m.sub_presence = [0, 1, 2, 3].map((i) => (d.sub_presence || [])[i] ?? null);
   const steps = m.steps.map((x, i) => [x, i]).filter(([x]) => filled(x.text));
   const deepCount = Object.values(m.deep).filter(filled).length;
@@ -589,18 +664,19 @@ function renderClose(day) {
   const act = full || goalsMode(); // בשלב פתק המטרות: סימון הפעולה הכי חשובה, בלי ההתבוננות העמוקה (30.11)
   const gm = !full && goalsMode();
   shell(`${hd(dayLabel(day) + ' · ' + T.closeDayLabel, T.goodEvening(firstName()), 'close')}
-    ${card(`<div class="ct">${T.helloQ} ${tag(1)}</div><p class="hint">${T.helloHint}</p>${ta('day_how', m.day_how, T.writeHere, 2)}`, '', 'hello')}
+    ${card(`<div class="ct">${T.helloQ} ${tag(1)}</div><p class="hint">${T.helloHint}</p>${duringView(d)}${ta('day_how', m.day_how, T.writeHere, 2)}`, '', 'hello')}
     ${card(`<div class="ct">${hb(T.presenceQ2, d.being)} ${tag(1)} ${helpBtn('presence')}</div>${scale('presence', m.presence, T.presenceQ2(d.being))}`, '', 'presence')}
     ${subs.some(Boolean) ? card(`<div class="ct">${T.subPresenceQ2} ${tag(1)}</div>
       ${subs.map((s, i) => s ? `<div class="rt"><span>${esc(s)}</span>${scale('sub_presence.' + i, m.sub_presence[i], s)}</div>` : '').join('')}`, '', 'subp') : ''}
     ${card(`<div class="ct">${hb(T.foundQ, d.being)} ${tag(1)}</div>${ta('being_found', m.being_found, T.foundPh, 2)}`, '', 'found')}
     ${card(`<div class="ct"><span><img class="ct-ico" src="img/icons/reflect.png" width="34" height="34" alt="" aria-hidden="true">${T.out2Title}</span> ${tag(1)} ${helpBtn('out')}</div>
-      <p class="q">${T.out2SitQ}</p>${ta('out_situation', m.out_situation, T.outSitPh, 2)}
-      <p class="q">${T.out2InnerQ}</p>${ta('out_inner', m.out_inner, T.outInnerPh, 2)}
-      <p class="q">${T.out2ThoughtQ}</p>${ta('out_thought', m.out_thought, T.outThoughtPh, 2)}
-      <p class="q">${T.out2BackQ}</p>${ta('back_help', m.back_help, T.backHelpPh, 2)}`, 'outc', 'out')}
+      <p class="hint">${T.outIntro}</p>
+      ${outsHtml}`, 'outc', 'out')}
     ${filled(d.being_sign) ? card(`<div class="ct">${hb(T.signCloseQ2, d.being)} ${tag(1)}</div><p class="it">${esc(d.being_sign)}</p>
       <p class="q">${T.signMarkQ}</p>${seg('sign_status', m.sign_status, Object.entries(T.signStatus2))}`, '', 'signc') : ''}
+    ${filled(d.win_belief) ? card(`<div class="ct"><span><img class="ct-ico" src="img/icons/future.png" width="34" height="34" alt="" aria-hidden="true">${d.voice === 'god' ? T.wordsTitleGod : T.wordsTitleFuture}</span> ${tag(0)}</div>
+      <p class="wq">״${esc(String(d.win_belief).trim())}״</p>
+      <p class="q">${T.wordsQ}</p>${seg('deep.words', m.deep.words, Object.entries(T.wordsRate)).replace('class="seg"', 'class="seg vert"')}`, '', 'words') : ''}
     ${act && (filled(d.key_action) || steps.length) ? `<p class="sech">${gm ? T.gActTitle : T.actTitle}</p>` : ''}
     ${act && filled(d.key_action) ? card(`<div class="ct">${gm ? T.gActKeyTitle : T.actKeyTitle} ${tag(1)}</div>
       <p class="it">${esc([d.key_action, d.key_amount].filter(Boolean).join(' · '))}</p>
@@ -630,6 +706,11 @@ function renderClose(day) {
   const save = (x) => api.saveDay(day, { presence: x.presence, sub_presence: x.sub_presence, key_status: x.key_status, key_of: x.key_of, key_reflect: x.key_reflect, steps: x.steps, steps_reflect: x.steps_reflect, day_how: x.day_how, sign_status: x.sign_status || null, insight: x.insight, gap_moment: x.gap_moment, out_situation: x.out_situation, out_inner: x.out_inner, out_thought: x.out_thought, back_help: x.back_help, thanks: x.thanks, extra_close: x.extra_close, open_tomorrow: x.open_tomorrow, deep: x.deep, being_found: x.being_found, hug_find: x.hug_find, strength_find: x.strength_find });
   const flushNow = bindForm(m, save);
   $('[data-seg="key_status"]')?.addEventListener('pick', (e) => { const k = $('#kof'); if (k) k.hidden = e.detail !== 'partial'; }); // ״כמה מתוך״ רק אחרי ״חלקית״
+  // עוד רגע להתבונן עליו: בלוק חדש, בלי הגבלה (שושי 1.12)
+  const redrawClose = (focusSel) => { const y = window.scrollY; renderClose(day); window.scrollTo(0, y); if (focusSel) $(focusSel)?.focus({ preventScroll: true }); };
+  $('#addout').addEventListener('click', () => { flushNow(); m.deep.outs = [...m.deep.outs, { sit: '', inner: '', thought: '', help: '' }]; save(m); redrawClose(`[data-k="deep.outs.${m.deep.outs.length - 1}.sit"]`); });
+  $$('[data-rmblk]').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.rmblk; const bl = m.deep.outs[i];
+    if (outFilled(bl) && !confirm(T.duringDelConfirm)) return; flushNow(); m.deep.outs = m.deep.outs.filter((_, j) => j !== i); save(m); redrawClose(); }));
   $('#done').addEventListener('click', () => {
     flushNow();
     const miss = [];
@@ -643,6 +724,7 @@ function renderClose(day) {
     if (!filled(m.open_tomorrow)) miss.push('tomorrow');
     if (miss.length) { const er = $('#er'); er.textContent = T.missingRequired + ' ' + miss.map((k) => T.reqNames[k]).join(', '); er.hidden = false; return markMissing(miss); }
     const first = !D.days[day].closed_at;
+    if (m.deep.outs.some((b) => !outFilled(b))) { m.deep.outs = m.deep.outs.filter(outFilled); save(m); } // רגע ריק שנפתח ולא מולא לא נשמר
     api.saveDay(day, { closed_at: D.days[day].closed_at || new Date().toISOString() });
     celebrate('close', T.dayClosedToast);
     go(first && (filled(m.hug_find) || filled(m.strength_find)) ? '#/sticker/' + day : '#/today');
@@ -687,6 +769,7 @@ async function renderGifts(day) {
   const has = { both: filled(d.hug_find) && filled(d.strength_find), hug: filled(d.hug_find), str: filled(d.strength_find) };
   const opts = [['both', T.giftBoth], ['hug', T.giftHugOnly], ['str', T.giftStrOnly]].filter(([k]) => has[k]);
   let which = opts[0][0], withName = true, bg = getBg('sticker', 'navy');
+  const fc = fromColl();
   shell(`${hd(T.giftsNoteSub, T.giftsNoteTitle, 'reflect')}
     ${opts.length > 1 ? `<div class="seg" id="gk" role="radiogroup" aria-label="${T.giftsNoteTitle}">${opts.map(([v, l], i) => `<button type="button" role="radio" aria-checked="${!i}" class="${i ? '' : 'on'}" data-v="${v}">${l}</button>`).join('')}</div>` : ''}
     <div class="seg" id="nm" role="radiogroup" aria-label="שם בפתק"><button type="button" role="radio" aria-checked="true" class="on" data-v="1">${T.withName}</button><button type="button" role="radio" aria-checked="false" data-v="0">${T.noName}</button></div>
@@ -694,7 +777,7 @@ async function renderGifts(day) {
     <div class="preview" id="pv"></div>
     <button class="btn" id="save">${T.saveImage}</button>
     <button class="btn2" id="share">${T.shareImageGroup}</button>
-    <a class="btn2" href="#/today">${T.backToday}</a>`, 'today');
+    ${backFromSticker(fc)}`, fc ? 'collection' : 'today');
   let cv;
   const o = () => ({ name: withName ? firstName() : '', dateLabel: hebShort(day), bg });
   const draw = async () => {
@@ -712,10 +795,14 @@ async function renderGifts(day) {
   $('#share').addEventListener('click', () => saveCanvas(cv, `מתנות-${day}.png`, true));
 }
 
+// מסך הסטיקר כשמגיעים אליו מהאוסף: חזרה לאוסף, לאותו פילטר (שושי 1.12)
+const fromColl = () => { const q = (location.hash.split('?')[1] || '').match(/^c=(\w+)/); return q ? (T.collectionFilters[q[1]] ? q[1] : 'all') : null; };
+const backFromSticker = (fc) => (fc ? `<a class="btn2" href="#/collection/${fc}">${T.backToCollection}</a>` : `<a class="btn2" href="#/today">${T.backToday}</a>`);
 async function renderSticker(day) {
   const d0 = D.days[day]; if (d0 && (filled(d0.hug_find) || filled(d0.strength_find))) return renderGifts(day);
   const d = D.days[day]; if (!d || !filled(d.insight)) return go('#/today');
   let withName = true, bg = getBg('sticker', 'navy');
+  const fc = fromColl();
   shell(`${hd(T.stickerSub, T.stickerTitle, 'reflect')}${helpRow('sticker')}
     <div class="seg" id="nm" role="radiogroup" aria-label="שם בסטיקר"><button type="button" role="radio" aria-checked="true" class="on" data-v="1">${T.withName}</button><button type="button" role="radio" aria-checked="false" data-v="0">${T.noName}</button></div>
     ${bgPicker(bg)}
@@ -723,7 +810,7 @@ async function renderSticker(day) {
     <button class="btn" id="save">${T.saveImage}</button>
     <button class="btn2" id="share">${T.shareImageGroup}</button>
     <p class="hint" style="text-align:center">${T.stickerSaved}</p>
-    <a class="btn2" href="#/today">${T.backToday}</a>`, 'today');
+    ${backFromSticker(fc)}`, fc ? 'collection' : 'today');
   let cv;
   const draw = async () => { cv = await sticker(d.insight, { name: withName ? firstName() : '', dateLabel: hebShort(day), bg }); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', d.insight); const pv = $('#pv'); if (!pv) return; pv.innerHTML = ''; pv.appendChild(cv); };
   await draw();
@@ -1111,7 +1198,7 @@ function weekNums(ws) {
     ws, ds, opened: opened.length, both: both.length, best, presence: rnd1(avgOf(pres)), strong, weak,
     sign: opened.filter((x) => x.d.sign_status === 'done' || x.d.sign_status === 'partial').length,
     keyDone: opened.filter((x) => x.d.key_status === 'done').length, keyPart: opened.filter((x) => x.d.key_status === 'partial').length,
-    back: opened.filter((x) => filled(x.d.back_help)).length,
+    back: opened.filter((x) => dayHelps(x.d).length).length,
     late: both.filter((x) => closedLate({ ...x.d, day: x.k })).length,
     w, goals, result: filled(w.result) ? String(w.result).trim() : null, resultSt: ch.r || null,
   };
@@ -1193,21 +1280,32 @@ const mirrorLink = (ws) => `<a class="btn2" href="#/week/mirror?${ws}">${T.mr.li
 // ===== אוסף =====
 // מה עזר לי לחזור להוויה: מה שתכננה בבוקר (recover) ומה שעזר בפועל בערב (back_help). שושי 18.11
 const helpsEntries = (before = '9999') => Object.keys(D.days).filter((k) => k < before).sort().reverse()
-  .map((k) => ({ k, d: D.days[k] })).filter((x) => filled(x.d.recover) || filled(x.d.back_help));
+  .map((k) => ({ k, d: D.days[k] })).filter((x) => filled(x.d.recover) || dayHelps(x.d).length);
 function helpsBank(day) {
   const list = helpsEntries(day);
-  const lines = [...new Set(list.flatMap((x) => [x.d.back_help, x.d.recover]).filter(filled).map((s) => s.trim()))];
+  const lines = [...new Set(list.flatMap((x) => [...dayHelps(x.d), x.d.recover]).filter(filled).map((s) => s.trim()))];
   return `<details class="qs"><summary>${esc(T.helpsBankTitle(lines.length))}</summary>
     ${lines.length ? `<ul>${lines.slice(0, 8).map((s) => `<li>${esc(s)}</li>`).join('')}</ul><a class="lnk" href="#/collection/helps">${T.helpsBankAll}</a>` : `<p class="hint">${T.helpsBankEmpty}</p>`}</details>`;
 }
+// האוסף (שושי 1.12): נבנה בכל תצוגה מכל מה שנכתב, ולכן הסדר חל גם על כל העבר.
+// גילויים = ״גילוי להיות איתו״ ותובנה. חיזוקים = ״חיזוק ללכת איתו״. סטיקר הוא לא סוג: הכרטיס נשאר בסוג שלו ומקבל קישור לסטיקר
 function collectionItems() {
   const items = [];
   Object.entries(D.days).forEach(([k, d]) => {
-    if (filled(d.hug_find) || filled(d.strength_find)) items.push({ kind: d.sticker ? 'sticker' : 'insight', also: d.sticker ? 'insight' : null, parts: [d.hug_find, d.strength_find], labels: [T.giftHugHead.replace(':', ''), T.giftStrHead.replace(':', '')], text: [d.hug_find, d.strength_find].filter(Boolean).join(' '), when: shortDate(k), sort: k, link: d.sticker ? '#/sticker/' + k : null });
-    if (filled(d.insight)) items.push({ kind: d.sticker ? 'sticker' : 'insight', also: d.sticker ? 'insight' : null, text: d.insight, when: shortDate(k), sort: k, link: d.sticker ? '#/sticker/' + k : null });
-    if (filled(d.win_belief)) items.push({ kind: 'belief', text: d.win_belief, when: shortDate(k), sort: k });
-    if (filled(d.out_situation) || filled(d.out_inner) || filled(d.out_thought) || filled(d.back_help)) items.push({ kind: 'bank', parts: [d.out_situation, d.out_inner, d.out_thought, d.back_help], text: [d.out_situation, d.out_inner, d.out_thought, d.back_help].filter(Boolean).join(' '), when: shortDate(k), sort: k + 'b' });
-    if (filled(d.recover) || filled(d.back_help)) items.push({ kind: 'helps', parts: [d.recover, d.back_help], labels: T.helpsLabels, text: [d.recover, d.back_help].filter(Boolean).join(' '), when: shortDate(k), sort: k + 'c' });
+    const when = shortDate(k); const gifts = filled(d.hug_find) || filled(d.strength_find);
+    const stk = (ok) => (ok && d.sticker ? '#/sticker/' + k : null);
+    if (filled(d.hug_find)) items.push({ kind: 'insight', text: d.hug_find, when, sort: k + 'a1', link: stk(true) });
+    if (filled(d.strength_find)) items.push({ kind: 'strength', text: d.strength_find, when, sort: k + 'a2', link: stk(true) });
+    if (filled(d.insight)) items.push({ kind: 'insight', text: d.insight, when, sort: k + 'a3', link: stk(!gifts) });
+    durOf(d).forEach((e) => {
+      if (e.k === 'insight' && filled(e.text)) items.push({ kind: 'insight', label: T.collectionKinds.dinsight, text: e.text, when: `${when} · ${hhmm(e.at)}`, sort: k + 'a4' + e.at });
+      if (e.k === 'plan' && filled(e.text)) items.push({ kind: 'notes', text: e.text, when: `${when} · ${hhmm(e.at)}`, sort: k + 'a5' + e.at });
+    });
+    if (filled(d.win_belief)) items.push({ kind: 'belief', text: d.win_belief, when, sort: k });
+    const outs = dayOuts(d);
+    if (outs.length) items.push({ kind: 'bank', blocks: outs, text: outs.map((b) => [b.sit, b.inner, b.thought, b.help].filter(filled).join(' ')).join(' '), when, sort: k + 'b' });
+    const helps = dayHelps(d);
+    if (filled(d.recover) || helps.length) items.push({ kind: 'helps', parts: [d.recover, helps.join('\n')], labels: T.helpsLabels, text: [d.recover, ...helps].filter(filled).join(' '), when, sort: k + 'c' });
   });
   Object.entries(D.weeks).forEach(([k, w]) => {
     if (filled(w.hands) && w.closed_at) items.push({ kind: 'debrief', text: w.hands, when: T.weekNum(weekNumber(k)), sort: k + 'z' });
@@ -1215,23 +1313,45 @@ function collectionItems() {
   });
   return items.sort((a, b) => (a.sort < b.sort ? 1 : -1));
 }
+// בנק החוויות מצטבר: ארבע רשימות, מכל הימים. כל משפט פעם אחת, עם התאריך האחרון שבו נכתב
+function bankSums() {
+  const L = [[], [], [], []]; const seen = [new Set(), new Set(), new Set(), new Set()];
+  const add = (i, v, k, planned = false) => { if (!filled(v)) return; const t = String(v).trim(); if (seen[i].has(t)) return; seen[i].add(t); L[i].push({ t, when: shortDate(k), planned }); };
+  Object.keys(D.days).sort().reverse().forEach((k) => { const d = D.days[k];
+    dayOuts(d).forEach((b) => { add(0, b.sit, k); add(1, b.inner, k); add(2, b.thought, k); });
+    dayHelps(d).forEach((h) => add(3, h, k)); add(3, d.recover, k, true);
+  });
+  return L;
+}
 // כרטיסי האוסף המאוירים: לכל סוג צבע, אייקון נייר ומירכאה גדולה (12.11)
 // לכל אייקון תפקיד אחד (שושי 12.11): גילוי = התבוננות, מילים שנותנות כוח = השיחה עם האני העתידית, תחקיר = תחקיר. לסטיקר אין אייקון משלו
 const COLL_ICON = { insight: 'reflect', belief: 'future', debrief: 'debrief' };
-const collCard = (x) => `<article class="ccard k-${x.kind}">
+const bankDl = (b) => `<dl class="ccard-bank">${[b.sit, b.inner, b.thought, b.help].map((p, i) => (filled(p) ? `<dt>${esc(T.bankLabels[i])}</dt><dd>${esc(p)}</dd>` : '')).join('')}</dl>`;
+const collCard = (x, filter = 'all') => `<article class="ccard k-${x.kind}">
   <div class="ccard-top">${COLL_ICON[x.kind] ? `<img class="ccard-ico" src="img/icons/${COLL_ICON[x.kind]}.png" width="44" height="44" alt="" aria-hidden="true">` : ''}
-    <span class="ccard-kind">${T.collectionKinds[x.kind]}</span><span class="ccard-when">${esc(x.when)}</span></div>
-  ${x.parts ? `<dl class="ccard-bank">${x.parts.map((p, i) => filled(p) ? `<dt>${esc((x.labels || T.bankLabels)[i])}</dt><dd>${esc(p)}</dd>` : '').join('')}</dl>` : `<p class="ccard-tx">${esc(x.text)}</p>`}
-  ${x.link ? `<a class="lnk" href="${x.link}">${T.openSticker}</a>` : ''}
+    <span class="ccard-kind">${esc(x.label || T.collectionKinds[x.kind])}</span><span class="ccard-when">${esc(x.when)}</span></div>
+  ${x.blocks ? x.blocks.map((b, i) => `${x.blocks.length > 1 ? `<p class="blkh">${T.outMoment(i + 1)}</p>` : ''}${bankDl(b)}`).join('')
+    : x.parts ? `<dl class="ccard-bank">${x.parts.map((p, i) => filled(p) ? `<dt>${esc((x.labels || T.bankLabels)[i])}</dt><dd>${esc(p)}</dd>` : '').join('')}</dl>` : `<p class="ccard-tx">${esc(x.text)}</p>`}
+  ${x.link ? `<a class="lnk" href="${x.link}?c=${filter}">${T.openSticker}</a>` : ''}
 </article>`;
+let bankView = 'days';
 function renderCollection(filter = 'all', query = '') {
   const items = collectionItems();
-  const show = items.filter((x) => (filter === 'all' || x.kind === filter || x.also === filter) && (!query || x.text.includes(query)));
+  const show = items.filter((x) => (filter === 'all' || x.kind === filter || (filter === 'sticker' && x.link)) && (!query || x.text.includes(query)));
+  const sums = filter === 'bank' && bankView === 'sum';
+  let body = '';
+  if (sums) {
+    const L = bankSums().map((l) => l.filter((x) => !query || x.t.includes(query)));
+    body = L.some((l) => l.length) ? `<div class="cgrid">${L.map((l, i) => (l.length ? `<section class="ccard k-bank bsum"><div class="ccard-top"><span class="ccard-kind">${esc(T.bankLists[i])}</span><span class="ccard-when">${l.length}</span></div>
+      <ul class="blist">${l.map((x) => `<li><span>${esc(x.t)}</span><small>${x.planned ? esc(T.plannedTag) + ' · ' : ''}${esc(x.when)}</small></li>`).join('')}</ul></section>` : '')).join('')}</div>` : '';
+  } else if (show.length) body = `<div class="cgrid">${show.map((x) => collCard(x, filter)).join('')}</div>`;
   shell(`${hd(T.collectionSub, T.collectionTitle, 'collection')}
-    <div class="chips cflt" id="flt">${Object.entries(T.collectionFilters).map(([k, v]) => `<button type="button" class="${k === filter ? 'on' : ''}" data-f="${k}">${COLL_ICON[k] ? `<img src="img/icons/${COLL_ICON[k]}.png" width="22" height="22" alt="" aria-hidden="true">` : ''}${v}</button>`).join('')}</div>
+    <div class="chips cflt" id="flt">${Object.entries(T.collectionFilters).map(([k, v]) => `<button type="button" class="${k === filter ? 'on' : ''}" aria-pressed="${k === filter}" data-f="${k}">${COLL_ICON[k] ? `<img src="img/icons/${COLL_ICON[k]}.png" width="22" height="22" alt="" aria-hidden="true">` : ''}${v}</button>`).join('')}</div>
+    ${filter === 'bank' ? seg('bankview', bankView, Object.entries(T.bankViews)) : ''}
     ${items.length > 6 ? `<input class="search" type="search" id="sq" placeholder="${T.searchPh}" value="${esc(query)}" aria-label="${T.searchPh}">` : ''}
-    ${show.length ? `<div class="cgrid">${show.map((x) => collCard(x)).join('')}</div>` : `<div class="cempty"><img src="img/icons/collection.png" width="120" height="120" alt="" aria-hidden="true"><p class="hint">${T.collectionEmpty}</p></div>`}`, 'collection');
-  $('#flt').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) renderCollection(b.dataset.f, $('#sq')?.value || ''); });
+    ${body || `<div class="cempty"><img src="img/icons/collection.png" width="120" height="120" alt="" aria-hidden="true"><p class="hint">${T.collectionEmpty}</p></div>`}`, 'collection');
+  $('#flt').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { history.replaceState(null, '', '#/collection/' + b.dataset.f); shell.last = location.hash; renderCollection(b.dataset.f, $('#sq')?.value || ''); } });
+  $('[data-seg="bankview"]')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; bankView = b.dataset.v; renderCollection(filter, $('#sq')?.value || ''); });
   const sq = $('#sq'); if (sq) { sq.addEventListener('input', () => { const v = sq.value; clearTimeout(sq._t); sq._t = setTimeout(() => { renderCollection(filter, v); const n = $('#sq'); n.focus(); n.setSelectionRange(v.length, v.length); }, 300); }); }
 }
 
@@ -1467,10 +1587,12 @@ function journalData() {
       ['הסימן שלי להוויה', d.being_sign ? d.being_sign + (d.sign_status ? ' · ' + (st[d.sign_status] || '') : '') : ''],
       [fullMode() ? 'פעולת המפתח' : goalsMode() ? T.gKeyLabel : 'הפעולה שלי', d.key_action ? d.key_action + (d.key_status ? ' · ' + (st[d.key_status] || '') : '') : ''],
       ['מה עלול להוציא אותי', d.may_derail], ['מה יעזור לי לחזור', d.recover],
-      ['רגע של שיחה', d.win_belief], ['איך עבר עליי היום', d.day_how],
+      ['רגע של שיחה', d.win_belief], [T.pdfWords, (d.deep || {}).words ? T.wordsRate[d.deep.words] || '' : ''],
+      [T.pdfDuring, durOf(d).map((e) => `${hhmm(e.at)} · ${T.duringParts[e.k][0]}: ${durText(e)}`).join('\n')],
+      ['איך עבר עליי היום', d.day_how],
       ['איפה מצאתי את עצמי בהוויה', d.being_found],
-      ['מה הוציא אותי', [d.out_situation, d.out_inner, d.out_thought].filter(filled).join('\n')],
-      ['מה עזר לי לחזור', d.back_help], ['תודה', d.thanks],
+      ['מה הוציא אותי', outBlocks(d).map((b) => [b.sit, b.inner, b.thought].filter(filled).join('\n')).filter(Boolean).join('\n\n')],
+      ['מה עזר לי לחזור', outBlocks(d).map((b) => b.help).filter(filled).join('\n')], ['תודה', d.thanks],
       [T.futTitle, (d.deep || {}).future], ['גילוי', d.insight], ['גילוי להיות איתו', d.hug_find], ['חיזוק ללכת איתו', d.strength_find]]);
     if (r.length) sections.push({ head: dayLabel(k), rows: r }); });
   const sub = (p.full_name || '') + (ks.length ? ' · ' + shortDate(ks[0]) + ' - ' + shortDate(ks[ks.length - 1]) : '');
