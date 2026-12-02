@@ -53,6 +53,7 @@ tr:last-child td{border-bottom:0}
 .asset p{margin:0;font-size:14px;color:var(--soft)}
 .asset .meta{margin-top:8px;font-size:13px}
 a.asset:hover{border-color:var(--purple)}
+.go{font-weight:800;color:var(--purple)}
 .chg{background:var(--navy);color:var(--cream);border-radius:20px;padding:18px 20px}
 .chg h3{color:var(--cream)}
 .chg li{margin:3px 0}
@@ -119,13 +120,18 @@ function render(D){
   const flowRow=(a,b)=>{const f=flow(a,b);return f?[`${esc(N[a])} ← ${esc(N[b])}`,fmt(f.of),fmt(f.n),pct(f.n,f.of),ils(f.revenue_to)]:null};
   const flowTbl=pairs=>tbl(['קנתה קודם ← ואחר כך','קנו את הראשון','המשיכו','אחוז','הכסף מההמשך'],pairs.map(p=>flowRow(...p)).filter(Boolean));
   const trend=D.prev12?Math.round((D.last12-D.prev12)/D.prev12*100):null;
-  const nav=[['sum','תמונה כללית'],['products','המוצרים היום'],['mental','אימון מנטלי והמועדון'],['couple','זוגיות'],['practice','תרגול והמשך'],['magnetit','מגנטית'],['school','בית הספר למאמנות'],['academy','אתר הקורסים'],['clips','סרטונים קצרים'],['camp','קמפיינים'],['free','תוכן חינמי וקהלים'],['now','השקה נוכחית'],['assets','נכסים'],['web','ברשת']];
+  const nav=[['access','גישה לחומרים'],['sum','תמונה כללית'],['products','המוצרים היום'],['mental','אימון מנטלי והמועדון'],['couple','זוגיות'],['practice','תרגול והמשך'],['magnetit','מגנטית'],['school','בית הספר למאמנות'],['academy','אתר הקורסים'],['clips','סרטונים קצרים'],['camp','קמפיינים'],['free','תוכן חינמי וקהלים'],['now','השקה נוכחית'],['assets','נכסים'],['web','ברשת']];
   let o=`<header><h1>תמונת מצב - <span>העסק של שושי זליקוביץ</span></h1>
   <div class="upd">עודכן ${esc(D.built)}. מתעדכן כל שבוע. כל המספרים נמדדו מהמערכות עצמן (קארדקום מ-${esc(D.coverage&&D.coverage.from)}, רב מסר, סקולר, אתר הקורסים, ווטסאפ, יוטיוב ו-Meta). מה שלא נמדד כתוב כך.</div></header>
   <nav>${nav.map(([a,b])=>`<a href="#${a}">${b}</a>`).join('')}</nav>`;
 
   // ===== תמונה כללית
   const Y=D.years||[];
+  // ===== גישה ישירה
+  const AC=D.access||{groups:[]};
+  o+=`<section id="access"><h2>גישה ישירה לכל החומרים</h2><p class="lead-in">כל קורס, תיקייה ודף במקום אחד. לחיצה פותחת בחלון חדש.</p>`+AC.groups.map(g=>`<h3 style="margin-top:20px">${esc(g.title)}</h3>${g.lead?`<p class="note" style="margin:-6px 0 10px">${esc(g.lead)}</p>`:''}<div class="grid g3">`+g.items.map(a=>{
+    const inner=`<h4>${esc(a.name)}</h4>${a.desc?`<p>${esc(a.desc)}</p>`:''}<div class="meta">${a.url?'<span class="go">כניסה ←</span>':'<span class="tag">בקרוב</span>'}</div>`;
+    return a.url?`<a class="card asset" href="${esc(a.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="card asset" style="opacity:.7">${inner}</div>`}).join('')+'</div>').join('')+`</section>`;
   o+=`<section id="sum"><div class="chg"><h3>מה השתנה השבוע</h3>${D.first_measure?'<p style="margin:0">זו המדידה הראשונה (29.11.2026). מהשבוע הבא יופיעו כאן השינויים מול השבוע הקודם.</p>':
      D.changes.length?'<ul style="margin:0;padding-inline-start:18px">'+D.changes.map(c=>`<li>${esc(c.k)}: ${fmt(c.from)} ← ${fmt(c.to)} <span style="opacity:.7">(${c.to>c.from?'+':''}${fmt(c.to-c.from)})</span></li>`).join('')+'</ul>':'<p style="margin:0">לא היו שינויים במדדים המרכזיים מאז המדידה הקודמת.</p>'}</div>
   <h2 style="margin-top:28px">תמונה כללית</h2><p class="lead-in">העסק במספרים, מ-2016 ועד היום.</p>
