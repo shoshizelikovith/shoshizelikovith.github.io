@@ -18,15 +18,20 @@ const listeners = new Set();
 const emit = (e) => listeners.forEach((f) => f(e));
 
 // ===== Supabase דרך HTTP, בלי ספריות =====
-async function http(path, { method = 'GET', body, auth = true, prefer } = {}) {
+// כתיבה נשלחת עם keepalive (6.12): כך היא מגיעה לשרת גם כשהאפליקציה יורדת לרקע או נסגרת באמצע. מוגבל ל-64KB, ולכן רק לגוף קטן, ואם הדפדפן מסרב - שוב בלי
+async function http(path, { method = 'GET', body, auth = true, prefer, keep = false } = {}) {
   const h = { apikey: CONFIG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
   if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
   if (prefer) h.Prefer = prefer;
-  let r = await fetch(CONFIG.SUPABASE_URL + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  const b = body === undefined ? undefined : JSON.stringify(body);
+  const ka = keep && b && b.length < 50000;
+  let r;
+  try { r = await fetch(CONFIG.SUPABASE_URL + path, { method, headers: h, body: b, keepalive: ka || undefined }); }
+  catch (e) { if (!ka) throw e; r = await fetch(CONFIG.SUPABASE_URL + path, { method, headers: h, body: b }); }
   if (r.status === 401 && auth && session) {
     await refresh();
     h.Authorization = 'Bearer ' + session.access_token;
-    r = await fetch(CONFIG.SUPABASE_URL + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+    r = await fetch(CONFIG.SUPABASE_URL + path, { method, headers: h, body: b });
   }
   const txt = await r.text();
   const data = txt ? JSON.parse(txt) : null;
@@ -61,6 +66,9 @@ async function ensureFresh() {
 // ===== תור כתיבה =====
 let queue = LS.get(K.queue, []);
 let flushing = false;
+// פעולות שנשלחו לאחרונה, עם הזמן שבו השרת אישר אותן (6.12). load() ממזג מחדש כל מה שאושר אחרי שהקריאה מהשרת התחילה,
+// כי ייתכן שהקריאה ראתה את המצב שלפני הכתיבה. בלי זה, חזרה לאפליקציה אחרי הרקע הציגה טופס ריק, והקלדה נוספת דרסה בשרת
+let sent = [];
 function enqueue(op) {
   // פעולה חדשה לאותו מפתח מחליפה פעולה ישנה שעוד לא נשלחה
   queue = queue.filter((q) => q.key !== op.key);
@@ -76,12 +84,13 @@ async function flush() {
       const op = queue[0];
       await ensureFresh();
       if (op.kind === 'upsert') {
-        await http(`/rest/v1/${op.table}?on_conflict=${op.conflict}`, { method: 'POST', body: op.row, prefer: 'resolution=merge-duplicates,return=minimal' });
+        await http(`/rest/v1/${op.table}?on_conflict=${op.conflict}`, { method: 'POST', body: op.row, prefer: 'resolution=merge-duplicates,return=minimal', keep: true });
       } else if (op.kind === 'patch') {
-        await http(`/rest/v1/${op.table}?${op.filter}`, { method: 'PATCH', body: op.row, prefer: 'return=minimal' });
+        await http(`/rest/v1/${op.table}?${op.filter}`, { method: 'PATCH', body: op.row, prefer: 'return=minimal', keep: true });
       } else if (op.kind === 'insert') {
-        await http(`/rest/v1/${op.table}`, { method: 'POST', body: op.row, prefer: 'return=minimal' });
+        await http(`/rest/v1/${op.table}`, { method: 'POST', body: op.row, prefer: 'return=minimal', keep: true });
       }
+      const now = Date.now(); sent = sent.filter((x) => now - x.at < 10 * 60e3); sent.push({ op, at: now });
       // מוחקים בדיוק את הפעולה שנשלחה. אם בינתיים נכנסה פעולה חדשה לאותו מפתח (למשל סגירת יום מיד אחרי שמירה), היא נשארת בתור ונשלחת (תיקון 12.11)
       const at = queue.indexOf(op); if (at >= 0) queue.splice(at, 1);
       LS.set(K.queue, queue);
@@ -175,6 +184,7 @@ export const api = {
     const uid = session.user.id;
     try {
       await ensureFresh();
+      const t0 = Date.now();
       const [pr, fo, ds, ws, st, fb] = await Promise.all([
         http(`/rest/v1/profiles?id=eq.${uid}&select=*`),
         http(`/rest/v1/foundation?user_id=eq.${uid}&select=*`),
@@ -190,8 +200,8 @@ export const api = {
       ws.forEach((w) => { fresh.weeks[w.week_start] = stripKeys(w); });
       fresh.settings = st[0] || {};
       fresh.wfb = fb || [];
-      // מה שעוד מחכה בתור גובר על מה שבשרת
-      queue.forEach((q) => {
+      // מה שעוד מחכה בתור גובר על מה שבשרת. לפניו - מה שהשרת אישר בזמן שהקריאה רצה (6.12)
+      [...sent.filter((x) => x.at >= t0).map((x) => x.op), ...queue].forEach((q) => {
         if (q.table === 'days') fresh.days[q.row.day] = { ...(fresh.days[q.row.day] || {}), ...q.row };
         if (q.table === 'weeks') fresh.weeks[q.row.week_start] = { ...(fresh.weeks[q.row.week_start] || {}), ...q.row };
         if (q.table === 'foundation') fresh.foundation = { ...fresh.foundation, ...q.row };

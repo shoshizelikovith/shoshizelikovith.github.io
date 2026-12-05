@@ -199,7 +199,7 @@ function markMissing(list) {
 function go(h) { if (location.hash === h) render(); else location.hash = h; }
 window.addEventListener('hashchange', render);
 
-let linkChecked = false, linkErr = false;
+let linkChecked = false, linkErr = false, firstRender = true;
 async function render() {
   if (!linkChecked) {
     linkChecked = true;
@@ -225,7 +225,15 @@ async function render() {
   const [, r1, r2] = (location.hash || '#/today').split('?')[0].split('/');
   // המסך האחרון שבו היא עבדה (פתיחה, סגירה, פתק שבועי, תחקיר), כדי שמסכי הדיוק יחזירו אליו
   const work = r1 === 'open' ? 'open' : r1 === 'close' ? 'close' : r1 === 'week' && r2 === 'open' ? 'weekOpen' : r1 === 'week' && r2 === 'close' ? 'debrief' : (r1 === 'today' || !r1) && !(D.days[today()] || {}).opened_at ? 'open' : null;
-  if (work) { try { sessionStorage.setItem('ls-work', JSON.stringify([location.hash || '#/today', work])); } catch {} }
+  // פתיחה מחדש של האפליקציה (אחרי שנסגרה ברקע) מתחילה תמיד ב״היום״. אם הייתה באמצע מילוי (פתיחה, סגירה, פתק שבועי, תחקיר) - חוזרים לשם (6.12)
+  if (firstRender) {
+    firstRender = false;
+    let last = null; try { last = JSON.parse(localStorage.getItem('ls-work-last')); } catch {}
+    const here = (location.hash || '#/today').split('?')[0];
+    if (last && (here === '#/today' || here === '#/' || here === '#') && last[0] !== here && Date.now() - last[2] < 3 * 3600e3) { history.replaceState(null, '', location.pathname + location.search + last[0]); return render(); }
+  }
+  if (work) { try { sessionStorage.setItem('ls-work', JSON.stringify([location.hash || '#/today', work])); localStorage.setItem('ls-work-last', JSON.stringify([location.hash || '#/today', work, Date.now()])); } catch {} }
+  else if (!['refine', 'being-guide'].includes(r1)) { try { localStorage.removeItem('ls-work-last'); } catch {} } // יצאה מהמילוי (סיימה או עברה למסך אחר)
   // אחרי ההתנסות הגישה נסגרת: רק מסך ההצעה והגדרות (ליציאה)
   if (offerActive() && r1 !== 'offer' && r1 !== 'settings' && r1 !== 'summary') return go('#/offer');
   // מסך קופץ פעם ביום בזמן ההתנסות: כמה ימים נשארו ואיך ממשיכים (שושי 21.11)
