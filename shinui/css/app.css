@@ -677,3 +677,18 @@ details.qs ul li{margin-bottom:6px}
 .dgend{margin:0;font-size:17px;line-height:1.7;font-weight:600;border-inline-start:4px solid var(--mag);padding-inline-start:12px}
 .visau{width:100%;margin:6px 0 4px;display:block}
 .coach-letter[hidden],.coach-fb[hidden]{display:none}
+
+/* מחזור 2 - שלב 2 (6.12): שבועות 3-5 - ההוויות, הבוקר שלי, התמונה הספציפית, ההשפעה, תמונת השיא והמכתב */
+.c3cnt{font-size:15px;font-weight:600;opacity:.7;margin-inline-start:6px}
+.c3own{display:flex;gap:8px;align-items:stretch;margin-top:12px}
+.c3own input{flex:1;min-width:0}
+.c3own .btn2{width:auto;margin:0;flex:none;padding-inline:16px}
+.c3ends{direction:ltr;display:flex;justify-content:space-between;gap:8px;font-size:14px;opacity:.7;margin:6px 0 4px}
+.c3qs{font-size:15px;opacity:.85;margin:2px 0 8px}
+.c3sp{margin-top:16px}
+.c3src{color:var(--plum);font-weight:600;margin:0 0 6px}
+.c3later{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.c3q{font-weight:500}
+.c3read.on{background:var(--plum);color:var(--cream)}
+.c3on{color:var(--mag)}
+.c3letter{background:var(--fld);border-radius:14px;padding:14px 16px;margin-top:12px;font-size:17px;line-height:1.75;overflow-wrap:anywhere}

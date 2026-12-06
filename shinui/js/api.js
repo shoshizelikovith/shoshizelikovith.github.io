@@ -113,6 +113,7 @@ let cache = LS.get(K.cache, null);
 const saveCache = () => LS.set(K.cache, cache);
 const emptyData = () => ({ profile: null, foundation: {}, days: {}, weeks: {}, settings: {}, wfb: [], cw: {}, lp: {}, tester: false, steps: {} });
 
+const demoVoice = {};
 const stripKeys = (o) => { const r = { ...o }; delete r.user_id; delete r.updated_at; return r; };
 
 export const api = {
@@ -266,6 +267,28 @@ export const api = {
   saveStep(step, data) {
     cache.steps = cache.steps || {}; cache.steps[step] = data; saveCache();
     if (LIVE) enqueue({ key: 'step:' + step, kind: 'upsert', table: 'c2_steps', conflict: 'user_id,step', row: { step, data, user_id: session.user.id } });
+  },
+  // מחזור 2, שלב 2 (6.12): הקלטת המכתב מהאני העתידית בקול שלה. תיקייה פרטית c2-voice/<המזהה שלה>/ - רק היא יכולה לקרוא ולכתוב (הרשאות באחסון).
+  // בהדגמה (בלי שרת) ההקלטה נשמרת רק בזיכרון של הדף
+  async saveVoice(name, blob) {
+    const type = String(blob.type || 'audio/webm').split(';')[0];
+    if (!LIVE) { demoVoice[name] = blob; return { path: 'demo/' + name, type }; }
+    await ensureFresh();
+    const path = `${session.user.id}/${name}`;
+    const r = await fetch(`${CONFIG.SUPABASE_URL}/storage/v1/object/c2-voice/${path}`, { method: 'POST', headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': type, 'x-upsert': 'true' }, body: blob });
+    if (!r.ok) throw new Error('voice ' + r.status);
+    return { path, type };
+  },
+  async loadVoice(path) {
+    if (!LIVE) return demoVoice[String(path).replace(/^demo\//, '')] || null;
+    await ensureFresh();
+    const r = await fetch(`${CONFIG.SUPABASE_URL}/storage/v1/object/authenticated/c2-voice/${path}`, { headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token } });
+    return r.ok ? r.blob() : null;
+  },
+  async deleteVoice(path) {
+    if (!LIVE) { delete demoVoice[String(path).replace(/^demo\//, '')]; return; }
+    await ensureFresh();
+    await fetch(`${CONFIG.SUPABASE_URL}/storage/v1/object/c2-voice/${path}`, { method: 'DELETE', headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token } }).catch(() => {});
   },
   saveWeek(ws, obj) {
     cache.weeks[ws] = { ...(cache.weeks[ws] || {}), ...obj, week_start: ws }; saveCache();
