@@ -621,3 +621,27 @@ details.qs ul li{margin-bottom:6px}
 .blist li:last-child{border-bottom:0}
 .blist li span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
 .blist li small{flex:none;font-size:13px;opacity:.6;white-space:nowrap}
+
+/* מחזור 2 - שלב 0 (6.12): השבועות שלי, המסלול, חסימות */
+.c2list{padding-top:6px;padding-bottom:6px}
+.c2w{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;text-decoration:none;color:inherit;font-weight:600}
+.c2w+.c2w{box-shadow:0 -1px 0 var(--line)}
+.c2n{flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--fld2);font-size:16px;font-weight:800}
+.c2w.s-open .c2n{background:var(--plum);color:var(--cream)}
+.c2w.s-ready .c2n{background:var(--orange);color:var(--navy)}
+.c2w.cur .c2n{box-shadow:0 0 0 3px var(--cream),0 0 0 5px var(--plum)}
+.c2tx{flex:1;min-width:0;line-height:1.35}
+.c2tx small,.c2sub{display:block;font-size:15px;font-weight:400;opacity:.75;margin-top:2px}
+.c2w.s-locked{opacity:.55}
+.c2ar{flex:none;font-size:22px;opacity:.5}
+[dir="ltr"] .c2ar{transform:scaleX(-1)}
+.c2dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px dashed var(--line);display:inline-flex;align-items:center;justify-content:center}
+.c2t.done .c2dot{background:var(--plum);border:0}
+.c2t.done .c2dot::after{content:"";width:9px;height:5px;border:solid var(--cream);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.c2t.not .c2dot{border:2px solid var(--orange)}
+.c2t.not small{color:var(--navy);opacity:.8}
+.c2lk{width:24px;height:24px;flex:none;border-radius:50%;border:2px dashed var(--line);display:inline-flex}
+.c2need{margin:8px 0 4px;padding-inline-start:20px}
+.c2need li{margin:4px 0}
+.c2ban{display:block;text-decoration:none;color:inherit}
+.lvpick button[disabled]{opacity:.5;cursor:default}

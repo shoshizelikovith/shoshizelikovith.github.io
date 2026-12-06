@@ -83,19 +83,21 @@ const keyFromPlan = (t, f = F()) => {
   const o = (f.plan_once || []).find((x) => String((x || {}).text || '').trim() === s);
   return { text: s, when: o && o.date ? shortDate(o.date) : '' };
 };
-const levelOf = () => P().level || (P().kind === 'graduate' ? 'full' : 'being');
+const levelOf = () => { const l = P().level || (P().kind === 'graduate' ? 'full' : 'being');
+  if (!c2()) return l; // מחזור 2: רמה שעוד לא נפתחה (שבוע או בסיס חסר) יורדת לרמה שכן פתוחה (6.12)
+  if (l === 'full' && !gate('full')) return 'full'; if ((l === 'full' || l === 'goals') && !gate('goals')) return 'goals'; return 'being'; };
 const fullMode = () => levelOf() === 'full' && hasBase();
 // שלב ביניים ״פתק מטרות כללי״ (שושי 30.11, שיעורים 12-14): פתק שבועי כללי, תחקיר עם 4 סימונים, ובכל בוקר ״הפעולה הכי חשובה לי היום״ מתוך הפתק. בלי פעולת מפתח
 const goalsMode = () => levelOf() === 'goals';
 const LEVELS = () => [['being', T.levelBeing], ['goals', T.levelGoals], ['full', T.levelFull]];
 const levelSub = (l) => (l === 'full' ? T.levelFullSub : l === 'goals' ? T.levelGoalsSub : T.levelBeingSub);
 // בחירת השלב: כל שלב עם ההסבר שלו (שושי 30.11)
-const levelPick = (cur) => `<div class="seg lvpick" role="radiogroup" aria-label="${esc(T.levelSettingsTitle)}" data-seg="level">${LEVELS().map(([v, l]) => `<button type="button" role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-v="${v}"><b>${esc(l)}</b><small>${esc(levelSub(v))}</small></button>`).join('')}</div>`;
+const levelPick = (cur) => `<div class="seg lvpick" role="radiogroup" aria-label="${esc(T.levelSettingsTitle)}" data-seg="level">${LEVELS().map(([v, l]) => { const lk = c2() && v !== 'being' && !!gate(v); return `<button type="button" role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-v="${v}"${lk ? ' disabled' : ''}><b>${esc(l)}</b><small>${esc(lk ? T.c2.levelLocked : levelSub(v))}</small></button>`; }).join('')}</div>`;
 const chkOpts = () => (goalsMode() ? { ...T.chk, na: T.chkNa } : T.chk);
 const channelsDone = () => ['physical', 'cognitive', 'spiritual', 'emotional'].every((k) => (F().channels || {})[k] && filled(F().channels[k].score));
 const futureDone = () => filled(F().future_general) || filled(F().future_specific);
 const firstName = () => (P().full_name || '').split(' ')[0];
-const weekNumber = (ws) => { const start = weekStart(iso(new Date(P().created_at || Date.now()))); return Math.max(1, Math.floor(daysBetween(start, ws) / 7) + 1); };
+const weekNumber = (ws) => { if (c2()) { let n = 1; for (let i = 1; i <= 25; i++) { const u = CW()[i]; if (u && iso(new Date(u)) <= addDays(ws, 6)) n = i; } return n; } const start = weekStart(iso(new Date(P().created_at || Date.now()))); return Math.max(1, Math.floor(daysBetween(start, ws) / 7) + 1); };
 const kindOf = () => (P().kind && P().kind !== 'other' ? P().kind : P().self_kind || 'other');
 
 // ===== הודעה קטנה =====
@@ -118,7 +120,7 @@ api.on((e) => { if (e === 'offline') toast(T.offline); if (e === 'save-error') t
 const logoImg = (cls = 'lg') => `<img class="${cls}" src="img/aro-wide.png" width="1269" height="338" alt="${T.logoAlt}">`;
 function shell(body, tab, { wide = false } = {}) {
   root.classList.toggle('wide-root', !!wide); // במחשב: הדשבורד רחב, כל השאר בצורת טלפון
-  const tabs = Object.entries(T.tabs).map(([k, v]) => `<a href="#/${k}" class="${tab === k ? 'on' : ''}" ${tab === k ? 'aria-current="page"' : ''}><img class="tab-ico" src="img/icons/${TAB_ICON[k]}.png" width="30" height="30" alt="" aria-hidden="true">${v}</a>`).join('');
+  const tabs = Object.entries(T.tabs).map(([k, v]) => { const w2 = k === 'week' && c2(); return [k, w2 ? T.c2.tabWeeks : v, w2 ? 'weeks' : k]; }).map(([k, v, h]) => `<a href="#/${h}" class="${tab === k ? 'on' : ''}" ${tab === k ? 'aria-current="page"' : ''}><img class="tab-ico" src="img/icons/${TAB_ICON[k]}.png" width="30" height="30" alt="" aria-hidden="true">${v}</a>`).join('');
   root.innerHTML = `
     <div class="tabs"><nav aria-label="${T.navLabel}">${tabs}</nav></div>
     <main class="app${wide ? ' wide' : ''}">
@@ -258,7 +260,17 @@ async function render() {
   if (offerActive() && r1 !== 'offer' && r1 !== 'settings' && r1 !== 'summary') return go('#/offer');
   // מסך קופץ פעם ביום בזמן ההתנסות: כמה ימים נשארו ואיך ממשיכים (שושי 21.11)
   if (!offerActive() && r1 !== 'summary') maybeTrialPop();
+  if (c2()) {
+    c2AutoUnlock();
+    const g = (r1 === 'open' || r1 === 'close') ? gate('practice')
+      : r1 === 'base' && r2 ? gate(r2)
+      : r1 === 'week' && r2 !== 'mirror' ? (gate('goals') || (r2 === 'close' && !(D.weeks[wsFromHash()] || {}).opened_at ? { k: 'debrief', need: ['note'] } : null))
+      : null;
+    if (g) return renderLocked(g, r1 === 'base' ? 'base' : r1 === 'week' ? 'week' : 'today');
+  }
   switch (r1) {
+    case 'weeks': return c2() ? (r2 ? renderWeekC2(+r2) : renderWeeks()) : go('#/today');
+    case 'coach': return renderCoachRoute();
     case 'week': return r2 === 'open' ? renderWeekOpen() : r2 === 'close' ? renderWeekClose() : r2 === 'mirror' ? renderMirror() : renderWeek();
     case 'progress': return renderProgress();
     case 'collection': return renderCollection(T.collectionFilters[r2] ? r2 : 'all');
@@ -415,7 +427,8 @@ function banners() {
   if (startedDay(yd) && !yd.closed_at && canStillClose(y)) { const yn = T.dayNames[parse(y).getDay()];
     out.push(`<div class="banner">${T.closeYesterday(yn)} <a class="lnk" href="#/close/${y}">${T.closeYesterdayCta(yn)}</a></div>`); }
   if (hasAchievement() && F().achievement_date && F().achievement_date < t) out.push(`<div class="banner">${T.achievementPassedBanner} <a class="lnk" href="#/base/achievement">${T.achievementPassedCta}</a></div>`);
-  if (levelOf() === 'being') { if (hasBase()) out.push(`<div class="banner soft">${T.levelUpBanner} <a class="lnk" href="#/settings">${T.levelUpCta}</a></div>`); }
+  if (c2()) { const n = curWeek() + 1; out.push(n <= 25 && weekState(n) === 'ready' ? `<a class="banner soft c2ban" href="#/weeks/${n}">${esc(T.c2.nextReady(n))}</a>` : `<a class="banner soft c2ban" href="#/weeks"><b>${esc(curWeek() ? T.c2.youAreIn(curWeek()) : T.c2.notStarted)}</b></a>`); }
+  if (levelOf() === 'being') { if (hasBase() && !(c2() && gate('goals'))) out.push(`<div class="banner soft">${T.levelUpBanner} <a class="lnk" href="#/settings">${T.levelUpCta}</a></div>`); }
   else if (!goalsMode() && !hasBase()) out.push(`<div class="banner"><b>${T.baseTitle}</b>${T.needBaseBanner} <a class="lnk" href="#/base">${T.baseGo}</a></div>`);
   else {
     const w = D.weeks[weekStart(t)];
@@ -509,6 +522,7 @@ function duringView(d) {
 }
 
 function renderToday() {
+  if (c2() && gate('practice')) return renderWeeks('today'); // מחזור 2: עד שנפתח תרגול ההוויה, הבית הוא השבועות
   const t = today(); const d = D.days[t] || {};
   if (!d.opened_at) return renderOpen(t, true);
   if (!d.closed_at) {
@@ -545,12 +559,111 @@ function mountCoach() {
     const el = document.getElementById('coach-slot');
     const C = window.Coach;
     if (!el || !api.live || !C) return;
-    const uid = (api.user() || {}).id;
-    if (!uid) return;
-    if (uid !== coachUid) { C.init({ getToken: () => api.token(), supabaseUrl: CONFIG.SUPABASE_URL, anonKey: CONFIG.SUPABASE_ANON_KEY, userId: uid }); coachUid = uid; coachNoAt = 0; }
+    if (!coachInit()) return;
     if (coachNoAt && Date.now() - coachNoAt < 10 * 60e3) return;
     C.mount(el).then((ok) => { if (!ok) coachNoAt = Date.now(); }).catch(() => { coachNoAt = Date.now(); });
   } catch {}
+}
+
+function coachInit() {
+  const C = window.Coach; const uid = (api.user() || {}).id;
+  if (!C || !uid || !api.live) return false;
+  if (uid !== coachUid) { C.init({ getToken: () => api.token(), supabaseUrl: CONFIG.SUPABASE_URL, anonKey: CONFIG.SUPABASE_ANON_KEY, userId: uid }); coachUid = uid; coachNoAt = 0; }
+  return true;
+}
+// קישור ישיר #/coach (6.12): מציג את ״היום״ ופותח את המאמנת אם היא זמינה לה. אחרת נשאר ב״היום״ בשקט
+function renderCoachRoute() {
+  history.replaceState(null, '', location.pathname + location.search + '#/today'); shell.last = location.hash;
+  renderToday();
+  try { if (coachInit()) window.Coach.checkAvailable().then((ok) => { if (ok) window.Coach.open(); }).catch(() => {}); } catch {}
+}
+
+// ===== מחזור 2 - שלב 0 (6.12): סימון מחזור, אזור שבועי, מסלול וחסימות =====
+// רק למי שמסומנת profiles.cohort >= 2 (נקבע במסד בלבד). לבוגרות, למועדון ולכל השאר שום דבר לא משתנה.
+// שבוע נפתח בשרת (cohort_week_unlock): אחרי צפייה בשיעור (הפורטל מודד, או ״צפיתי בשיעור״), ולפחות שבוע אחרי שנפתח הקודם.
+// החסימות: טבלה ג ב-מאמנת/החלטות-לפני-השקת-מחזור-2.md. כל הנוסחים ב-T.c2 הם טיוטה עד הכותבת ואישור שושי.
+function c2() { return !!D && (P().cohort || 0) >= 2; }
+const CW = () => (D && D.cw) || {};
+const LP = () => (D && D.lp) || {};
+const wkOpen = (n) => !!CW()[n];
+const curWeek = () => { let n = 0; for (let i = 1; i <= 25; i++) { if (CW()[i]) n = i; else break; } return n; };
+const opensOn = (n) => (n <= 1 ? today() : CW()[n - 1] ? addDays(iso(new Date(CW()[n - 1])), 7) : null);
+const weekState = (n) => { if (wkOpen(n)) return 'open'; if (n > curWeek() + 1) return 'locked'; const o = opensOn(n); return o && o > today() && !D.tester ? 'soon' : 'ready'; };
+const WEEK_OF = { future: 2, practice: 6, achievement: 8, plan: 10, channels: 11, goals: 12, full: 15 };
+const NEED_HREF = { future_general: '#/base/future', future_area: '#/base/future', future_specific: '#/base/future', achievement: '#/base/achievement', plan: '#/base/plan', key: '#/base/plan', note: '#/week/open' };
+function needList(k) {
+  const f = F(); const n = [];
+  if (k === 'practice') ['future_general', 'future_area', 'future_specific'].forEach((x) => { if (!filled(f[x])) n.push(x); });
+  if (k === 'achievement') ['future_area', 'future_specific'].forEach((x) => { if (!filled(f[x])) n.push(x); });
+  if (k === 'plan' && !hasAchievement()) n.push('achievement');
+  if (k === 'channels' && !hasPlan()) n.push('plan');
+  if (k === 'goals' || k === 'full') { if (!hasAchievement()) n.push('achievement'); if (!hasPlan()) n.push('plan'); }
+  if (k === 'full' && !filled(f.key_action_base)) n.push('key');
+  return n;
+}
+// null = פתוח. { week } = השבוע עוד לא נפתח. { k, need } = חסר הבסיס שהחלק נבנה עליו
+function gate(k) { if (!c2()) return null; const w = WEEK_OF[k]; if (w && !wkOpen(w)) return { week: w }; const need = needList(k); return need.length ? { k, need } : null; }
+const fbSlot = (stage) => (c2() ? `<div class="coach-fb" data-stage="${stage}" hidden></div>` : ''); // מקום לכפתור ״משוב מהמאמנת״ - מוסתר, לא מחובר לשרת עד שמבנה הבקשה יתואם
+const lessonUrl = (n) => `lessons/#/l/${n}`;
+const DO_HREF = { future: '#/base/future', guide: '#/being-guide', open: '#/open', close: '#/close', refine: '#/refine/open', achievement: '#/base/achievement', plan: '#/base/plan', channels: '#/base/channels', level: '#/settings', note: '#/week/open', debrief: '#/week/close', collection: '#/collection/insight' };
+const WEEK_DO = { 1: [], 2: ['future'], 3: ['guide'], 4: ['future'], 5: ['future'], 6: ['guide', 'open', 'close'], 7: ['open', 'close', 'refine'], 8: ['achievement', 'open', 'close'], 9: ['achievement', 'open', 'close'], 10: ['plan', 'open', 'close'], 11: ['channels', 'open', 'close'], 12: ['level', 'note', 'open', 'close'], 13: ['debrief', 'note'], 14: ['debrief', 'note'], 15: ['level', 'plan', 'note'] };
+const weekDo = (n) => WEEK_DO[n] || (n === 22 ? ['open', 'close', 'debrief', 'collection'] : ['open', 'close', 'debrief']);
+const WB_WEEKS = [1, 3, 5]; // שבועות שחלק מהתרגול שלהם עוד בחוברת (נבנה בשלבים 1-2)
+let c2Auto = 0;
+function c2AutoUnlock() { // צפתה בפורטל והשבוע כבר מותר - נפתח לבד
+  const n = curWeek() + 1;
+  if (!api.live || n > 25 || !LP()[n] || weekState(n) !== 'ready' || c2Auto === n) return;
+  c2Auto = n; api.weekUnlock(n).then((r) => { if (r && r.ok) { toast(T.c2.opened(n)); render(); } }).catch(() => {});
+}
+function renderLocked(g, tab = 'today') {
+  const body = g.week
+    ? card(`<p class="it">${esc(T.c2.lockWeek(g.week))}</p>`, 'flat') + `<a class="btn" href="#/weeks/${g.week}">${esc(T.c2.toWeek(g.week))}</a>`
+    : card(`<p class="it">${esc(T.c2.lockNeed)}</p><ul class="c2need">${g.need.map((x) => `<li><a class="lnk" href="${NEED_HREF[x]}">${esc(T.c2.need[x])}</a></li>`).join('')}</ul>${T.c2.why[g.k] ? `<p class="hint">${esc(T.c2.why[g.k])}</p>` : ''}`, 'flat')
+      + `<a class="btn" href="${NEED_HREF[g.need[0]]}">${esc(T.c2.need[g.need[0]])}</a>`;
+  shell(`${hd('', g.week ? T.c2.lockTitle : T.c2.lockNeedTitle, 'week')}${body}<a class="btn2" href="#/weeks">${esc(T.c2.toWeeks)}</a>`, tab);
+}
+const stLabel = (n, st) => (st === 'open' ? T.c2.stOpen : st === 'ready' ? T.c2.stReady : st === 'soon' ? T.c2.stSoon(shortDate(opensOn(n))) : T.c2.stLocked);
+function renderWeeks(tab = 'week') {
+  const cur = curWeek(); const last = Math.min(25, cur + 1);
+  const row = (n) => { const st = weekState(n); return `<a class="c2w s-${st}${n === cur ? ' cur' : ''}" href="#/weeks/${n}"><b class="c2n">${n}</b><span class="c2tx">${esc(T.c2.titles[n - 1])}<small>${esc(stLabel(n, st))}</small></span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`; };
+  shell(`${hd(cur ? T.c2.youAreIn(cur) : T.c2.notStarted, T.c2.weeksTitle, 'week')}
+    <p class="hint">${esc(T.c2.weeksIntro)}</p>
+    ${levelOf() !== 'being' ? `<a class="btn2" href="#/week">${esc(T.c2.do.note)}</a>` : ''}
+    ${card(Array.from({ length: last }, (_, i) => row(last - i)).join(''), 'c2list')}
+    ${last < 25 ? `<p class="hint" style="text-align:center">${esc(T.c2.moreWeeks(25 - last))}</p>` : ''}`, tab);
+}
+function renderWeekC2(n) {
+  if (!(n >= 1 && n <= 25)) return go('#/weeks');
+  const st = weekState(n); let body = '';
+  if (st === 'open') {
+    const items = weekDo(n);
+    if (items.length) body += `<p class="q">${esc(T.c2.inWeek)}</p>` + card(items.map((k) => `<a class="c2w s-open" href="${DO_HREF[k]}"><span class="c2tx">${esc(T.c2.do[k])}</span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`).join(''), 'c2list');
+    if (WB_WEEKS.includes(n) || !items.length) body += card(`<p class="it">${esc(items.length ? T.c2.inWorkbook : T.c2.inWorkbookAll)}</p>`, 'flat');
+    body += `<a class="btn2" href="${lessonUrl(n)}">${esc(T.c2.watchLesson)}</a>`;
+  } else if (st === 'ready') {
+    body += card(`<p class="it">${esc(T.c2.notWatched)}</p>`, 'flat') + `<a class="btn" href="${lessonUrl(n)}">${esc(T.c2.watchLesson)}</a>
+      <p class="hint" style="text-align:center">${esc(T.c2.watchedNote)}</p><button type="button" class="btn2" id="c2watched">${esc(T.c2.watchedBtn)}</button>`;
+  } else body += card(`<p class="it">${esc(st === 'soon' ? T.c2.tooSoon(shortDate(opensOn(n))) : T.c2.prevFirst)}</p>`, 'flat');
+  shell(`${hd(T.weekNum(n), T.c2.titles[n - 1], 'week')}${body}<a class="btn2" href="#/weeks">${esc(T.c2.toWeeks)}</a>`, 'week');
+  $('#c2watched')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try {
+      const r = await api.weekUnlock(n, true);
+      if (r && r.ok) { celebrate('week', T.c2.opened(n)); renderWeekC2(n); }
+      else { toast(r && r.why === 'too_soon' && r.opens ? T.c2.tooSoon(shortDate(r.opens)) : T.c2.unlockErr); b.disabled = false; }
+    } catch { toast(T.c2.unlockErr); b.disabled = false; }
+  });
+}
+// המסלול שלי (מסך ההתקדמות): מה הושלם, ומה ״לא הושלם״ בסימון עדין. שלב של שבוע שעוד לא נפתח - ״בשבוע N״
+function trackHtml() {
+  const f = F(); const wk = Object.values(D.weeks);
+  const rows = [['future', 2, filled(f.future_general), '#/base/future'], ['area', 4, filled(f.future_area) && filled(f.future_specific), '#/base/future'],
+    ['firstDay', 6, Object.values(D.days).some((d) => d.opened_at && d.closed_at), '#/open'], ['achievement', 8, hasAchievement(), '#/base/achievement'],
+    ['plan', 10, hasPlan(), '#/base/plan'], ['channels', 11, channelsDone(), '#/base/channels'], ['note', 12, wk.some((w) => w.opened_at), '#/week/open'],
+    ['debrief', 13, wk.some((w) => w.closed_at), '#/week'], ['key', 15, filled(f.key_action_base), '#/base/plan']];
+  return card(`<div class="ct">${esc(T.c2.trackTitle)}</div><p class="hint">${esc(T.c2.trackHint)}</p>
+    ${rows.map(([k, w, ok, h]) => { const op = wkOpen(w); const lab = !op ? T.c2.trackLater(w) : ok ? T.c2.trackDone : T.c2.trackNot;
+      return `<a class="c2w c2t ${!op ? 's-locked' : ok ? 'done' : 'not'}" href="${op ? h : '#/weeks/' + w}"><span class="c2tx">${esc(T.c2.stages[k])}<small>${esc(lab)}</small></span><i class="c2dot" aria-hidden="true"></i></a>`; }).join('')}`, 'c2list');
 }
 
 // ===== פתיחת יום =====
@@ -634,7 +747,7 @@ function renderOpen(day, isToday = false) {
       ${ta('win_belief', m.win_belief, T.writeHere, 5)}`, 'conv')}
     ${card(`<div class="ct">${T.closePlanQ} ${tag(1)}</div><p class="hint">${T.closePlanHint}</p>${timeSel('close_plan', m.close_plan, T.closePlanQ)}`, '', 'closeplan')}
     <p class="err" id="er" role="alert" hidden></p>
-    <button class="btn" id="done">${m.opened_at ? T.saveBase : T.openedDay}</button>
+    ${fbSlot('st10')}<button class="btn" id="done">${m.opened_at ? T.saveBase : T.openedDay}</button>
     <a class="btn2" href="#/refine/open">${T.howToRefine}</a>`, isToday ? 'today' : '');
     wire();
   };
@@ -753,7 +866,7 @@ function renderClose(day) {
       <p class="q">${T.hugQ} ${helpBtn('hug_find')}</p>${ta('hug_find', m.hug_find, T.writeHere, 2)}
       <p class="q">${T.strengthQ} ${helpBtn('strength_find')}</p>${ta('strength_find', m.strength_find, T.writeHere, 2)}`)}
     <p class="err" id="er" role="alert" hidden></p>
-    <button class="btn" id="done">${d.closed_at ? T.saveBase : T.closedDay}</button>
+    ${fbSlot('st11')}<button class="btn" id="done">${d.closed_at ? T.saveBase : T.closedDay}</button>
     <a class="btn2" href="#/refine/close">${T.howToRefineClose}</a>`, day === today() ? 'today' : '');
   const save = (x) => api.saveDay(day, { presence: x.presence, sub_presence: x.sub_presence, key_status: x.key_status, key_of: x.key_of, key_reflect: x.key_reflect, steps: x.steps, steps_reflect: x.steps_reflect, day_how: x.day_how, sign_status: x.sign_status || null, insight: x.insight, gap_moment: x.gap_moment, out_situation: x.out_situation, out_inner: x.out_inner, out_thought: x.out_thought, back_help: x.back_help, thanks: x.thanks, extra_close: x.extra_close, open_tomorrow: x.open_tomorrow, deep: x.deep, being_found: x.being_found, hug_find: x.hug_find, strength_find: x.strength_find });
   const flushNow = bindForm(m, save);
@@ -1013,7 +1126,7 @@ function renderWeekOpen() {
         <p class="q">${T.weekChannels}</p>
         ${Object.entries(T.channels).map(([k, c]) => `<p class="hint" style="margin-top:6px"><b>${c.name}:</b> ${c.q}</p>${inp('channels.' + k, (m.channels || {})[k])}`).join('')}`)}
       <p class="err" id="er" role="alert" hidden></p>
-      <button class="btn" id="done">${m.opened_at ? T.saveBase : T.openWeek}</button>`, 'week');
+      ${fbSlot('st17')}<button class="btn" id="done">${m.opened_at ? T.saveBase : T.openWeek}</button>`, 'week');
     const habOut = (x) => (gm ? [...x.habits.map(({ sup, ...h }) => h), ...(x.sup || []).map((h) => ({ ...h, sup: true }))] : x.habits);
     const save = (x) => api.saveWeek(ws, { result: x.result, habits: habOut(x), onetime: x.onetime, win_belief: x.win_belief, beings: x.beings, channels: x.channels, key_week: full ? x.key_week : undefined });
     const flushNow = bindForm(m, save);
@@ -1085,7 +1198,7 @@ function renderWeekClose() {
     ${card(`<div class="ct">${T.dbLearn} ${tag(0)}</div><p class="hint">${T.dbLearnHint}</p>${ta('learn', m.learn, T.writeHere, 2)}`)}
     ${card(`<div class="ct">${T.futTitle} ${tag(0)}</div><p class="q">${T.futQDebrief}</p><p class="hint">${T.futHint}</p>${ta('checks.future', (m.checks || {}).future, T.writeHere, 2)}`, '', 'futw')}
     <p class="err" id="er" role="alert" hidden></p>
-    <button class="btn" id="done">${m.closed_at ? T.saveBase : T.closeWeek}</button>`, 'week');
+    ${fbSlot('st18')}<button class="btn" id="done">${m.closed_at ? T.saveBase : T.closeWeek}</button>`, 'week');
   const txt = (v) => (filled(v) ? String(v).trim() : null);
   const save = (x) => api.saveWeek(ws, { checks: x.checks, progress: x.progress, progress_at: txt(x.progress_at), progress_goal: txt(x.progress_goal), success: x.success, gap_ch: x.gap_ch, gap: Object.keys(T.dbGapCh).map((k) => (x.gap_ch || {})[k]).filter(filled).join('\n') || null, learn: x.learn, keep_it: x.keep_it, drop_it: x.drop_it, add_it: x.add_it, note_type: x.note_type,
     hands: [x.keep_it, x.drop_it, x.add_it].filter(filled).join(' · ') || null });
@@ -1197,7 +1310,9 @@ function renderProgress() {
   const words = wk.filter((k) => filled(D.weeks[k].progress) && D.weeks[k].closed_at).slice(0, 3);
   const ad = F().achievement_date;
   const ins = dataInsight(s);
+  if (c2() && gate('practice')) return shell(`${hd(curWeek() ? T.c2.youAreIn(curWeek()) : T.c2.notStarted, T.progressTitle, 'data')}${trackHtml()}`, 'progress'); // מחזור 2 לפני תרגול ההוויה: רק המסלול
   shell(`${hd(T.weekNum(weekNumber(s.ws)), T.progressTitle, 'data')}
+    ${c2() ? trackHtml() : ''}
     ${card(`<div class="ct">${T.openedClosedWeek}</div><p class="kpi">${s.both} <small>${T.ofDays(s.both).replace(/^\d+ /, '')}</small></p>
       <div class="week" role="img" aria-label="${T.openedClosedWeek}: ${s.both}">${s.wk.map((x, i) => `<span class="${x.k === t ? 't' : ''}"><i class="${x.d.opened_at && x.d.closed_at ? 'f' : x.d.opened_at ? 'h' : ''}"></i>${T.days[i]}</span>`).join('')}</div>
       ${s.openOnly ? `<p class="hint">${T.openedNotClosed(T.dayNames[parse(s.openOnly.k).getDay()])} <a class="lnk" href="#/close/${s.openOnly.k}">${T.closeNow}</a></p>` : ''}`)}
@@ -1206,7 +1321,7 @@ function renderProgress() {
       ${lastNum ? achPath(D.weeks[lastNum].progress_at, D.weeks[lastNum].progress_goal) : ''}
       ${words.length ? `<p class="q">${T.achWordsTitle}</p>${words.map((k) => `<p class="it"><b>${esc(T.weekNum(weekNumber(k)))}:</b> ${esc(D.weeks[k].progress)}</p>`).join('')}` : ''}
       ${ad ? `<p class="hint">${T.daysLeft(daysBetween(t, ad))}</p>` : ''}`)
-      : `<div class="banner">${T.needBaseBanner} <a class="lnk" href="#/base">${T.baseGo}</a></div>`}
+      : c2() ? '' : `<div class="banner">${T.needBaseBanner} <a class="lnk" href="#/base">${T.baseGo}</a></div>`}
     <div class="cols">
       ${card(`<p class="mini">${s.keyTotal ? `${s.keyDone}/${s.keyTotal}` : '-'}</p><span class="lbl">${T.keyDoneLbl}</span>`)}
       ${card(`<p class="mini">${s.depth != null ? s.depth + '%' : '-'}</p><span class="lbl">${T.depthLbl}</span>`)}
@@ -1416,12 +1531,13 @@ const lessonLinks = (part) => {
 };
 function renderBase() {
   const parts = [['future', futureDone()], ['achievement', hasAchievement()], ['plan', hasPlan()], ['channels', channelsDone()]];
-  const missing = parts.filter(([, ok]) => !ok);
+  const lockW = (k) => (c2() && WEEK_OF[k] && !wkOpen(WEEK_OF[k]) ? WEEK_OF[k] : 0); // מחזור 2: חלק שהשבוע שלו עוד לא נפתח
+  const missing = parts.filter(([k, ok]) => !ok && !lockW(k));
   const f = F();
   const habits = (f.plan_habits || []).filter((h) => filled(h.text)); const once = (f.plan_once || []).filter((h) => filled(h.text));
   shell(`${hd(firstName(), T.baseTitle)}
-    ${missing.length === 1 ? `<div class="banner"><b>${T.missingOneTitle}</b>${T.baseMissingOne(T.baseParts[missing[0][0]])}</div>` : missing.length ? `<div class="banner">${T.baseMissingMany}</div>` : `<div class="banner soft">${T.baseFull}</div>`}
-    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}</span><i role="img" class="${ok ? 'ok' : 'no'}" aria-label="${ok ? T.partFull : T.partMissing}"></i></a>`).join(''))}
+    ${missing.length === 1 ? `<div class="banner"><b>${T.missingOneTitle}</b>${T.baseMissingOne(T.baseParts[missing[0][0]])}</div>` : missing.length ? `<div class="banner">${T.baseMissingMany}</div>` : parts.some(([k]) => lockW(k)) ? '' : `<div class="banner soft">${T.baseFull}</div>`}
+    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}${lockW(k) && !ok ? `<small class="c2sub">${esc(T.c2.trackLater(lockW(k)))}</small>` : ''}</span><i role="img" class="${ok ? 'ok' : lockW(k) ? 'c2lk' : 'no'}" aria-label="${ok ? T.partFull : lockW(k) ? esc(T.c2.trackLater(lockW(k))) : T.partMissing}"></i></a>`).join(''))}
     ${hasAchievement() ? card(`<div class="ct">${T.achievementLabel}</div><p class="ach">${esc(f.achievement)}</p>
       <div class="chips" style="margin-top:10px">${Object.entries(T.achievementChecks).map(([k, v]) => `<button type="button" disabled class="${(f.achievement_checks || {})[k] ? 'on' : ''}">${v}</button>`).join('')}</div>
       <a class="lnk" href="#/base/achievement">${T.edit}</a>`) : ''}
@@ -1453,7 +1569,7 @@ function renderBasePart(part) {
         + card(`<div class="ct">${T.planOnce}</div>${rowsOf('plan_once', (h, i) => `<div class="row3" style="grid-template-columns:2fr 1fr">${inp(`plan_once.${i}.text`, h.text, T.onceText)}${inp(`plan_once.${i}.date`, h.date, '', 'date')}</div>`)}`)
         + card(`<div class="ct">${T.planSupport}</div>${rowsOf('plan_support', (h, i) => inp(`plan_support.${i}.text`, h.text, T.onceText))}`)
         // פעולת המפתח נלמדת רק משיעור 15: הכרטיס מוצג רק ביומן המלא (שושי 30.11). מה שכבר נבחר נשמר
-        + (levelOf() !== 'full' ? '' : (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
+        + (levelOf() !== 'full' && !(c2() && wkOpen(15)) ? '' : (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
           return card(`<div class="ct">${T.kbTitle}</div><p class="hint">${opts.length ? T.kbHint : T.kbEmpty}</p>
             ${opts.length ? `<div class="chips kopts" id="kbopts">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" class="${o === cur ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
             ${inp('key_action_base', opts.includes(cur) ? '' : cur, T.kbOwnPh, 'text', 'id="kbown"')}`, 'kbcard', 'kb'); })())
@@ -1461,7 +1577,7 @@ function renderBasePart(part) {
     }
     if (part === 'channels') body = `<p class="hint">${T.channelsHint} ${helpBtn('channels')}</p>` + Object.entries(T.planChannels).map(([k, c]) => card(`<div class="ct">${c.name}</div><p class="hint">${c.q}</p>
         <div class="row3" style="grid-template-columns:1fr 3fr">${inp(`channels.${k}.score`, (m.channels[k] || {}).score, '1-10', 'number', 'min="1" max="10" inputmode="numeric"')}${inp(`channels.${k}.note`, (m.channels[k] || {}).note, T.channelNotePh)}</div>`)).join('') + lessonLinks('channels');
-    shell(`${hd(T.baseTitle, T.baseParts[part] || '', ['future', 'achievement', 'plan', 'channels'].includes(part) ? part : '')}${body}
+    shell(`${hd(T.baseTitle, T.baseParts[part] || '', ['future', 'achievement', 'plan', 'channels'].includes(part) ? part : '')}${body}${fbSlot({ future: 'st3', achievement: 'st13', plan: 'st15', channels: 'st16' }[part])}
       <button class="btn" id="done">${T.saveBase}</button><a class="btn2" href="#/base">${T.backBase}</a>`, 'base');
     const flushNow = bindForm(m, save);
     $$('[data-add]').forEach((b) => b.addEventListener('click', () => { flushNow(); const k = b.dataset.add; m[k].push({}); draw(); $(`[data-k="${k}.${m[k].length - 1}.text"]`)?.focus(); }));
@@ -1486,6 +1602,7 @@ function renderBeingGuide() {
   let back = null;
   try { back = JSON.parse(sessionStorage.getItem('ls-work')); } catch {}
   if (!Array.isArray(back) || back[1] !== 'open') back = ['#/open/' + today(), 'open'];
+  if (c2() && gate('practice')) back = ['#/weeks', '']; // מחזור 2 לפני שבוע 6: חוזרים לשבועות
   const ps = (a) => (a || []).map((x) => `<p class="hg-p">${bgTx(x)}</p>`).join('');
   const note = (x) => (x ? `<p class="hg-note">${bgTx(x)}</p>` : '');
   const qs = (a, cls = '') => `<ul class="hg-q${cls}">${a.map((x) => `<li>${bgTx(x)}</li>`).join('')}</ul>`;
@@ -1505,7 +1622,7 @@ function renderBeingGuide() {
     ${g.cards.map((c) => card(`<div class="ct">${esc(c.title)}</div>${ps(c.ps)}${note(c.note)}`)).join('')}
     <div class="hg-gold" style="margin-top:22px"><img src="img/note/art-rays.png" width="110" height="110" alt="" aria-hidden="true"><h2>${esc(g.goldTitle)}</h2><p class="big">${esc(g.goldBig)}</p>${ps(g.gold)}</div>
     <div class="hg-close">${g.close.map((x) => `<p>${bgTx(x)}</p>`).join('')}<p class="sig">${esc(g.sig)}</p></div>
-    <a class="btn" href="${esc(back[0])}">${T.backTo.open}</a>`, 'today');
+    <a class="btn" href="${esc(back[0])}">${back[1] === 'open' ? T.backTo.open : T.c2.toWeeks}</a>`, 'today');
 }
 
 // ===== איך לדייק =====

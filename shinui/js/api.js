@@ -111,7 +111,7 @@ if (typeof window !== 'undefined') {
 // ===== מטמון מקומי =====
 let cache = LS.get(K.cache, null);
 const saveCache = () => LS.set(K.cache, cache);
-const emptyData = () => ({ profile: null, foundation: {}, days: {}, weeks: {}, settings: {}, wfb: [] });
+const emptyData = () => ({ profile: null, foundation: {}, days: {}, weeks: {}, settings: {}, wfb: [], cw: {}, lp: {}, tester: false });
 
 const stripKeys = (o) => { const r = { ...o }; delete r.user_id; delete r.updated_at; return r; };
 
@@ -200,6 +200,13 @@ export const api = {
         http(`/rest/v1/settings?select=*`),
         http(`/rest/v1/weekly_feedback?user_id=eq.${uid}&select=*&order=week_start.desc&limit=20`).catch(() => []), // משוב שבועי (20.11)
       ]);
+      // מחזור 2 (6.12): אילו שבועות נפתחו (בשרת), ובאילו שיעורים צפתה בפורטל. רק למי שמסומנת מחזור 2
+      const c2 = pr[0] && pr[0].cohort >= 2;
+      const [cw, lp, tt] = c2 ? await Promise.all([
+        http(`/rest/v1/cohort_weeks?user_id=eq.${uid}&select=week,unlocked_at`).catch(() => null),
+        http(`/rest/v1/lesson_progress?user_id=eq.${uid}&select=lesson,watched_at`).catch(() => null),
+        http(`/rest/v1/cohort_testers?select=email`).catch(() => []),
+      ]) : [[], [], []];
       const fresh = emptyData();
       fresh.profile = pr[0] || null;
       fresh.foundation = fo[0] ? stripKeys(fo[0]) : {};
@@ -207,6 +214,10 @@ export const api = {
       ws.forEach((w) => { fresh.weeks[w.week_start] = stripKeys(w); });
       fresh.settings = st[0] || {};
       fresh.wfb = fb || [];
+      // בלי רשת לחלק הזה - נשארים עם מה שהיה במטמון, כדי לא לנעול שבוע שכבר נפתח
+      if (cw) cw.forEach((r) => { fresh.cw[r.week] = r.unlocked_at; }); else fresh.cw = { ...((cache && cache.cw) || {}) };
+      if (lp) lp.forEach((r) => { if (r.watched_at) fresh.lp[r.lesson] = r.watched_at; }); else fresh.lp = { ...((cache && cache.lp) || {}) };
+      fresh.tester = !!(tt && tt.length);
       // מה שעוד מחכה בתור גובר על מה שבשרת. לפניו - מה שהשרת אישר בזמן שהקריאה רצה (6.12)
       [...sent.filter((x) => x.at >= t0).map((x) => x.op), ...queue].forEach((q) => {
         if (q.table === 'days') fresh.days[q.row.day] = { ...(fresh.days[q.row.day] || {}), ...q.row };
@@ -225,6 +236,16 @@ export const api = {
   },
 
   data() { return cache; },
+
+  // מחזור 2 (6.12): פתיחת שבוע. השרת בודק הכול (מחזור, שבוע קודם, שבוע מאז שנפתח, צפייה), כך שבכל מכשיר נפתח אותו דבר.
+  // confirm = הכפתור ״צפיתי בשיעור״ (נרשם כצפייה גם בפורטל). מחזיר { ok, why, opens }
+  async weekUnlock(week, confirm = false) {
+    if (!LIVE) { const now = new Date().toISOString(); if (confirm) cache.lp[week] = cache.lp[week] || now; if (!cache.lp[week]) return { ok: false, why: 'not_watched' }; cache.cw[week] = cache.cw[week] || now; saveCache(); return { ok: true, week }; }
+    await ensureFresh();
+    const r = await http('/rest/v1/rpc/cohort_week_unlock', { method: 'POST', body: { p_week: week, p_confirm: !!confirm } });
+    if (r && r.ok) { const now = new Date().toISOString(); cache.cw = cache.cw || {}; cache.lp = cache.lp || {}; cache.cw[week] = cache.cw[week] || now; cache.lp[week] = cache.lp[week] || now; saveCache(); }
+    return r || { ok: false };
+  },
 
   saveProfile(patch) {
     cache.profile = { ...cache.profile, ...patch }; saveCache();
