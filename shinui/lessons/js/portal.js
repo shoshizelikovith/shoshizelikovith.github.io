@@ -1,8 +1,8 @@
 // פורטל השיעורים של אשה רוצה עושה. שני מסכים: כל השיעורים (#/) ושיעור (#/l/9).
-import { PCONFIG } from './config.js?v=7b6f64b496';
-import { T } from './content.js?v=7b6f64b496';
-import { LESSONS, STAGES, stageOf, lesson } from './lessons.js?v=7b6f64b496';
-import { store } from './store.js?v=7b6f64b496';
+import { PCONFIG } from './config.js?v=f464286b20';
+import { T } from './content.js?v=f464286b20';
+import { LESSONS, STAGES, stageOf, lesson } from './lessons.js?v=f464286b20';
+import { store } from './store.js?v=f464286b20';
 
 const root = document.getElementById('portal');
 const qs = new URLSearchParams(location.search);
@@ -128,7 +128,7 @@ function practice(l) {
     <h2>${esc(T.practiceTitle)}</h2>
     <p>${esc(l.level === 'full' ? T.practiceFull : T.practiceBeing)}</p>
     ${exp}
-    <a class="btn" data-kind="app" href="${PCONFIG.APP_URL}?level=${l.level}">${esc(T.practiceBtn)}</a>
+    <a class="btn" data-kind="app" href="${PCONFIG.APP_URL}">${esc(T.practiceBtn)}</a>
   </section>`;
 }
 
