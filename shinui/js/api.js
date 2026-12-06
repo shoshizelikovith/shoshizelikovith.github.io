@@ -111,7 +111,7 @@ if (typeof window !== 'undefined') {
 // ===== מטמון מקומי =====
 let cache = LS.get(K.cache, null);
 const saveCache = () => LS.set(K.cache, cache);
-const emptyData = () => ({ profile: null, foundation: {}, days: {}, weeks: {}, settings: {}, wfb: [], cw: {}, lp: {}, tester: false });
+const emptyData = () => ({ profile: null, foundation: {}, days: {}, weeks: {}, settings: {}, wfb: [], cw: {}, lp: {}, tester: false, steps: {} });
 
 const stripKeys = (o) => { const r = { ...o }; delete r.user_id; delete r.updated_at; return r; };
 
@@ -202,11 +202,12 @@ export const api = {
       ]);
       // מחזור 2 (6.12): אילו שבועות נפתחו (בשרת), ובאילו שיעורים צפתה בפורטל. רק למי שמסומנת מחזור 2
       const c2 = pr[0] && pr[0].cohort >= 2;
-      const [cw, lp, tt] = c2 ? await Promise.all([
+      const [cw, lp, tt, sp] = c2 ? await Promise.all([
         http(`/rest/v1/cohort_weeks?user_id=eq.${uid}&select=week,unlocked_at`).catch(() => null),
         http(`/rest/v1/lesson_progress?user_id=eq.${uid}&select=lesson,watched_at`).catch(() => null),
         http(`/rest/v1/cohort_testers?select=email`).catch(() => []),
-      ]) : [[], [], []];
+        http(`/rest/v1/c2_steps?user_id=eq.${uid}&select=step,data`).catch(() => null), // שלב 1 (6.12): האבחון וההדמיה
+      ]) : [[], [], [], []];
       const fresh = emptyData();
       fresh.profile = pr[0] || null;
       fresh.foundation = fo[0] ? stripKeys(fo[0]) : {};
@@ -218,12 +219,14 @@ export const api = {
       if (cw) cw.forEach((r) => { fresh.cw[r.week] = r.unlocked_at; }); else fresh.cw = { ...((cache && cache.cw) || {}) };
       if (lp) lp.forEach((r) => { if (r.watched_at) fresh.lp[r.lesson] = r.watched_at; }); else fresh.lp = { ...((cache && cache.lp) || {}) };
       fresh.tester = !!(tt && tt.length);
+      if (sp) sp.forEach((r) => { fresh.steps[r.step] = r.data || {}; }); else fresh.steps = { ...((cache && cache.steps) || {}) };
       // מה שעוד מחכה בתור גובר על מה שבשרת. לפניו - מה שהשרת אישר בזמן שהקריאה רצה (6.12)
       [...sent.filter((x) => x.at >= t0).map((x) => x.op), ...queue].forEach((q) => {
         if (q.table === 'days') fresh.days[q.row.day] = { ...(fresh.days[q.row.day] || {}), ...q.row };
         if (q.table === 'weeks') fresh.weeks[q.row.week_start] = { ...(fresh.weeks[q.row.week_start] || {}), ...q.row };
         if (q.table === 'foundation') fresh.foundation = { ...fresh.foundation, ...q.row };
         if (q.table === 'profiles') fresh.profile = { ...fresh.profile, ...q.row };
+        if (q.table === 'c2_steps') fresh.steps[q.row.step] = q.row.data;
       });
       cache = fresh; saveCache();
       http(`/rest/v1/profiles?id=eq.${uid}`, { method: 'PATCH', body: { last_seen_at: new Date().toISOString() }, prefer: 'return=minimal' }).catch(() => {});
@@ -258,6 +261,11 @@ export const api = {
   saveDay(day, obj) {
     cache.days[day] = { ...(cache.days[day] || {}), ...obj, day }; saveCache();
     if (LIVE) enqueue({ key: 'day:' + day, kind: 'upsert', table: 'days', conflict: 'user_id,day', row: { ...(queue.find((q) => q.key === 'day:' + day) || {}).row, ...obj, day, user_id: session.user.id } }); // רק השדות שהשתנו, כדי לא לדרוס שינוי ממכשיר אחר
+  },
+  // מחזור 2, שלב 1 (6.12): מילוי של שלב שבועי (diag, vis) נשמר כשדה JSON אחד, תמיד במלואו
+  saveStep(step, data) {
+    cache.steps = cache.steps || {}; cache.steps[step] = data; saveCache();
+    if (LIVE) enqueue({ key: 'step:' + step, kind: 'upsert', table: 'c2_steps', conflict: 'user_id,step', row: { step, data, user_id: session.user.id } });
   },
   saveWeek(ws, obj) {
     cache.weeks[ws] = { ...(cache.weeks[ws] || {}), ...obj, week_start: ws }; saveCache();

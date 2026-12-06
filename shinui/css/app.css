@@ -645,3 +645,35 @@ details.qs ul li{margin-bottom:6px}
 .c2need li{margin:4px 0}
 .c2ban{display:block;text-decoration:none;color:inherit}
 .lvpick button[disabled]{opacity:.5;cursor:default}
+
+/* מחזור 2 - שלב 1 (6.12): האבחון, הסימון בטושים, טבלת האיסוף, המכתב וההדמיה */
+:root{--hl-str:#FFE07A;--hl-fear:#B9D3F2;--hl-want:#F9B4CE;--hl-dream:#D6C2EE;--hl-gap:#FFC79E;--hl-habit:#B6E2C8}
+.dgn{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:var(--plum);color:var(--cream);font-size:14px;font-weight:800;margin-inline-end:8px;vertical-align:1px;padding:0 4px}
+.dgd{font-size:14px;opacity:.6;margin:6px 0 0;line-height:1.45}
+.dgdeep{background:var(--fld);border-radius:14px;padding:10px 12px}
+.dgsteps .c2n{font-size:15px}
+.dgside>summary{cursor:pointer;font-weight:700;color:var(--plum);min-height:44px;display:flex;align-items:center;list-style:none}
+.dgside>summary::-webkit-details-marker{display:none}
+.dgside>summary::after{content:"⌄";margin-inline-start:6px}
+.dgside[open]>summary::after{content:"⌃"}
+.dgnots{margin:4px 0 8px;padding-inline-start:20px;font-size:16px;line-height:1.5}
+.dgnots li{margin-bottom:4px}
+.dgpre{white-space:pre-wrap;overflow-wrap:anywhere}
+.dgpart{margin-top:18px}
+.dgq{font-size:15px;font-weight:700;opacity:.8;margin:0 0 8px;line-height:1.4}
+.dgtx{font-size:18px;line-height:2;margin:0;overflow-wrap:anywhere}
+.mk{cursor:pointer;border-radius:6px;padding:2px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background .15s;-webkit-tap-highlight-color:transparent;outline-offset:2px}
+.mk[aria-pressed="false"]{background:transparent;text-decoration:underline dotted rgba(13,18,44,.28);text-underline-offset:6px;text-decoration-thickness:2px}
+.mk:focus-visible{outline:2px solid var(--plum)}
+.dgpal{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--cream);padding:8px 0 10px;margin:6px 0 4px;box-shadow:0 8px 12px -12px rgba(13,18,44,.4)}
+.dgpal .pen{display:flex;align-items:center;gap:6px;min-height:44px;border:2px solid transparent;border-radius:14px;background:var(--paper);color:var(--navy);font:inherit;font-size:15px;font-weight:700;padding:4px 8px;cursor:pointer;box-shadow:0 1px 0 var(--line)}
+.dgpal .pen i{flex:none;width:22px;height:22px;border-radius:7px;transform:rotate(-8deg)}
+.dgpal .pen.on{border-color:var(--navy);transform:translateY(-1px);box-shadow:0 6px 12px -8px rgba(13,18,44,.5)}
+.sw{display:inline-block;width:16px;height:16px;border-radius:5px;margin-inline-end:8px;vertical-align:-2px}
+.dgl{list-style:none;margin:4px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.dgl li{border-radius:10px;padding:6px 10px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.dgop{color:var(--plum);margin-top:14px}
+.dgletter .dgop:first-child{margin-top:0}
+.dgend{margin:0;font-size:17px;line-height:1.7;font-weight:600;border-inline-start:4px solid var(--mag);padding-inline-start:12px}
+.visau{width:100%;margin:6px 0 4px;display:block}
+.coach-letter[hidden],.coach-fb[hidden]{display:none}

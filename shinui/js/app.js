@@ -255,6 +255,7 @@ async function render() {
     if (last && (here === '#/today' || here === '#/' || here === '#') && last[0] !== here && Date.now() - last[2] < 3 * 3600e3) { history.replaceState(null, '', location.pathname + location.search + last[0]); return render(); }
   }
   if (work) { try { sessionStorage.setItem('ls-work', JSON.stringify([location.hash || '#/today', work])); localStorage.setItem('ls-work-last', JSON.stringify([location.hash || '#/today', work, Date.now()])); } catch {} }
+  else if (c2() && (r1 === 'diag' || r1 === 'vis')) { try { localStorage.setItem('ls-work-last', JSON.stringify([location.hash, r1, Date.now()])); } catch {} } // מחזור 2: באמצע האבחון או ההדמיה - חוזרים לשם (6.12)
   else if (!['refine', 'being-guide'].includes(r1)) { try { localStorage.removeItem('ls-work-last'); } catch {} } // יצאה מהמילוי (סיימה או עברה למסך אחר)
   // אחרי ההתנסות הגישה נסגרת: רק מסך ההצעה והגדרות (ליציאה)
   if (offerActive() && r1 !== 'offer' && r1 !== 'settings' && r1 !== 'summary') return go('#/offer');
@@ -263,6 +264,7 @@ async function render() {
   if (c2()) {
     c2AutoUnlock();
     const g = (r1 === 'open' || r1 === 'close') ? gate('practice')
+      : r1 === 'diag' || r1 === 'vis' ? gate(r1)
       : r1 === 'base' && r2 ? gate(r2)
       : r1 === 'week' && r2 !== 'mirror' ? (gate('goals') || (r2 === 'close' && !(D.weeks[wsFromHash()] || {}).opened_at ? { k: 'debrief', need: ['note'] } : null))
       : null;
@@ -271,6 +273,8 @@ async function render() {
   switch (r1) {
     case 'weeks': return c2() ? (r2 ? renderWeekC2(+r2) : renderWeeks()) : go('#/today');
     case 'coach': return renderCoachRoute();
+    case 'diag': return c2() ? renderDiag(r2 || '') : go('#/today');
+    case 'vis': return c2() ? renderVis(r2 || '') : go('#/today');
     case 'week': return r2 === 'open' ? renderWeekOpen() : r2 === 'close' ? renderWeekClose() : r2 === 'mirror' ? renderMirror() : renderWeek();
     case 'progress': return renderProgress();
     case 'collection': return renderCollection(T.collectionFilters[r2] ? r2 : 'all');
@@ -589,7 +593,7 @@ const wkOpen = (n) => !!CW()[n];
 const curWeek = () => { let n = 0; for (let i = 1; i <= 25; i++) { if (CW()[i]) n = i; else break; } return n; };
 const opensOn = (n) => (n <= 1 ? today() : CW()[n - 1] ? addDays(iso(new Date(CW()[n - 1])), 7) : null);
 const weekState = (n) => { if (wkOpen(n)) return 'open'; if (n > curWeek() + 1) return 'locked'; const o = opensOn(n); return o && o > today() && !D.tester ? 'soon' : 'ready'; };
-const WEEK_OF = { future: 2, practice: 6, achievement: 8, plan: 10, channels: 11, goals: 12, full: 15 };
+const WEEK_OF = { diag: 1, vis: 2, future: 2, practice: 6, achievement: 8, plan: 10, channels: 11, goals: 12, full: 15 };
 const NEED_HREF = { future_general: '#/base/future', future_area: '#/base/future', future_specific: '#/base/future', achievement: '#/base/achievement', plan: '#/base/plan', key: '#/base/plan', note: '#/week/open' };
 function needList(k) {
   const f = F(); const n = [];
@@ -605,10 +609,10 @@ function needList(k) {
 function gate(k) { if (!c2()) return null; const w = WEEK_OF[k]; if (w && !wkOpen(w)) return { week: w }; const need = needList(k); return need.length ? { k, need } : null; }
 const fbSlot = (stage) => (c2() ? `<div class="coach-fb" data-stage="${stage}" hidden></div>` : ''); // מקום לכפתור ״משוב מהמאמנת״ - מוסתר, לא מחובר לשרת עד שמבנה הבקשה יתואם
 const lessonUrl = (n) => `lessons/#/l/${n}`;
-const DO_HREF = { future: '#/base/future', guide: '#/being-guide', open: '#/open', close: '#/close', refine: '#/refine/open', achievement: '#/base/achievement', plan: '#/base/plan', channels: '#/base/channels', level: '#/settings', note: '#/week/open', debrief: '#/week/close', collection: '#/collection/insight' };
-const WEEK_DO = { 1: [], 2: ['future'], 3: ['guide'], 4: ['future'], 5: ['future'], 6: ['guide', 'open', 'close'], 7: ['open', 'close', 'refine'], 8: ['achievement', 'open', 'close'], 9: ['achievement', 'open', 'close'], 10: ['plan', 'open', 'close'], 11: ['channels', 'open', 'close'], 12: ['level', 'note', 'open', 'close'], 13: ['debrief', 'note'], 14: ['debrief', 'note'], 15: ['level', 'plan', 'note'] };
+const DO_HREF = { diag: '#/diag', vis: '#/vis', future: '#/base/future', guide: '#/being-guide', open: '#/open', close: '#/close', refine: '#/refine/open', achievement: '#/base/achievement', plan: '#/base/plan', channels: '#/base/channels', level: '#/settings', note: '#/week/open', debrief: '#/week/close', collection: '#/collection/insight' };
+const WEEK_DO = { 1: ['diag'], 2: ['vis', 'future'], 3: ['guide'], 4: ['future'], 5: ['future'], 6: ['guide', 'open', 'close'], 7: ['open', 'close', 'refine'], 8: ['achievement', 'open', 'close'], 9: ['achievement', 'open', 'close'], 10: ['plan', 'open', 'close'], 11: ['channels', 'open', 'close'], 12: ['level', 'note', 'open', 'close'], 13: ['debrief', 'note'], 14: ['debrief', 'note'], 15: ['level', 'plan', 'note'] };
 const weekDo = (n) => WEEK_DO[n] || (n === 22 ? ['open', 'close', 'debrief', 'collection'] : ['open', 'close', 'debrief']);
-const WB_WEEKS = [1, 3, 5]; // שבועות שחלק מהתרגול שלהם עוד בחוברת (נבנה בשלבים 1-2)
+const WB_WEEKS = [3, 5]; // שבועות שחלק מהתרגול שלהם עוד בחוברת (נבנה בשלב 2). שבוע 1 נבנה בשלב 1 (6.12)
 let c2Auto = 0;
 function c2AutoUnlock() { // צפתה בפורטל והשבוע כבר מותר - נפתח לבד
   const n = curWeek() + 1;
@@ -657,13 +661,155 @@ function renderWeekC2(n) {
 // המסלול שלי (מסך ההתקדמות): מה הושלם, ומה ״לא הושלם״ בסימון עדין. שלב של שבוע שעוד לא נפתח - ״בשבוע N״
 function trackHtml() {
   const f = F(); const wk = Object.values(D.weeks);
-  const rows = [['future', 2, filled(f.future_general), '#/base/future'], ['area', 4, filled(f.future_area) && filled(f.future_specific), '#/base/future'],
+  const rows = [['diag', 1, diagDone(), '#/diag'], ['vis', 2, visDone(), '#/vis'], ['future', 2, filled(f.future_general), '#/base/future'], ['area', 4, filled(f.future_area) && filled(f.future_specific), '#/base/future'],
     ['firstDay', 6, Object.values(D.days).some((d) => d.opened_at && d.closed_at), '#/open'], ['achievement', 8, hasAchievement(), '#/base/achievement'],
     ['plan', 10, hasPlan(), '#/base/plan'], ['channels', 11, channelsDone(), '#/base/channels'], ['note', 12, wk.some((w) => w.opened_at), '#/week/open'],
     ['debrief', 13, wk.some((w) => w.closed_at), '#/week'], ['key', 15, filled(f.key_action_base), '#/base/plan']];
   return card(`<div class="ct">${esc(T.c2.trackTitle)}</div><p class="hint">${esc(T.c2.trackHint)}</p>
     ${rows.map(([k, w, ok, h]) => { const op = wkOpen(w); const lab = !op ? T.c2.trackLater(w) : ok ? T.c2.trackDone : T.c2.trackNot;
       return `<a class="c2w c2t ${!op ? 's-locked' : ok ? 'done' : 'not'}" href="${op ? h : '#/weeks/' + w}"><span class="c2tx">${esc(T.c2.stages[k])}<small>${esc(lab)}</small></span><i class="c2dot" aria-hidden="true"></i></a>`; }).join('')}`, 'c2list');
+}
+
+// ===== מחזור 2 - שלב 1 (6.12): האבחון (שבוע 1) וההדמיה עם ״אחרי ההדמיה״ (שבוע 2) =====
+// המילוי נשמר בטבלה c2_steps, שדה JSON אחד לכל שלב (diag, vis), תוך כדי כתיבה (כמו בגרסה 61), והוא נשאר רק אצלה: לא בדשבורד ולא בהיסטוריה.
+// הסימון בצבע: היא בוחרת טוש ונוגעת במשפט. אין שום סימון אוטומטי. טבלת האיסוף נאספת מהסימונים, והמכתב ריק לגמרי (לא ממולא מראש).
+// משוב המאמנת ומכתב הסיכום שלה: מקומות מוסתרים בלבד (.coach-fb, .coach-letter), עד שמבנה הבקשה יתואם עם צ׳אט המאמנת.
+const VIS_AUDIO = 'audio/hadmaya-week2.m4a'; // 19MB, מונו 64kbps, 39 דקות. מחוץ למטמון של sw.js ומנוגן בהזרמה
+const ST = (k) => ((D && D.steps) || {})[k] || {};
+const DG_CATS = ['str', 'fear', 'want', 'dream', 'gap', 'habit'];
+const dgQs = () => T.dg.parts.flatMap((p, pi) => p.qs.map((q, qi) => ({ n: pi * 3 + qi + 1, p: pi, q: q[0] })));
+const dgSent = (txt) => String(txt || '').split(/\n+/).flatMap((ln) => ln.match(/[^.!?…]+[.!?…]*[״"”']?/g) || []).map((s) => s.trim()).filter((s) => s.replace(/[\s.!?…,״"”'-]/g, '').length > 1);
+const dgPartN = (d, p) => [1, 2, 3].filter((i) => filled((d.a || {})[p * 3 + i])).length;
+// הסימונים של משפטים שעדיין כתובים בתשובות (משפט שנמחק או שונה - הסימון שלו לא נספר)
+const dgLive = (d) => { const out = []; dgQs().forEach(({ n }) => dgSent((d.a || {})[n]).forEach((s) => { const c = (d.marks || {})[n + '|' + s]; if (c && c.length) out.push([n + '|' + s, s, c]); })); return out; };
+// ״הושלם״ (ברירת מחדל, ממתין להחלטת שושי - פתוח 8): תשובה בכל אחד מחמשת החלקים, ומכתב שהתחיל. בהדמיה: הקשיבה כמעט עד הסוף, או כתבה משהו אחרי ההדמיה
+const diagDone = () => { const d = ST('diag'); return [0, 1, 2, 3, 4].every((p) => dgPartN(d, p) > 0) && Object.values(d.letter || {}).some(filled); };
+const visDone = () => { const v = ST('vis'); return !!v.heard_at || Object.values(v.after || {}).some(filled); };
+const dgModel = () => { const d = JSON.parse(JSON.stringify(ST('diag'))); d.a = d.a || {}; d.marks = d.marks || {}; d.table = d.table || {}; d.disc = d.disc || ['', '', '']; d.letter = d.letter || {}; d.next = d.next || ['', '', '']; return d; };
+const hlStyle = (cats) => { const c = DG_CATS.filter((x) => (cats || []).includes(x)); if (!c.length) return ''; if (c.length === 1) return `background:var(--hl-${c[0]})`;
+  const w = 100 / c.length; return `background:linear-gradient(to bottom,${c.map((x, i) => `var(--hl-${x}) ${(i * w).toFixed(1)}% ${((i + 1) * w).toFixed(1)}%`).join(',')})`; };
+const coachSlots = (st) => `${fbSlot(st)}<div class="coach-letter" data-stage="${st}" hidden></div>`; // st1: משוב ומכתב הסיכום של המאמנת - מוסתר, לא מחובר
+// כל קישור במסך שומר קודם את מה שעוד לא נשלח, כדי שהמסך הבא יתחיל מהמצב העדכני
+const flushOnLeave = (flush) => $$('a[href^="#"]', root).forEach((a) => a.addEventListener('click', flush));
+function dgTableHtml(d, compact = false) {
+  const live = dgLive(d);
+  return DG_CATS.map((c) => { const items = [...new Set(live.filter(([, , cs]) => cs.includes(c)).map(([, s]) => s))]; const [name, q] = T.dg.cats[c];
+    const list = items.length ? `<ul class="dgl">${items.map((s) => `<li style="${hlStyle([c])}">${esc(s)}</li>`).join('')}</ul>` : `<p class="hint">${esc(T.dg.tableNone)}</p>`;
+    if (compact) return items.length || filled(d.table[c]) ? `<p class="q"><i class="sw" style="${hlStyle([c])}"></i>${esc(name)}</p>${items.length ? list : ''}${filled(d.table[c]) ? `<p class="it dgpre">${esc(d.table[c])}</p>` : ''}` : '';
+    return card(`<div class="ct"><i class="sw" style="${hlStyle([c])}"></i>${esc(name)}</div><p class="hint">${esc(q)}</p>${list}${ta('table.' + c, d.table[c], T.dg.tableAdd, 2)}`);
+  }).join('');
+}
+function renderDiag(sub) {
+  const G = T.dg; const d = dgModel(); const save = (x) => api.saveStep('diag', x);
+  const toDiag = `<a class="btn2" href="#/diag">${esc(G.toDiag)}</a>`;
+  const nav = (h, l) => `<a class="btn" href="${h}">${esc(l)}</a>`;
+  const pm = /^p([1-5])$/.exec(sub || '');
+  if (pm) {
+    const pi = +pm[1] - 1; const pt = G.parts[pi];
+    shell(`${hd(`${T.weekNum(1)} · ${G.partWord(pt.l)}`, pt.t, 'reflect')}<p class="hint">${esc(pt.s)}</p>
+      ${pi === 0 ? `<p class="hint dgdeep">${esc(G.deep)}</p>` : ''}
+      ${pt.qs.map(([q, h], qi) => { const n = pi * 3 + qi + 1; return card(`<div class="ct"><span class="dgn">${n}</span>${esc(q)}</div><p class="hint">${esc(h)}</p>${ta('a.' + n, d.a[n], T.writeHere, 5)}<p class="dgd">${esc(G.deepShort)}</p>`); }).join('')}
+      ${pi < 4 ? nav('#/diag/p' + (pi + 2), G.toNext) : nav('#/diag/mark', G.toMark)}${toDiag}`, 'week');
+    flushOnLeave(bindForm(d, save));
+    return;
+  }
+  if (sub === 'mark') {
+    let pen = 'str'; try { const p = localStorage.getItem('ls-dg-pen'); if (DG_CATS.includes(p)) pen = p; } catch {}
+    const qs = dgQs().filter((x) => filled(d.a[x.n]));
+    const groups = G.parts.map((pt, pi) => [pt, qs.filter((x) => x.p === pi)]).filter(([, l]) => l.length);
+    const body = !qs.length ? card(`<p class="it">${esc(G.markEmpty)}</p>`, 'flat') + nav('#/diag/p1', G.partWord(G.parts[0].l))
+      : `<div class="dgpal" role="radiogroup" aria-label="${esc(G.pens)}">${DG_CATS.map((c) => `<button type="button" role="radio" aria-checked="${c === pen}" class="pen${c === pen ? ' on' : ''}" data-pen="${c}"><i style="${hlStyle([c])}"></i>${esc(G.cats[c][2])}</button>`).join('')}</div>
+        ${groups.map(([pt, l]) => `<p class="q dgpart">${esc(G.partWord(pt.l))} · ${esc(pt.t)}</p>${l.map(({ n, q }) => card(`<p class="dgq"><span class="dgn">${n}</span>${esc(q)}</p><p class="dgtx">${dgSent(d.a[n]).map((s) => { const k = n + '|' + s; const c = d.marks[k] || []; return `<span class="mk" role="button" tabindex="0" aria-pressed="${!!c.length}" data-mk="${esc(k)}" style="${hlStyle(c)}">${esc(s)}</span>`; }).join(' ')}</p>`)).join('')}`).join('')}
+        <p class="hint" id="mkc" style="text-align:center">${esc(G.marked(dgLive(d).length))}</p>${nav('#/diag/table', G.toTable)}`;
+    shell(`${hd(T.weekNum(1), G.steps.mark, 'reflect')}<p class="hint">${esc(G.markIntro)}</p><p class="hint"><b>${esc(G.markHow)}</b></p>
+      <details class="qs"><summary>${esc(G.startsTitle)}</summary><ul>${G.starts.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><p class="hint">${esc(G.markNote)}</p><p class="hint">${esc(G.markNote2)}</p></details>
+      ${body}${toDiag}`, 'week');
+    let t; const flush = () => { clearTimeout(t); save(d); }; const later = () => { clearTimeout(t); t = setTimeout(flush, 500); };
+    window.onpagehide = flush; flushOnLeave(flush);
+    $('.dgpal')?.addEventListener('click', (e) => { const b = e.target.closest('[data-pen]'); if (!b) return; pen = b.dataset.pen; try { localStorage.setItem('ls-dg-pen', pen); } catch {}
+      $$('.dgpal .pen').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); });
+    const tap = (el) => { const k = el.dataset.mk; const c = (d.marks[k] || []).slice(); const i = c.indexOf(pen); if (i >= 0) c.splice(i, 1); else c.push(pen);
+      if (c.length) d.marks[k] = c; else delete d.marks[k];
+      el.setAttribute('style', hlStyle(c)); el.setAttribute('aria-pressed', !!c.length); const mc = $('#mkc'); if (mc) mc.textContent = G.marked(dgLive(d).length); later(); };
+    $$('.mk', root).forEach((el) => { el.addEventListener('click', () => tap(el)); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(el); } }); });
+    return;
+  }
+  if (sub === 'table') {
+    shell(`${hd(T.weekNum(1), G.steps.table, 'reflect')}<p class="hint">${esc(G.tableIntro)}</p>
+      ${dgTableHtml(d)}
+      ${card(`<div class="ct">${esc(G.repeatQ)}</div>${ta('repeat', d.repeat, T.writeHere, 3)}`)}
+      ${card(`<div class="ct">${esc(G.discTitle)} ${tag(0)}</div><p class="hint">${esc(G.discQ)}</p>${[0, 1, 2].map((i) => `<div style="margin-top:8px">${inp('disc.' + i, d.disc[i])}</div>`).join('')}`)}
+      ${nav('#/diag/letter', G.toLetter)}<a class="btn2" href="#/diag/mark">${esc(G.toMark)}</a>${toDiag}`, 'week');
+    flushOnLeave(bindForm(d, save));
+    return;
+  }
+  if (sub === 'letter') {
+    const tb = dgTableHtml(d, true);
+    shell(`${hd(T.weekNum(1), G.steps.letter, 'reflect')}
+      ${card(G.letterIntro.map((s) => `<p class="hint">${esc(s)}</p>`).join(''), 'flat')}
+      ${tb ? `<details class="card dgside"><summary>${esc(G.letterTable)}</summary>${tb}</details>` : ''}
+      <p class="q">${esc(G.letterStart)}</p>
+      ${card(G.openers.map((o, i) => `<p class="q dgop">${esc(o)}</p>${ta('letter.' + i, d.letter[i], '', 2)}`).join(''), 'dgletter')}
+      ${card(`<blockquote class="dgend">${G.letterEnd.map(esc).join('<br>')}</blockquote>`, 'flat')}
+      ${card(`<div class="ct">${esc(G.nextTitle)}</div>${G.nextQs.map((q, i) => `<p class="q">${esc(q)}</p>${inp('next.' + i, d.next[i])}`).join('')}`)}
+      ${card(`<div class="ct">${esc(G.notTitle)}</div><ul class="dgnots">${G.nots.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><p class="it">${esc(G.endLine)}</p>`, 'flat')}
+      ${coachSlots('st1')}
+      <button class="btn" type="button" id="done">${esc(G.finish)}</button>${toDiag}`, 'week');
+    const flushNow = bindForm(d, save); flushOnLeave(flushNow);
+    $('#done').addEventListener('click', () => { const was = !!d.done_at; flushNow(); if (diagDone() && !was) { d.done_at = new Date().toISOString(); save(d); celebrate('reflect', G.doneCele); } else toast(G.saved); go('#/weeks/1'); });
+    return;
+  }
+  // סקירה: חמשת החלקים, הסימון, הטבלה והמכתב
+  const live = dgLive(d).length; const lw = Object.values(d.letter).some(filled);
+  const row = (h, n, t, small, st) => `<a class="c2w c2t ${st}" href="${h}"><b class="c2n">${n}</b><span class="c2tx">${esc(t)}<small>${esc(small)}</small></span><i class="c2dot" aria-hidden="true"></i></a>`;
+  shell(`${hd(T.weekNum(1), G.title, 'reflect')}
+    ${card(`<p class="it">${esc(G.intro[0])}<br>${esc(G.intro[1])}</p><p class="hint" style="margin-top:8px">${esc(G.intro[2])}</p>`)}
+    <details class="card dgside"><summary>${esc(G.howTitle)}</summary><ul class="dgnots">${G.how.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><p class="hint">${esc(G.deep)}</p></details>
+    <p class="hint">${esc(G.pace)}</p>
+    ${card(G.parts.map((pt, pi) => { const k = dgPartN(d, pi); return row('#/diag/p' + (pi + 1), pt.l, pt.t, G.count(k, 3), k === 3 ? 'done' : k ? 'not' : ''); }).join('')
+      + row('#/diag/mark', '✎', G.steps.mark, live ? G.marked(live) : G.stepSub.mark, live ? 'done' : '')
+      + row('#/diag/table', '▦', G.steps.table, G.stepSub.table, filled(d.repeat) || Object.values(d.table).some(filled) ? 'done' : '')
+      + row('#/diag/letter', '✉', G.steps.letter, lw ? G.written : G.stepSub.letter, lw ? 'done' : ''), 'c2list dgsteps')}
+    ${coachSlots('st1')}
+    <a class="btn2" href="#/weeks/1">${esc(T.c2.toWeek(1))}</a>`, 'week');
+}
+function renderVis(sub) {
+  const G = T.vs; const v = JSON.parse(JSON.stringify(ST('vis'))); v.after = v.after || {}; const save = (x) => api.saveStep('vis', x);
+  if (sub === 'after') {
+    shell(`${hd(T.weekNum(2), G.afterTitle, 'future')}
+      ${card(G.afterIntro.map((s) => `<p class="hint">${esc(s)}</p>`).join(''), 'flat')}
+      ${G.qs.map(([q, h], i) => card(`<div class="ct"><span class="dgn">${i + 1}</span>${esc(q)} ${tag(0)}</div>${h ? `<p class="hint">${esc(h)}</p>` : ''}${ta('after.' + i, v.after[i], T.writeHere, 4)}`)).join('')}
+      ${coachSlots('st2')}
+      <p class="hint">${esc(G.toFutureHint)}</p><a class="btn" href="#/base/future">${esc(G.toFuture)}</a><a class="btn2" href="#/vis">${esc(G.toVis)}</a>`, 'week');
+    flushOnLeave(bindForm(v, save));
+    return;
+  }
+  let lp = 0; try { lp = +localStorage.getItem('ls-vis-pos') || 0; } catch {}
+  const pos = Math.max(+v.pos || 0, lp);
+  shell(`${hd(T.weekNum(2), G.title, 'future')}
+    ${card(G.intro.map((s) => `<p class="hint">${esc(s)}</p>`).join(''), 'flat')}
+    <details class="card dgside"><summary>${esc(G.prepTitle)}</summary><ul class="dgnots">${G.prep.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>
+    <details class="card dgside"><summary>${esc(G.innerTitle)}</summary><p class="hint">${esc(G.innerHint)}</p><ul class="dgnots">${G.inner.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>
+    ${card(`<div class="ct">${esc(G.playerTitle)}</div><p class="hint">${esc(G.length)}</p>
+      <audio id="visau" class="visau" controls preload="metadata" src="${VIS_AUDIO}"></audio>
+      <p class="hint">${esc(G.pause)}</p>${pos > 5 ? `<p class="hint">${esc(G.resume)}</p>` : ''}<p class="err" id="auerr" hidden>${esc(G.audioErr)}</p>`, 'vispl')}
+    <a class="btn" href="#/vis/after">${esc(G.toAfter)}</a><a class="btn2" href="#/weeks/2">${esc(T.c2.toWeek(2))}</a>`, 'week');
+  const au = $('#visau'); let last = 0;
+  const keep = (srv) => { const p = Math.floor(au.currentTime || 0); if (!p) return; try { localStorage.setItem('ls-vis-pos', p); } catch {}
+    const near = au.duration && p / au.duration > 0.9; const first = near && !v.heard_at;
+    if (first) v.heard_at = new Date().toISOString();
+    if (srv || first) { v.pos = near ? 0 : p; save(v); } };
+  au.addEventListener('loadedmetadata', () => { if (pos > 5 && pos < au.duration - 15) { try { au.currentTime = pos; } catch {} } });
+  au.addEventListener('timeupdate', () => { const n = Date.now(); if (n - last > 15000 || (!v.heard_at && au.duration && au.currentTime / au.duration > 0.9)) { last = n; keep(false); } });
+  au.addEventListener('pause', () => keep(true));
+  au.addEventListener('ended', () => { v.heard_at = v.heard_at || new Date().toISOString(); v.pos = 0; try { localStorage.removeItem('ls-vis-pos'); } catch {} save(v); });
+  au.addEventListener('error', () => { const e = $('#auerr'); if (e) e.hidden = false; });
+  window.onpagehide = () => keep(true);
+}
+// ליד התמונה הכללית בבסיס: מה שכתבה אחרי ההדמיה (מחזור 2)
+function visBeside() {
+  const a = ST('vis').after || {}; const items = T.vs.qs.map(([q], i) => [q, a[i]]).filter(([, x]) => filled(x));
+  return items.length ? `<details class="card dgside" open><summary>${esc(T.vs.besideTitle)}</summary>${items.map(([q, x]) => `<p class="q">${esc(q)}</p><p class="it dgpre">${esc(x)}</p>`).join('')}</details>` : '';
 }
 
 // ===== פתיחת יום =====
@@ -1554,7 +1700,7 @@ function renderBasePart(part) {
   const save = (x) => api.saveFoundation(x);
   const draw = () => {
     let body = '';
-    if (part === 'future') body = card(`<div class="ct">${T.futureGeneral} ${helpBtn('future')}</div><p class="hint">${T.futureGeneralHint}</p>${ta('future_general', m.future_general, T.writeHere, 6)}`)
+    if (part === 'future') body = (c2() ? visBeside() : '') + card(`<div class="ct">${T.futureGeneral} ${helpBtn('future')}</div><p class="hint">${T.futureGeneralHint}</p>${ta('future_general', m.future_general, T.writeHere, 6)}`)
       + card(`<div class="ct">${T.futureArea}</div>${inp('future_area', m.future_area, T.futureAreaPh)}
         <div class="ct" style="margin-top:14px">${T.futureSpecific}</div><p class="hint">${T.futureSpecificHint}</p>${ta('future_specific', m.future_specific, T.writeHere, 6)}`) + lessonLinks('future');
     if (part === 'achievement') body = card(`<div class="ct">${T.achievementLabel} ${tag(1)} ${helpBtn('achievement')}</div><p class="hint">${T.achievementHint}</p>${ta('achievement', m.achievement, '', 3)}
