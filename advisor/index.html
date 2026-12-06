@@ -157,7 +157,7 @@ function render(D){
   o+=`<section id="products"><h2>המוצרים היום - מה אפשר למכור</h2><p class="lead-in">מה נמכר עכשיו, מה מוכן ואפשר למכור אבל אין לו עדיין דף מכירה, ומה בבנייה. לחיצה פותחת את הדף.</p>
   <h3>נמכר עכשיו <span class="tag">${(PR.ready||[]).length}</span></h3><div class="grid g3">${(PR.ready||[]).map(p=>pcard(p)).join('')}</div>
   <h3 style="margin-top:22px">מוכן למכירה, בלי דף מכירה <span class="tag">${(PR.can_sell_no_page||[]).length}</span></h3><div class="grid g3">${(PR.can_sell_no_page||[]).map(p=>pcard(p)).join('')}</div>
-  <h3 style="margin-top:22px">בבנייה</h3><div class="card"><h4 style="margin:0 0 6px;font-size:18px">${esc(IP.name)}</h4><p style="margin:0 0 10px;color:var(--soft)">${esc(IP.what)}</p><b>מה חסר כדי להשיק:</b><ul style="margin:6px 0 0;padding-inline-start:20px">${(IP.missing||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>
+  <h3 style="margin-top:22px">בבנייה</h3><div class="grid g2">${[IP].concat(PR.in_progress_extra||[]).map(x=>`<div class="card"><h4 style="margin:0 0 6px;font-size:18px">${esc(x.name)}</h4><p style="margin:0 0 10px;color:var(--soft)">${esc(x.what)}</p>${x.exists?`<b>מה קיים:</b><ul style="margin:6px 0 10px;padding-inline-start:20px">${x.exists.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}<b>${x.exists?'מה חסר:':'מה חסר כדי להשיק:'}</b><ul style="margin:6px 0 0;padding-inline-start:20px">${(x.missing||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`).join('')}</div>
   <h3 style="margin-top:22px">חינמי - מביא קהל</h3><div class="grid g3">${(PR.free||[]).map(p=>pcard(p)).join('')}</div>
   <p class="note">עודכן ${esc(PR.updated)}. מחירי ״מוכן למכירה״ עוד לא נקבעו.</p></section>`;
 
