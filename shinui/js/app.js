@@ -498,15 +498,36 @@ function renderToday() {
       <p class="hint">${filled(d.close_plan) ? T.closeAt(normTime(d.close_plan)) : T.dayOpenedSub}</p>
       <a class="btn" href="#/close/${t}">${T.toClose}</a>
       <div class="btnrow"><a class="btn2" href="#/note/${t}">${T.toMorningNote}</a><a class="btn2" href="#/open/${t}">${T.editOpening}</a></div>
-      ${duringHtml(t)}`, 'today');
+      ${duringHtml(t)}
+      <div id="coach-slot"></div>`, 'today');
     wireDuring(t);
+    mountCoach();
     return;
   }
   shell(`${banners()}${hd(dayLabel(t), T.dayClosedTitle, 'close')}
     ${filled(d.hug_find) || filled(d.strength_find) ? card(`${filled(d.hug_find) ? `<p class="q">${T.giftHugHead}</p><p class="ins">${esc(d.hug_find)}</p>` : ''}${filled(d.strength_find) ? `<p class="q">${T.giftStrHead}</p><p class="ins">${esc(d.strength_find)}</p>` : ''}`) : filled(d.insight) ? card(`<p class="q">${T.insightQ}</p><p class="ins">${esc(d.insight)}</p>`) : filled(d.day_how) ? card(`<p class="q">${T.helloQ}</p><p class="ins">${esc(d.day_how)}</p>`) : ''}
     ${filled(d.hug_find) || filled(d.strength_find) || filled(d.insight) ? `<a class="btn" href="#/sticker/${t}">${filled(d.hug_find) || filled(d.strength_find) ? T.toGifts : T.toSticker}</a>` : ''}
     <div class="btnrow"><a class="btn2" href="#/close/${t}">${T.editClosing}</a><a class="btn2" href="#/progress">${T.tabs.progress}</a></div>
-    ${card(`<p class="it" style="text-align:center">${T.dayClosedQuote}<small style="color:inherit;font-weight:400">${T.dayClosedQuoteBy}</small></p>`, 'flat')}`, 'today');
+    ${card(`<p class="it" style="text-align:center">${T.dayClosedQuote}<small style="color:inherit;font-weight:400">${T.dayClosedQuoteBy}</small></p>`, 'flat')}
+    <div id="coach-slot"></div>`, 'today');
+  mountCoach();
+}
+
+// המאמנת הדיגיטלית (6.12): מקום בתחתית מסך ״היום״. הכפתור נוסף רק אם השרת מאשר (כרגע רק שושי).
+// ״לא מורשית״, שגיאה או שרת שלא עונה - המקום נשאר ריק ובלי גובה, והמסך לא מחכה לתשובה.
+// תשובה שלילית נשמרת 10 דקות, כדי לא לפנות לשרת בכל מעבר למסך.
+let coachUid = null, coachNoAt = 0;
+function mountCoach() {
+  try {
+    const el = document.getElementById('coach-slot');
+    const C = window.Coach;
+    if (!el || !api.live || !C) return;
+    const uid = (api.user() || {}).id;
+    if (!uid) return;
+    if (uid !== coachUid) { C.init({ getToken: () => api.token(), supabaseUrl: CONFIG.SUPABASE_URL, anonKey: CONFIG.SUPABASE_ANON_KEY, userId: uid }); coachUid = uid; coachNoAt = 0; }
+    if (coachNoAt && Date.now() - coachNoAt < 10 * 60e3) return;
+    C.mount(el).then((ok) => { if (!ok) coachNoAt = Date.now(); }).catch(() => { coachNoAt = Date.now(); });
+  } catch {}
 }
 
 // ===== פתיחת יום =====

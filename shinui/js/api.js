@@ -131,6 +131,13 @@ export const api = {
     return !!session;
   },
 
+  // הטוקן של ההתחברות, מרוענן אם צריך. המאמנת הדיגיטלית (js/coach.js) שולחת אותו רק לפונקציית coach בפרויקט שלנו (6.12)
+  async token() {
+    if (!LIVE || !session) return null;
+    try { await ensureFresh(); } catch { return null; }
+    return session ? session.access_token : null;
+  },
+
   user() {
     if (!LIVE) return LS.get(K.demo, null) ? { id: 'demo', email: (LS.get(K.demo).email) } : null;
     return session ? session.user : null;
