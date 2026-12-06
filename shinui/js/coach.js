@@ -7,48 +7,107 @@
  *   Coach.mount(el)         -> בודק זכאות, ואם כן מוסיף את הכפתור ל-el. מחזיר Promise<boolean>
  *   Coach.open() / Coach.close()
  *
- * כל הטקסטים שרואים על המסך נמצאים באובייקט COACH_T למטה, כדי שהכותבת של שושי תחליף אותם במקום אחד.
+ * כל הטקסטים שרואים על המסך נמצאים באובייקט TXT למטה (עברית נקבה, עברית זכר, ספרדית), כדי שהכותבת של שושי תחליף אותם במקום אחד.
+ * השפה ולשון הפנייה נקבעות כמו באפליקציה (lang של ה-html ו-ls-g), או ידנית: Coach.init({ lang: 'es', gender: 'm' }).
  */
 (function () {
   'use strict';
   if (window.Coach && window.Coach.__v) return; // לא נטען פעמיים
 
-  // ===================== כל הטקסטים =====================
-  // TEXT PENDING SHOSHI-WRITER: כל הנוסחים כאן הם טיוטה זמנית. הכותבת של שושי מחליפה אותם לפני פתיחה לתלמידות.
-  const COACH_T = {
-    entryButton: 'להתייעץ עם המאמנת הדיגיטלית',
-    title: 'המאמנת',
-    close: 'סגירה',
-    newChat: 'שיחה חדשה',
-    // TEXT PENDING SHOSHI-WRITER
-    consentTitle: 'לפני שמתחילות',
-    // TEXT PENDING SHOSHI-WRITER
-    consentText: 'השיחות עם המאמנת נשמרות, ושושי קוראת אותן באופן אישי. המאמנת עוזרת רק באימון שלך: הבסיס, התרגול והשאלות מהשיעורים.',
-    // TEXT PENDING SHOSHI-WRITER
-    consentButton: 'הבנתי, אפשר להתחיל',
-    // TEXT PENDING SHOSHI-WRITER
-    welcome: 'שלום, אני המאמנת. אפשר לשאול אותי על הבסיס, על התרגול ועל מה שעלה בשיעורים.',
-    inputLabel: 'ההודעה שלך למאמנת',
-    inputPlaceholder: 'כתבי כאן',
-    send: 'שליחה',
-    deep: 'בואי נעמיק',
-    deepOn: 'בואי נעמיק (פעיל)',
-    deepHint: 'ההודעה הבאה שלך תיענה בעומק.',
-    typing: 'המאמנת כותבת',
-    typingLong: 'זה לוקח קצת יותר, המאמנת חושבת על זה. אפשר להמתין.',
-    youSaid: 'את',
-    coachSaid: 'המאמנת',
-    loading: 'טוענת את השיחה',
-    // שגיאות. הודעות חסימה מהשרת (cap_reached, daily_limit וכו') מוצגות כפי שהשרת שולח, אלה רק גיבוי
-    errNetwork: 'אין חיבור כרגע. ההודעה שלך נשארה בתיבה, אפשר לנסות שוב.',
-    errTimeout: 'זה לקח יותר מדי זמן. ההודעה שלך נשארה בתיבה, אפשר לנסות שוב.',
-    errServer: 'משהו השתבש אצלי. אפשר לנסות שוב בעוד רגע.',
-    errUnauthorized: 'ההתחברות פגה. צאי וחזרי לאפליקציה.',
-    errNotAllowed: 'המאמנת לא זמינה לך כרגע.',
-    errCap: 'ניצלת החודש את כל זמן ההתייעצות עם המאמנת. היא חוזרת אלייך בתחילת החודש הבא.',
-    errDaily: 'הגעת למספר ההודעות היומי למאמנת. מחר אפשר להמשיך.',
-    errTooLong: 'ההודעה ארוכה מדי. אפשר לקצר קצת?',
+  // ===================== כל הטקסטים (עברית נקבה, עברית זכר, ספרדית) =====================
+  // השפה ולשון הפנייה נקבעות כמו באפליקציה: lang של ה-html (es או he, מוגדר ב-applyLook) ו-ls-g ב-localStorage (m = זכר).
+  // אפשר גם לקבוע ידנית: Coach.init({ lang: 'es', gender: 'm' }).
+  // he = ברירת המחדל (נקבה). hem = רק המפתחות ששונים בזכר. es = ספרדית של אמריקה הלטינית, נקבה.
+  // TEXT PENDING SHOSHI-WRITER: כל הנוסחים (עברית וספרדית) הם טיוטה זמנית. הכותבת של שושי מחליפה אותם לפני פתיחה לתלמידות.
+  const TXT = {
+    he: {
+      entryButton: 'להתייעץ עם המאמנת הדיגיטלית',
+      title: 'המאמנת',
+      close: 'סגירה',
+      newChat: 'שיחה חדשה',
+      consentTitle: 'לפני שמתחילות',
+      consentText: 'השיחות עם המאמנת נשמרות, ושושי קוראת אותן באופן אישי. המאמנת עוזרת רק באימון שלך: הבסיס, התרגול והשאלות מהשיעורים.',
+      consentButton: 'הבנתי, אפשר להתחיל',
+      welcome: 'שלום, אני המאמנת. אפשר לשאול אותי על הבסיס, על התרגול ועל מה שעלה בשיעורים.',
+      inputLabel: 'ההודעה שלך למאמנת',
+      inputPlaceholder: 'כתבי כאן',
+      send: 'שליחה',
+      deep: 'בואי נעמיק',
+      deepOn: 'בואי נעמיק (פעיל)',
+      deepHint: 'ההודעה הבאה שלך תיענה בעומק.',
+      typing: 'המאמנת כותבת',
+      typingLong: 'זה לוקח קצת יותר, המאמנת חושבת על זה. אפשר להמתין.',
+      youSaid: 'את',
+      coachSaid: 'המאמנת',
+      loading: 'טוענת את השיחה',
+      // שגיאות. הודעות חסימה מהשרת (cap_reached, daily_limit וכו') מוצגות כפי שהשרת שולח, אלה רק גיבוי
+      errNetwork: 'אין חיבור כרגע. ההודעה שלך נשארה בתיבה, אפשר לנסות שוב.',
+      errTimeout: 'זה לקח יותר מדי זמן. ההודעה שלך נשארה בתיבה, אפשר לנסות שוב.',
+      errServer: 'משהו השתבש אצלי. אפשר לנסות שוב בעוד רגע.',
+      errUnauthorized: 'ההתחברות פגה. צאי וחזרי לאפליקציה.',
+      errNotAllowed: 'המאמנת לא זמינה לך כרגע.',
+      errCap: 'ניצלת החודש את כל זמן ההתייעצות עם המאמנת. היא חוזרת אלייך בתחילת החודש הבא.',
+      errDaily: 'הגעת למספר ההודעות היומי למאמנת. מחר אפשר להמשיך.',
+      errTooLong: 'ההודעה ארוכה מדי. אפשר לקצר קצת?',
+    },
+    hem: {
+      consentTitle: 'לפני שמתחילים',
+      inputPlaceholder: 'כתוב כאן',
+      deep: 'בוא נעמיק',
+      deepOn: 'בוא נעמיק (פעיל)',
+      youSaid: 'אתה',
+      errUnauthorized: 'ההתחברות פגה. צא וחזור לאפליקציה.',
+      errCap: 'ניצלת החודש את כל זמן ההתייעצות עם המאמנת. היא חוזרת אליך בתחילת החודש הבא.',
+    },
+    es: {
+      entryButton: 'Consultar con tu coach digital',
+      title: 'Tu coach',
+      close: 'Cerrar',
+      newChat: 'Nueva conversación',
+      consentTitle: 'Antes de empezar',
+      consentText: 'Las conversaciones con tu coach digital se guardan, y Shoshi las lee personalmente. Tu coach te ayuda solo con tu entrenamiento: la base, la práctica y las preguntas de las clases.',
+      consentButton: 'Entendido, podemos empezar',
+      welcome: 'Hola, soy tu coach digital. Puedes preguntarme sobre tu base, tu práctica y lo que surgió en las clases.',
+      inputLabel: 'Tu mensaje para tu coach',
+      inputPlaceholder: 'Escribe aquí',
+      send: 'Enviar',
+      deep: 'Profundicemos',
+      deepOn: 'Profundicemos (activo)',
+      deepHint: 'Tu próximo mensaje se responderá con más profundidad.',
+      typing: 'Tu coach está escribiendo',
+      typingLong: 'Esto está tardando un poco, tu coach está pensando en ello. Puedes esperar.',
+      youSaid: 'Tú',
+      coachSaid: 'Tu coach',
+      loading: 'Cargando la conversación',
+      errNetwork: 'No hay conexión por ahora. Tu mensaje se quedó en el cuadro, puedes intentar de nuevo.',
+      errTimeout: 'Tardó demasiado. Tu mensaje se quedó en el cuadro, puedes intentar de nuevo.',
+      errServer: 'Algo salió mal de mi lado. ¿Puedes intentar de nuevo en un momento?',
+      errUnauthorized: 'Tu sesión expiró. Sal y vuelve a entrar a la aplicación.',
+      errNotAllowed: 'Tu coach digital no está disponible para ti por ahora.',
+      errCap: 'Este mes ya usaste todo el tiempo de consulta con tu coach digital. Vuelve a estar contigo a comienzos del mes que viene.',
+      errDaily: 'Llegaste al número de mensajes de hoy con tu coach digital. Mañana puedes continuar.',
+      errTooLong: 'El mensaje es demasiado largo. ¿Puedes acortarlo un poco?',
+    },
   };
+  // השפה והלשון הנוכחיות. נקראות בכל גישה לטקסט, כך שמעבר שפה באפליקציה נתפס מיד
+  function look() {
+    let lang = cfg.lang, g = cfg.gender;
+    if (!lang) lang = (document.documentElement.getAttribute('lang') || '').slice(0, 2) === 'es' ? 'es' : 'he';
+    if (!g) { try { g = localStorage.getItem('ls-g'); } catch (e) { g = null; } }
+    return { lang: lang === 'es' ? 'es' : 'he', male: lang !== 'es' && g === 'm' };
+  }
+  const isEs = () => look().lang === 'es';
+  const dirOf = () => (isEs() ? 'ltr' : 'rtl');
+  // COACH_T.key מחזיר את הטקסט לפי השפה והלשון. ספרדית: תמיד נקבה
+  const COACH_T = new Proxy({}, {
+    get(_, k) {
+      if (typeof k !== 'string') return undefined;
+      const L = look();
+      if (L.lang === 'es') return TXT.es[k];
+      if (L.male && TXT.hem[k] != null) return TXT.hem[k];
+      return TXT.he[k];
+    },
+  });
 
   // ===================== הגדרות ושער =====================
   const cfg = {
@@ -57,6 +116,8 @@
     anonKey: '',
     endpoint: '',
     userId: '',
+    lang: '', // 'es' | 'he'. ריק = לפי האפליקציה
+    gender: '', // 'm' | 'f'. ריק = לפי האפליקציה
     fetchImpl: null, // לבדיקות (הדמו מזריק כאן שרת מדומה)
   };
   const endpoint = () => cfg.endpoint || cfg.supabaseUrl + '/functions/v1/coach';
@@ -110,8 +171,9 @@
     return { ok: false, code, message: j && j.message, data: j };
   }
 
+  // הודעת שרת מוצגת רק אם היא בשפת המסך (עברית/ספרדית). אחרת הטקסט המקומי. unauthorized תמיד מקומי
   function errText(code, serverMsg) {
-    if (serverMsg) return serverMsg;
+    if (serverMsg && code !== 'unauthorized' && /[\u0590-\u05FF]/.test(serverMsg) === !isEs()) return serverMsg;
     return ({
       network: COACH_T.errNetwork, timeout: COACH_T.errTimeout, server_error: COACH_T.errServer, unauthorized: COACH_T.errUnauthorized,
       cap_reached: COACH_T.errCap, daily_limit: COACH_T.errDaily, too_long: COACH_T.errTooLong,
@@ -137,7 +199,8 @@
   // טקסט של המאמנת: מנקים HTML, מאפשרים רק שבירות שורה ו**הדגשה**
   function renderText(t) {
     const safe = esc(String(t || '').replace(/\r/g, '').trim());
-    return safe.split(/\n{2,}/).map((p) => '<p>' + p.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>') + '</p>').join('');
+    const pd = isEs() ? '<p dir="auto">' : '<p>';
+    return safe.split(/\n{2,}/).map((p) => pd + p.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>') + '</p>').join('');
   }
   let uid = 0;
   const nid = (p) => 'coach-' + p + '-' + (++uid);
@@ -185,6 +248,9 @@
 .coach-consent p{font-size:18px;line-height:1.6;margin-bottom:18px}
 .coach-load{padding:24px 16px;text-align:center;font-weight:700}
 .coach-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.coach-sheet[dir=ltr] .coach-msg.u{align-self:flex-end;border-end-start-radius:18px;border-end-end-radius:6px}
+.coach-sheet[dir=ltr] .coach-msg.a{align-self:flex-start;border-end-end-radius:18px;border-end-start-radius:6px}
+.coach-sheet[dir=ltr] .coach-send svg{transform:none}
 @media (min-width:760px){
   .modal.coach-modal{align-items:center;background:rgba(13,18,44,.55)}
   .modal.coach-modal .coach-sheet{max-width:430px;height:min(920px,calc(100vh - 48px));border-radius:32px;box-shadow:0 0 0 10px #FBF9F4,0 40px 70px -30px rgba(13,18,44,.5)}
@@ -246,7 +312,7 @@
     const root = document.createElement('div');
     root.className = 'modal coach-modal';
     const tid = nid('title');
-    root.innerHTML = '<div class="sheet coach-sheet" role="dialog" aria-modal="true" aria-labelledby="' + tid + '" dir="rtl" lang="he">' +
+    root.innerHTML = '<div class="sheet coach-sheet" role="dialog" aria-modal="true" aria-labelledby="' + tid + '" dir="' + dirOf() + '" lang="' + (isEs() ? 'es' : 'he') + '">' +
       '<div class="coach-hd"><h2 id="' + tid + '">' + esc(COACH_T.title) + '</h2>' +
       '<button type="button" class="lnk coach-new" hidden>' + esc(COACH_T.newChat) + '</button>' +
       '<button type="button" class="close" aria-label="' + esc(COACH_T.close) + '">&times;</button></div>' +
@@ -380,7 +446,7 @@
 
   function msgHtml(m) {
     const u = m.role === 'user';
-    return '<div class="coach-msg ' + (u ? 'u' : 'a') + '"><span class="coach-who' + (u ? ' coach-sr' : '') + '">' + esc(u ? COACH_T.youSaid : COACH_T.coachSaid) + '</span>' + (u ? '<p>' + esc(m.content).replace(/\n/g, '<br>') + '</p>' : renderText(m.content)) + '</div>';
+    return '<div class="coach-msg ' + (u ? 'u' : 'a') + '"><span class="coach-who' + (u ? ' coach-sr' : '') + '">' + esc(u ? COACH_T.youSaid : COACH_T.coachSaid) + '</span>' + (u ? (isEs() ? '<p dir="auto">' : '<p>') + esc(m.content).replace(/\n/g, '<br>') + '</p>' : renderText(m.content)) + '</div>';
   }
 
   function renderLog(toBottom, focusLastTop) {
@@ -466,7 +532,7 @@
   }
   function init(o) {
     o = o || {};
-    ['getToken', 'supabaseUrl', 'anonKey', 'endpoint', 'userId', 'fetchImpl'].forEach((k) => { if (o[k] != null) cfg[k] = o[k]; });
+    ['getToken', 'supabaseUrl', 'anonKey', 'endpoint', 'userId', 'lang', 'gender', 'fetchImpl'].forEach((k) => { if (o[k] != null) cfg[k] = o[k]; });
     availPromise = null;
   }
 
