@@ -1,8 +1,8 @@
 // פורטל השיעורים של אשה רוצה עושה. שני מסכים: כל השיעורים (#/) ושיעור (#/l/9).
-import { PCONFIG } from './config.js?v=d150d73b89';
-import { T } from './content.js?v=d150d73b89';
-import { LESSONS, STAGES, stageOf, lesson } from './lessons.js?v=d150d73b89';
-import { store } from './store.js?v=d150d73b89';
+import { PCONFIG } from './config.js?v=7b6f64b496';
+import { T } from './content.js?v=7b6f64b496';
+import { LESSONS, STAGES, stageOf, lesson } from './lessons.js?v=7b6f64b496';
+import { store } from './store.js?v=7b6f64b496';
 
 const root = document.getElementById('portal');
 const qs = new URLSearchParams(location.search);
@@ -44,7 +44,7 @@ function card(l, cur) {
   const w = store.isWatched(l.n);
   return `<a class="lc${w ? ' w' : ''}${cur ? ' cur' : ''}" href="#/l/${l.n}">
     <span class="num">${l.n}</span>
-    <span class="lt"><small>${dm(l.date)}</small><b>${esc(l.title)}</b></span>
+    <span class="lt"><b>${esc(l.title)}</b></span>
     <span class="chk" ${w ? '' : 'hidden'} title="${esc(T.watched)}">${IC.check}<i>${esc(T.watched)}</i></span>
   </a>`;
 }
@@ -144,14 +144,14 @@ function viewLesson(n) {
   if (!l) return go('#/');
   const s = stageOf(n);
   const prev = lesson(n - 1), next = lesson(n + 1);
-  document.title = `שיעור ${n} · ${l.title}`;
+  document.title = `שבוע ${n} · ${l.title}`;
   const side = STYLE === 'b' ? `<aside class="side" aria-label="${esc(T.navLessons)}">${stages(n, true)}</aside>` : '';
   root.innerHTML = `${header('lesson')}<main class="lesson">
     ${side}
     <div class="lmain">
       <div class="wrap lhd">
         <a class="back" href="#/">${IC.arrowR}${esc(T.backToList)}</a>
-        <span class="over">${esc(T.lessonOver(n, dm(l.date)))} · ${esc(s.name)}</span>
+        <span class="over">${esc(T.lessonOver(n))} · ${esc(s.name)}</span>
         <h1>${esc(l.title)}</h1>
       </div>
       <div class="screen"><div class="screen-in"><div id="pl">${player(l)}</div>${altRow(l)}${l.part2 && PCONFIG.SHOW_MEDIA ? `<div class="part2"><span class="over">${esc(l.part2.label)}</span><div class="player"><iframe id="vp2" src="${esc(vimeoSrc(l.part2.vimeo))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(l.part2.label)}"></iframe></div>${l.part2.drive ? `<div class="alt"><a class="alt-dl" data-kind="drive" href="${esc(driveView(l.part2.drive))}" target="_blank" rel="noopener">${esc(T.driveDownload)}</a></div>` : ''}</div>` : ''}</div></div>
@@ -291,7 +291,7 @@ async function viewAdmin() {
     <section class="panel"><h2 class="h2">${esc(T.byWoman)}</h2>
       <div class="scrollx"><table class="tbl"><thead><tr><th>${esc(T.thName)}</th><th>${esc(T.thWatched)}</th><th>${esc(T.thLast)}</th><th>${esc(T.thTime)}</th><th>${esc(T.thLessons)}</th></tr></thead><tbody>
       ${W.map((w) => { const ls = w.lessons; const sec = Object.values(ls).reduce((b, r) => b + r.seconds, 0); const lastN = Math.max(0, ...Object.keys(ls).map(Number));
-        return `<tr><td><b>${esc(w.full_name || w.email)}</b></td><td>${Object.values(ls).filter((r) => r.watched).length}/25</td><td>${ago(w.last_open)}${lastN ? ` · שיעור ${lastN}` : ''}</td><td>${hm(sec)}</td>
+        return `<tr><td><b>${esc(w.full_name || w.email)}</b></td><td>${Object.values(ls).filter((r) => r.watched).length}/25</td><td>${ago(w.last_open)}${lastN ? ` · שבוע ${lastN}` : ''}</td><td>${hm(sec)}</td>
         <td><span class="dots">${LESSONS.map((l) => { const r = ls[l.n]; const c = !r ? '' : r.watched ? 'w' : 'o'; return `<i class="${c}" title="${l.n}${r ? ' · ' + Math.round(r.max_percent * 100) + '%' + (r.downloads ? ' · הורדות ' + r.downloads : '') + (r.app ? ' · לאפליקציה' : '') : ''}"></i>`; }).join('')}</span></td></tr>`; }).join('') || `<tr><td colspan="5">${esc(T.noData)}</td></tr>`}
       </tbody></table></div>
     </section>`;
