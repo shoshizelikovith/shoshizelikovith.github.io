@@ -1084,4 +1084,15 @@ export const T = {
           "quoteSrc": "הקלטה בקבוצה, 24.10.2026"
       }
   },
+  stickerNameLabel: 'שם בסטיקר', partFull: 'מלא', partMissing: 'חסר',
+  bgNames: { cream: 'קרם', pink: 'ורוד', navy: 'כחול', plum: 'סגול' },
+  jr: { st: { done: 'בוצע', partial: 'חלקית', no: 'לא הפעם' }, specific: 'בתחום שבחרתי', achievement: 'הישג המפתח', until: 'עד', being: 'ההוויה של היום', why: 'למה זה חשוב לי היום', sign: 'הסימן שלי להוויה', keyAction: 'פעולת המפתח', myAction: 'הפעולה שלי', derail: 'מה עלול להוציא אותי', recover: 'מה יעזור לי לחזור', moment: 'רגע של שיחה', howDay: 'איך עבר עליי היום', beingFound: 'איפה מצאתי את עצמי בהוויה', whatOut: 'מה הוציא אותי', whatHelped: 'מה עזר לי לחזור', thanks: 'תודה', insight: 'גילוי', hug: 'גילוי להיות איתו', strength: 'חיזוק ללכת איתו' },
+  langTitle: 'שפה',
+  logoAlt: 'אשה רוצה עושה',
+  navLabel: 'ניווט',
+  retry: 'לנסות שוב',
+  fnWall: 'שומר-מסך', fnInsp: 'השראת-הבוקר', fnNote: 'פתק-בוקר', fnGifts: 'מתנות', fnInsight: 'גילוי', fnJournal: 'שבוע-ההתנסות-שלי',
+  nameOnNote: 'שם בפתק',
+  removeLabel: 'להסיר',
+  fileFail: 'לא הצלחנו ליצור את הקובץ. נסי שוב בעוד רגע.',
 };

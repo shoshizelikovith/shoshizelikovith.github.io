@@ -2,23 +2,41 @@
 import { api } from './api.js';
 import { T } from './content.js';
 import { TM } from './content-m.js';
+import { TES, BEINGS_ES } from './content-es.js';
 import { CONFIG } from './config.js';
 
 // לשון פנייה (שושי 20.11): ברירת המחדל נקבה. מי שבחר בהגדרות ״בלשון זכר״ מקבל את TM מעל T, רק אצלו.
 // content-m.js מחזיק רק את המפתחות ששונים בזכר. כל שינוי טקסט ב-content.js צריך גם גרסת זכר שם.
+// שפה (29.11): עברית ברירת מחדל. ספרדית (אמריקה הלטינית, נקבה בלבד) מחליפה את כל T ב-TES, והמסך עובר לשמאל-לימין.
+// מקור השפה: profiles.lang (עוברת בין מכשירים). בבחירה ראשונה, לפני שנשמרה בפרופיל: ?lang=es בקישור, מה שנשמר במכשיר, או שפת הדפדפן (es).
+// ls-lx = בחירה מפורשת שעוד לא נשמרה בפרופיל (קישור, או כניסה במסך ספרדי). אחרי שנשמרה בפרופיל היא נמחקת, והפרופיל קובע.
 const TF = { ...T };
-let curG = 'f';
-function applyGender(g) {
-  g = g === 'm' ? 'm' : 'f';
-  if (g === curG) return;
+let curG = 'f', curL = 'he';
+function applyLook(g, l) {
+  g = g === 'm' ? 'm' : 'f'; l = l === 'es' ? 'es' : 'he';
+  if (g === curG && l === curL) return;
   for (const k of Object.keys(T)) if (!(k in TF)) delete T[k];
   for (const k of Object.keys(TF)) T[k] = TF[k];
-  if (g === 'm') Object.assign(T, TM);
-  curG = g;
-  try { localStorage.setItem('ls-g', g); } catch {}
+  if (l === 'es') Object.assign(T, TES); else if (g === 'm') Object.assign(T, TM);
+  curG = g; curL = l;
+  document.documentElement.lang = l; document.documentElement.dir = l === 'es' ? 'ltr' : 'rtl';
+  document.title = T.appName; document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', T.appName);
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href', l === 'es' ? 'manifest-es.webmanifest' : 'manifest.webmanifest');
+  setImgDir(l === 'es' ? 'ltr' : 'rtl'); setImgText(l === 'es' ? TES.img : null);
+  try { localStorage.setItem('ls-g', g); localStorage.setItem('ls-l', l); } catch {}
 }
-try { applyGender(localStorage.getItem('ls-g')); } catch {}
-import { morningNote, sticker, wallpaper, quoteCard, giftNote, saveCanvas, journalPages } from './img.js';
+const applyGender = (g) => applyLook(g, curL);
+const isEs = () => curL === 'es';
+const lessonName = (s) => isEs() ? String(s).replace(/ ושיעור /g, ' y Clase ').replace(/שיעור /g, 'Clase ') : s;
+const qt = (s) => isEs() ? `“${s}”` : `״${s}״`;
+const urlLang = ['es', 'he'].includes(new URLSearchParams(location.search).get('lang')) ? new URLSearchParams(location.search).get('lang') : null;
+const navEs = /^es\b/i.test(navigator.language || '');
+const getLx = () => { try { return localStorage.getItem('ls-lx'); } catch { return null; } };
+const setLx = (l) => { try { l ? localStorage.setItem('ls-lx', l) : localStorage.removeItem('ls-lx'); } catch {} };
+if (urlLang) setLx(urlLang);
+try { applyLook(localStorage.getItem('ls-g'), urlLang || localStorage.getItem('ls-l') || (navEs ? 'es' : null)); } catch { applyLook('f', urlLang || (navEs ? 'es' : null)); }
+if (urlLang && history.replaceState) { try { const u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch {} }
+import { morningNote, sticker, wallpaper, quoteCard, giftNote, saveCanvas, journalPages, setImgDir, setImgText } from './img.js';
 import { renderAdmin } from './admin.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -35,14 +53,14 @@ const weekStart = (s) => { const d = parse(s); d.setDate(d.getDate() - d.getDay(
 // תאריך עברי: ה׳ בכסלו. הספרות באותיות, החודש מהלוח העברי של הדפדפן
 const GEM = (n) => { const o = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], t = ['', 'י', 'כ', 'ל']; const s = n === 15 ? 'טו' : n === 16 ? 'טז' : t[Math.floor(n / 10)] + o[n % 10]; return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳'; };
 let HEB; try { HEB = new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long' }); } catch { HEB = null; }
-const hebDate = (s) => { try { const p = HEB.formatToParts(parse(s)); const dv = p.find((x) => x.type === 'day').value; const n = parseInt(dv, 10); return `${isNaN(n) ? dv : GEM(n)} ב${p.find((x) => x.type === 'month').value}`; } catch { return ''; } };
-const dayLabel = (s) => { const d = parse(s); const h = hebDate(s); return `יום ${T.dayNames[d.getDay()]} · ${h ? h + ' · ' : ''}${d.getDate()}.${d.getMonth() + 1}`; };
+const hebDate = (s) => { if (isEs()) return ''; try { const p = HEB.formatToParts(parse(s)); const dv = p.find((x) => x.type === 'day').value; const n = parseInt(dv, 10); return `${isNaN(n) ? dv : GEM(n)} ב${p.find((x) => x.type === 'month').value}`; } catch { return ''; } };
+const dayLabel = (s) => { const d = parse(s); if (isEs()) return `${T.dayNames[d.getDay()]} · ${d.getDate()}/${d.getMonth() + 1}`; const h = hebDate(s); return `יום ${T.dayNames[d.getDay()]} · ${h ? h + ' · ' : ''}${d.getDate()}.${d.getMonth() + 1}`; };
 const hebShort = (s) => { const h = hebDate(s); return h ? `${h} · ${shortDate(s)}` : shortDate(s); };
 // סגירת יום: אפשר עד חצות של היום שאחריו (למשל יום שישי נסגר עד סוף מוצאי שבת)
 const closeDeadline = (day) => parse(addDays(day, 2)).getTime();
 const canStillClose = (day) => Date.now() < closeDeadline(day);
 const closedLate = (d) => !!d.closed_at && iso(new Date(d.closed_at)) > d.day;
-const shortDate = (s) => { const d = parse(s); return `${d.getDate()}.${d.getMonth() + 1}`; };
+const shortDate = (s) => { const d = parse(s); return `${d.getDate()}${isEs() ? '/' : '.'}${d.getMonth() + 1}`; };
 const hhmm = (ts) => { if (!ts) return ''; const d = new Date(ts); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const minutesOf = (ts) => { const d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); };
 const fmtMin = (m) => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`;
@@ -97,12 +115,12 @@ function toast(msg) {
 api.on((e) => { if (e === 'offline') toast(T.offline); if (e === 'save-error') toast(T.saveError); if (e === 'logout') go('#/'); });
 
 // ===== שלד =====
-const logoImg = (cls = 'lg') => `<img class="${cls}" src="img/aro-wide.png" width="1269" height="338" alt="אשה רוצה עושה">`;
+const logoImg = (cls = 'lg') => `<img class="${cls}" src="img/aro-wide.png" width="1269" height="338" alt="${T.logoAlt}">`;
 function shell(body, tab, { wide = false } = {}) {
   root.classList.toggle('wide-root', !!wide); // במחשב: הדשבורד רחב, כל השאר בצורת טלפון
   const tabs = Object.entries(T.tabs).map(([k, v]) => `<a href="#/${k}" class="${tab === k ? 'on' : ''}" ${tab === k ? 'aria-current="page"' : ''}><img class="tab-ico" src="img/icons/${TAB_ICON[k]}.png" width="30" height="30" alt="" aria-hidden="true">${v}</a>`).join('');
   root.innerHTML = `
-    <div class="tabs"><nav aria-label="ניווט">${tabs}</nav></div>
+    <div class="tabs"><nav aria-label="${T.navLabel}">${tabs}</nav></div>
     <main class="app${wide ? ' wide' : ''}">
       ${api.live ? '' : `<div class="banner demo">${T.demoBanner}</div>`}
       <div class="top">${logoImg()}<a class="gear" href="#/settings" aria-label="${T.settingsTitle}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a></div>
@@ -131,7 +149,7 @@ const helpBtn = (k) => (T.help[k] ? `<button type="button" class="help" data-hel
 function inspireHtml() {
   const list = T.inspire || []; if (!list.length) return '';
   let i = 0; try { i = (+localStorage.getItem('ls-insp') || 0) % list.length; localStorage.setItem('ls-insp', i + 1); } catch { i = Math.floor(Math.random() * list.length); }
-  return `<figure class="insp"><img src="img/icons/reflect.png" width="40" height="40" alt="" aria-hidden="true"><blockquote>״${esc(list[i])}״</blockquote><figcaption>${esc(T.inspireBy)}</figcaption></figure>`;
+  return `<figure class="insp"><img src="img/icons/reflect.png" width="40" height="40" alt="" aria-hidden="true"><blockquote>${qt(esc(list[i]))}</blockquote><figcaption>${esc(T.inspireBy)}</figcaption></figure>`;
 }
 function openHelp(k) {
   const h = T.help[k]; if (!h) return;
@@ -214,9 +232,11 @@ async function render() {
   linkErr = false;
   if (!D) {
     root.innerHTML = `<main class="app"><div class="top">${logoImg()}</div></main>`;
-    try { D = await api.load(); } catch (e) { root.innerHTML = `<main class="app"><p class="err">${esc(e.message)}</p><button class="btn" onclick="location.reload()">לנסות שוב</button></main>`; return; }
+    try { D = await api.load(); } catch (e) { root.innerHTML = `<main class="app"><p class="err">${esc(e.message)}</p><button class="btn" onclick="location.reload()">${T.retry}</button></main>`; return; }
   }
-  applyGender(P().gender);
+  const lx = getLx();
+  applyLook(P().gender, lx || P().lang || curL);
+  if (lx) { if (P().lang !== curL) api.saveProfile({ lang: curL }); setLx(null); }
   // קישור משיעור: ?level=being או ?level=full
   const qLevel = new URLSearchParams(location.search).get('level');
   if (['being', 'goals', 'full'].includes(qLevel) && P().level !== qLevel) api.saveProfile({ level: qLevel });
@@ -317,6 +337,7 @@ function renderTapIn(th) {
   });
 }
 function renderLogin(step = 'email', email = '', note = '') {
+  if (isEs()) setLx('es');
   root.innerHTML = `<main class="app"><div class="login">
     ${logoImg()}
     ${hd(T.loginSub, T.loginTitle)}
@@ -331,8 +352,10 @@ function renderLogin(step = 'email', email = '', note = '') {
            <p class="err" id="er" role="alert" hidden></p><button class="btn" type="submit">${T.enter}</button>
            <button class="lnk" type="button" id="back">${T.otherEmail}</button>`}
     </form>
-    <p class="fine">${T.rememberNote}</p></div></main>`;
+    <p class="fine">${T.rememberNote}</p>
+    ${isEs() ? `<p class="fine"><button class="lnk" type="button" id="tohe" lang="he" dir="rtl">עברית</button></p>` : ''}</div></main>`;
   const f = $('#f'), er = $('#er');
+  $('#tohe')?.addEventListener('click', () => { setLx('he'); applyLook(curG, 'he'); renderLogin(step, email, note); });
   $('#back')?.addEventListener('click', () => renderLogin('email', email));
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); er.hidden = true; const b = $('button[type=submit]', f); b.disabled = true;
@@ -494,7 +517,7 @@ function renderToday() {
         ${(d.sub_beings || []).filter(Boolean).length ? `<p class="hint">${esc(d.sub_beings.filter(Boolean).join(' · '))}</p>` : ''}
         ${filled(d.why_today) ? `<p class="it">${esc(d.why_today)}</p>` : ''}
         ${filled(d.key_action) ? `<p class="q">${fullMode() ? T.keyAction : goalsMode() ? T.gKeyLabel : T.keyActionSmall}</p><p class="it">${esc([d.key_action, d.key_amount, d.key_when].filter(Boolean).join(' · '))}</p>` : ''}
-        ${d.win_belief ? `<p class="hint" style="margin-top:8px">״${esc(d.win_belief)}״</p>` : ''}`)}
+        ${d.win_belief ? `<p class="hint" style="margin-top:8px">${qt(esc(d.win_belief))}</p>` : ''}`)}
       <p class="hint">${filled(d.close_plan) ? T.closeAt(normTime(d.close_plan)) : T.dayOpenedSub}</p>
       <a class="btn" href="#/close/${t}">${T.toClose}</a>
       <div class="btnrow"><a class="btn2" href="#/note/${t}">${T.toMorningNote}</a><a class="btn2" href="#/open/${t}">${T.editOpening}</a></div>
@@ -535,8 +558,8 @@ function mountCoach() {
 // הוויה ששושי הוסיפה (בנקבה) מוצגת לגברים בזכר: קודם מהמילון beingsMasc, ואם אין שם - המרה לפי הסיומת (23.11, נבדק: 46 מ-48 ההוויות הקיימות נכונות, השתיים האחרות כבר במילון)
 const MASC_FIN = { 'מ': 'ם', 'נ': 'ן', 'צ': 'ץ', 'פ': 'ף', 'כ': 'ך' };
 const mascWord = (w) => { if (w.length < 3 || w.endsWith('אה')) return w; if (w.endsWith('ית') || w.endsWith('יה')) return w.slice(0, -1); if (/[הת]$/.test(w)) { const s = w.slice(0, -1); return s.slice(0, -1) + (MASC_FIN[s.slice(-1)] || s.slice(-1)); } return w; };
-const sharedBeing = (b) => { if (!T.beingsMasc) return b; if (T.beingsMasc[b]) return T.beingsMasc[b]; const ws = b.trim().split(/\s+/); ws[0] = mascWord(ws[0]); return ws.join(' '); };
-const allBeings = () => [...new Set([...T.beingsAll, ...((D.settings || {}).shared_beings || []).map(sharedBeing),...(P().beings || [])].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he')); // לפי א-ב (שושי 15.11, תוקן 17.11). כולל כל הוויה ששושי הוסיפה (settings.shared_beings, 16.11)
+const sharedBeing = (b) => { if (isEs()) return ({ ...BEINGS_ES, ...((D.settings || {}).beings_es || {}) })[b.trim()] || ''; if (!T.beingsMasc) return b; if (T.beingsMasc[b]) return T.beingsMasc[b]; const ws = b.trim().split(/\s+/); ws[0] = mascWord(ws[0]); return ws.join(' '); };
+const allBeings = () => [...new Set([...T.beingsAll, ...((D.settings || {}).shared_beings || []).map(sharedBeing),...(P().beings || [])].filter(Boolean))].sort((a, b) => a.localeCompare(b, curL)); // לפי א-ב (שושי 15.11, תוקן 17.11). כולל כל הוויה ששושי הוסיפה (settings.shared_beings, 16.11)
 const beingChips = (id, isOn) => `<div class="chips bgrid" id="${id}">${allBeings().map((b) => `<button type="button" aria-pressed="${isOn(b)}" class="${isOn(b) ? 'on' : ''}" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>`;
 // שדות החובה של פתיחת יום - משותף לכפתור ״פתחתי את היום״ ולסגירה (24.11)
 function openMissing(m) {
@@ -704,7 +727,7 @@ function renderClose(day) {
     ${filled(d.being_sign) ? card(`<div class="ct">${hb(T.signCloseQ2, d.being)} ${tag(1)}</div><p class="it">${esc(d.being_sign)}</p>
       <p class="q">${T.signMarkQ}</p>${seg('sign_status', m.sign_status, Object.entries(T.signStatus2))}`, '', 'signc') : ''}
     ${filled(d.win_belief) ? card(`<div class="ct"><span><img class="ct-ico" src="img/icons/future.png" width="34" height="34" alt="" aria-hidden="true">${d.voice === 'god' ? T.wordsTitleGod : T.wordsTitleFuture}</span> ${tag(0)}</div>
-      <p class="wq">״${esc(String(d.win_belief).trim())}״</p>
+      <p class="wq">${qt(esc(String(d.win_belief).trim()))}</p>
       <p class="q">${T.wordsQ}</p>${seg('deep.words', m.deep.words, Object.entries(T.wordsRate)).replace('class="seg"', 'class="seg vert"')}`, '', 'words') : ''}
     ${act && (filled(d.key_action) || steps.length) ? `<p class="sech">${gm ? T.gActTitle : T.actTitle}</p>` : ''}
     ${act && filled(d.key_action) ? card(`<div class="ct">${gm ? T.gActKeyTitle : T.actKeyTitle} ${tag(1)}</div>
@@ -764,7 +787,7 @@ function renderClose(day) {
 const BGS = [['cream', 'קרם', '#F2EEE3'], ['pink', 'ורוד', '#DF1767'], ['navy', 'כחול', '#0D122C'], ['plum', 'סגול', '#A62F7D']];
 const getBg = (k, def) => { try { return localStorage.getItem('ls-bg-' + k) || def; } catch { return def; } };
 const setBg = (k, v) => { try { localStorage.setItem('ls-bg-' + k, v); } catch {} };
-const bgPicker = (cur) => `<div class="bgs" role="radiogroup" aria-label="${T.bgPick}"><span>${T.bgPick}</span>${BGS.map(([v, l, c]) => `<button type="button" role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-bg="${v}" style="--c:${c}"><i aria-hidden="true"></i><b>${l}</b></button>`).join('')}</div>`;
+const bgPicker = (cur) => `<div class="bgs" role="radiogroup" aria-label="${T.bgPick}"><span>${T.bgPick}</span>${BGS.map(([v, l, c]) => `<button type="button" role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-bg="${v}" style="--c:${c}"><i aria-hidden="true"></i><b>${(T.bgNames || {})[v] || l}</b></button>`).join('')}</div>`;
 function wireBg(k, onPick) {
   $('.bgs').addEventListener('click', async (e) => { const b = e.target.closest('[data-bg]'); if (!b) return; setBg(k, b.dataset.bg);
     $$('.bgs [data-bg]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); await onPick(b.dataset.bg); });
@@ -787,7 +810,7 @@ async function renderNote(day) {
   await draw();
   wireBg('note', async (v) => { bg = v; await draw(); });
   $('#kind').addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; full = b.dataset.v === '1'; wall = b.dataset.v === '2'; insp = b.dataset.v === '3'; $('#wh').hidden = !wall; $$('#kind button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); await draw(); });
-  const fname = () => `${wall ? 'שומר-מסך' : insp ? 'השראת-הבוקר' : 'פתק-בוקר'}-${day}.png`;
+  const fname = () => `${wall ? T.fnWall : insp ? T.fnInsp : T.fnNote}-${day}.png`;
   $('#save').addEventListener('click', async () => { if ((await saveCanvas(cv, fname())) !== 'cancel') toast(T.saved); });
   $('#share').addEventListener('click', () => saveCanvas(cv, fname(), true));
 }
@@ -801,7 +824,7 @@ async function renderGifts(day) {
   const fc = fromColl();
   shell(`${hd(T.giftsNoteSub, T.giftsNoteTitle, 'reflect')}
     ${opts.length > 1 ? `<div class="seg" id="gk" role="radiogroup" aria-label="${T.giftsNoteTitle}">${opts.map(([v, l], i) => `<button type="button" role="radio" aria-checked="${!i}" class="${i ? '' : 'on'}" data-v="${v}">${l}</button>`).join('')}</div>` : ''}
-    <div class="seg" id="nm" role="radiogroup" aria-label="שם בפתק"><button type="button" role="radio" aria-checked="true" class="on" data-v="1">${T.withName}</button><button type="button" role="radio" aria-checked="false" data-v="0">${T.noName}</button></div>
+    <div class="seg" id="nm" role="radiogroup" aria-label="${T.nameOnNote}"><button type="button" role="radio" aria-checked="true" class="on" data-v="1">${T.withName}</button><button type="button" role="radio" aria-checked="false" data-v="0">${T.noName}</button></div>
     ${bgPicker(bg)}
     <div class="preview" id="pv"></div>
     <button class="btn" id="save">${T.saveImage}</button>
@@ -820,8 +843,8 @@ async function renderGifts(day) {
   const pick = (id, f) => $(id)?.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; f(b.dataset.v); $$(id + ' button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); await draw(); });
   pick('#gk', (v) => { which = v; });
   pick('#nm', (v) => { withName = v === '1'; });
-  $('#save').addEventListener('click', async () => { if ((await saveCanvas(cv, `מתנות-${day}.png`)) !== 'cancel') toast(T.saved); });
-  $('#share').addEventListener('click', () => saveCanvas(cv, `מתנות-${day}.png`, true));
+  $('#save').addEventListener('click', async () => { if ((await saveCanvas(cv, `${T.fnGifts}-${day}.png`)) !== 'cancel') toast(T.saved); });
+  $('#share').addEventListener('click', () => saveCanvas(cv, `${T.fnGifts}-${day}.png`, true));
 }
 
 // מסך הסטיקר כשמגיעים אליו מהאוסף: חזרה לאוסף, לאותו פילטר (שושי 1.12)
@@ -833,7 +856,7 @@ async function renderSticker(day) {
   let withName = true, bg = getBg('sticker', 'navy');
   const fc = fromColl();
   shell(`${hd(T.stickerSub, T.stickerTitle, 'reflect')}${helpRow('sticker')}
-    <div class="seg" id="nm" role="radiogroup" aria-label="שם בסטיקר"><button type="button" role="radio" aria-checked="true" class="on" data-v="1">${T.withName}</button><button type="button" role="radio" aria-checked="false" data-v="0">${T.noName}</button></div>
+    <div class="seg" id="nm" role="radiogroup" aria-label="${T.stickerNameLabel}"><button type="button" role="radio" aria-checked="true" class="on" data-v="1">${T.withName}</button><button type="button" role="radio" aria-checked="false" data-v="0">${T.noName}</button></div>
     ${bgPicker(bg)}
     <div class="preview" id="pv"></div>
     <button class="btn" id="save">${T.saveImage}</button>
@@ -846,8 +869,8 @@ async function renderSticker(day) {
   if (!d.sticker) api.saveDay(day, { sticker: true });
   wireBg('sticker', async (v) => { bg = v; await draw(); });
   $('#nm').addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; withName = b.dataset.v === '1'; $$('#nm button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); await draw(); });
-  $('#save').addEventListener('click', async () => { if ((await saveCanvas(cv, `גילוי-${day}.png`)) !== 'cancel') toast(T.saved); });
-  $('#share').addEventListener('click', () => saveCanvas(cv, `גילוי-${day}.png`, true));
+  $('#save').addEventListener('click', async () => { if ((await saveCanvas(cv, `${T.fnInsight}-${day}.png`)) !== 'cancel') toast(T.saved); });
+  $('#share').addEventListener('click', () => saveCanvas(cv, `${T.fnInsight}-${day}.png`, true));
 }
 
 // ===== שבוע =====
@@ -890,7 +913,7 @@ function goalNote(w, ws, debrief = null) {
     ${sec('c-navy', T.gnBeings, debrief
       ? by('being').map((it) => `<div class="gn-it"><p class="gn-pill1">${esc(it.text)}</p>${mark(it)}</div>`).join('')
       : by('being').length ? `<div class="gn-pills">${by('being').map((it) => `<span>${esc(it.text)}</span>`).join('')}</div>` : '')}
-    ${by('belief').length ? `<div class="gn-belief"><span class="gn-lab">${T.gnBelief}</span><p>״${esc(by('belief')[0].text)}״</p>${mark(by('belief')[0])}</div>` : ''}
+    ${by('belief').length ? `<div class="gn-belief"><span class="gn-lab">${T.gnBelief}</span><p>${qt(esc(by('belief')[0].text))}</p>${mark(by('belief')[0])}</div>` : ''}
     ${debrief ? '' : `<p class="gn-foot">${T.gnFoot}</p>`}
   </article>`;
 }
@@ -954,10 +977,10 @@ function renderWeekOpen() {
   if (!m.onetime.length) m.onetime = [{}];
   const kOpts = planActs();
   const lessons = [[T.dbKeep, prev.keep_it], [T.dbDrop, prev.drop_it], [T.dbAdd, prev.add_it], [T.dbChange, prev.change_it], [T.dbTry, prev.next_try]].filter(([, v]) => filled(v));
-  const habitRowOf = (key) => (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="${key}.${i}" aria-label="להסיר">×</button>` : ''}
+  const habitRowOf = (key) => (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="${key}.${i}" aria-label="${T.removeLabel}">×</button>` : ''}
       ${inp(`${key}.${i}.text`, h.text, T.habitText)}<div class="${full ? 'row2' : 'row3'}" style="margin-top:8px">${inp(`${key}.${i}.amount`, h.amount, T.habitAmount)}${inp(`${key}.${i}.freq`, h.freq, T.habitFreq, 'text', 'inputmode="numeric"')}${inp(`${key}.${i}.days`, h.days, T.habitDays)}${full ? inp(`${key}.${i}.where`, h.where, T.wkWhere) : ''}</div></div>`;
   const habitRow = habitRowOf('habits');
-  const onceRow = (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="onetime.${i}" aria-label="להסיר">×</button>` : ''}
+  const onceRow = (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="onetime.${i}" aria-label="${T.removeLabel}">×</button>` : ''}
       <div class="row3" style="grid-template-columns:2fr 1fr">${inp(`onetime.${i}.text`, h.text, T.onceText)}${inp(`onetime.${i}.day`, h.day, gm ? T.gOnceDay : T.onceDay)}</div></div>`;
   const draw = () => {
     shell(`${hd(T.weekNum(weekNumber(ws)) + ' · ' + T.weekFrom(shortDate(ws)), T.gnTitle(firstName()), 'week')}${helpRow('week_note')}
@@ -1388,7 +1411,7 @@ function renderCollection(filter = 'all', query = '') {
 const lessonLinks = (part) => {
   const L = CONFIG.LESSON_LINKS[part] || {};
   return `<div class="lessons">
-    ${L.video ? `<a class="clip" href="${esc(L.video)}" target="_blank" rel="noopener"><i></i>${T.lessonLink}: ${esc(L.lesson)}</a>` : `<span class="clip off"><i></i>${esc(L.lesson || '')}</span>`}
+    ${L.video ? `<a class="clip" href="${esc(L.video)}" target="_blank" rel="noopener"><i></i>${T.lessonLink}: ${esc(lessonName(L.lesson))}</a>` : `<span class="clip off"><i></i>${esc(lessonName(L.lesson || ''))}</span>`}
     ${L.workbook ? `<a class="clip" href="${esc(L.workbook)}" target="_blank" rel="noopener"><i></i>${T.workbookLink}</a>` : ''}</div>`;
 };
 function renderBase() {
@@ -1398,7 +1421,7 @@ function renderBase() {
   const habits = (f.plan_habits || []).filter((h) => filled(h.text)); const once = (f.plan_once || []).filter((h) => filled(h.text));
   shell(`${hd(firstName(), T.baseTitle)}
     ${missing.length === 1 ? `<div class="banner"><b>${T.missingOneTitle}</b>${T.baseMissingOne(T.baseParts[missing[0][0]])}</div>` : missing.length ? `<div class="banner">${T.baseMissingMany}</div>` : `<div class="banner soft">${T.baseFull}</div>`}
-    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}</span><i role="img" class="${ok ? 'ok' : 'no'}" aria-label="${ok ? 'מלא' : 'חסר'}"></i></a>`).join(''))}
+    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}</span><i role="img" class="${ok ? 'ok' : 'no'}" aria-label="${ok ? T.partFull : T.partMissing}"></i></a>`).join(''))}
     ${hasAchievement() ? card(`<div class="ct">${T.achievementLabel}</div><p class="ach">${esc(f.achievement)}</p>
       <div class="chips" style="margin-top:10px">${Object.entries(T.achievementChecks).map(([k, v]) => `<button type="button" disabled class="${(f.achievement_checks || {})[k] ? 'on' : ''}">${v}</button>`).join('')}</div>
       <a class="lnk" href="#/base/achievement">${T.edit}</a>`) : ''}
@@ -1424,7 +1447,7 @@ function renderBasePart(part) {
         <div class="chips" id="chk">${Object.entries(T.achievementChecks).map(([k, v]) => `<button type="button" aria-pressed="${!!m.achievement_checks[k]}" class="${m.achievement_checks[k] ? 'on' : ''}" data-c="${k}">${v}</button>`).join('')}</div>
         <details class="qs"><summary>${T.achievementQuestionsTitle}</summary><ol>${T.achievementQuestions.map((q) => `<li>${q}</li>`).join('')}</ol></details>`) + lessonLinks('achievement');
     if (part === 'plan') {
-      const rowsOf = (key, cols) => `<div class="rows">${m[key].map((h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="${key}.${i}" aria-label="להסיר">×</button>` : ''}${cols(h, i)}</div>`).join('')}</div><button type="button" class="more" data-add="${key}">${T.addRow}</button>`;
+      const rowsOf = (key, cols) => `<div class="rows">${m[key].map((h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="${key}.${i}" aria-label="${T.removeLabel}">×</button>` : ''}${cols(h, i)}</div>`).join('')}</div><button type="button" class="more" data-add="${key}">${T.addRow}</button>`;
       body = `<p class="hint">${T.planHint} ${helpBtn('plan')}</p>`
         + card(`<div class="ct">${T.planHabits}</div>${rowsOf('plan_habits', (h, i) => `${inp(`plan_habits.${i}.text`, h.text, T.habitText)}<div class="row3" style="margin-top:8px">${inp(`plan_habits.${i}.amount`, h.amount, T.habitAmount)}${inp(`plan_habits.${i}.freq`, h.freq, T.habitFreq)}${inp(`plan_habits.${i}.days`, h.days, T.habitDays)}</div>`)}`, '', 'plan')
         + card(`<div class="ct">${T.planOnce}</div>${rowsOf('plan_once', (h, i) => `<div class="row3" style="grid-template-columns:2fr 1fr">${inp(`plan_once.${i}.text`, h.text, T.onceText)}${inp(`plan_once.${i}.date`, h.date, '', 'date')}</div>`)}`)
@@ -1504,7 +1527,8 @@ function renderSettings() {
     ${card(`<div class="ct">${p.share_journal ? T.shareStatusOn : T.shareStatusOff}</div><button class="btn2" id="sh">${p.share_journal ? T.shareToggleOn : T.shareToggleOff}</button>`)}
     ${card(`<div class="ct">${T.levelSettingsTitle}</div>${levelPick(levelOf())}<p class="hint">${T.levelSettingsHint}</p>`)}
     ${WFB_ON ? card(`<div class="ct">${T.fbSettingsTitle}</div><p class="hint">${fbActive() ? T.fbOnStatus : T.fbOffStatus}</p><div class="btnrow"><button class="btn2" id="wfb">${fbActive() ? T.fbTurnOff : T.fbTurnOn}</button>${WFB().length ? `<a class="btn2" href="#/reflect">${T.fbNav}</a>` : ''}</div>`) : ''}
-    ${card(`<div class="ct">${T.genderTitle}</div>${seg('gender', p.gender === 'm' ? 'm' : 'f', [['f', T.genderF], ['m', T.genderM]])}`)}
+    ${card(`<div class="ct">${T.langTitle}</div>${seg('lang', curL, [['he', 'עברית'], ['es', 'Español']])}`)}
+    ${isEs() ? '' : card(`<div class="ct">${T.genderTitle}</div>${seg('gender', p.gender === 'm' ? 'm' : 'f', [['f', T.genderF], ['m', T.genderM]])}`)}
     ${card(`<div class="ct">${T.pinTitle} ${tag(0)}</div><p class="hint">${p.pin_hash ? T.pinOnHint : T.pinOffHint}</p>
       <div class="btnrow"><a class="btn2" href="#/settings/pin">${p.pin_hash ? T.pinChange : T.pinSet}</a>${p.pin_hash ? `<button class="btn2" id="pinoff">${T.pinRemove}</button>` : ''}</div>`)}
     ${card(`<div class="ct">${T.installTitle}</div><p class="hint">${T.installIos}</p><p class="hint">${T.installAndroid}</p>`)}
@@ -1514,9 +1538,10 @@ function renderSettings() {
     <p class="hint" style="text-align:center">${esc(p.email || '')}</p>`, '');
   let t; $('#nm').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => api.saveProfile({ full_name: e.target.value.trim() }), 700); });
   $('#sh').addEventListener('click', () => { api.saveProfile({ share_journal: !p.share_journal }); toast(T.saved); renderSettings(); });
-  const lv = { level: levelOf(), gender: p.gender === 'm' ? 'm' : 'f' }; bindForm(lv, () => {});
+  const lv = { level: levelOf(), gender: p.gender === 'm' ? 'm' : 'f', lang: curL }; bindForm(lv, () => {});
   $('#wfb')?.addEventListener('click', () => { api.saveProfile({ weekly_fb: fbActive() ? 'off' : 'on' }); toast(T.saved); renderSettings(); });
-  $('[data-seg="gender"]').addEventListener('pick', (e) => { api.saveProfile({ gender: e.detail }); applyGender(e.detail); renderSettings(); toast(T.saved); });
+  $('[data-seg="lang"]').addEventListener('pick', (e) => { api.saveProfile({ lang: e.detail }); applyLook(curG, e.detail); renderSettings(); toast(T.saved); });
+  $('[data-seg="gender"]')?.addEventListener('pick', (e) => { api.saveProfile({ gender: e.detail }); applyGender(e.detail); renderSettings(); toast(T.saved); });
   $('[data-seg="level"]').addEventListener('pick', (e) => { api.saveProfile({ level: e.detail }); toast(T.saved); });
   $('#pinoff')?.addEventListener('click', () => { if (!confirm(T.pinRemoveQ)) return; api.saveProfile({ pin_hash: null }); toast(T.pinRemoved); renderSettings(); });
   $('#out').addEventListener('click', async () => { await api.logout(); setUnlocked(false); D = null; go('#/'); });
@@ -1601,31 +1626,31 @@ function maybeTrialPop() {
 function journalData() {
   const f = F(); const p = P();
   const ks = Object.keys(D.days).sort().filter((k) => { const d = D.days[k]; return d.opened_at || d.closed_at; });
-  const st = { done: 'בוצע', partial: 'חלקית', no: 'לא הפעם' };
+  const J = T.jr, st = J.st;
   const rows = (list) => list.filter(([, v]) => filled(v)).map(([l, v]) => [l, String(v).trim()]);
   const sections = [];
-  const base = rows([[T.convPick.future, f.future_general], ['בתחום שבחרתי', f.future_specific],
-    ['הישג המפתח', f.achievement ? f.achievement + (f.achievement_date ? ' · עד ' + shortDate(f.achievement_date) : '') : '']]);
+  const base = rows([[T.convPick.future, f.future_general], [J.specific, f.future_specific],
+    [J.achievement, f.achievement ? f.achievement + (f.achievement_date ? ' · ' + J.until + ' ' + shortDate(f.achievement_date) : '') : '']]);
   if (base.length) sections.push({ head: T.baseTitle, rows: base });
   // השבוע שלך במספרים, לכל שבוע שבו נפתח לפחות יום (שושי 22.11)
   [...new Set(ks.filter((k) => D.days[k].opened_at).map(weekStart))].forEach((ws) => { const m = mirrorRows(ws); if (m) sections.push(m); });
   ks.forEach((k) => { const d = D.days[k];
     const r = rows([
-      ['ההוויה של היום', d.being ? d.being + ((d.sub_beings || []).filter(Boolean).length ? ' · ' + d.sub_beings.filter(Boolean).join(', ') : '') : ''],
-      ['למה זה חשוב לי היום', d.why_today],
-      ['הסימן שלי להוויה', d.being_sign ? d.being_sign + (d.sign_status ? ' · ' + (st[d.sign_status] || '') : '') : ''],
-      [fullMode() ? 'פעולת המפתח' : goalsMode() ? T.gKeyLabel : 'הפעולה שלי', d.key_action ? d.key_action + (d.key_status ? ' · ' + (st[d.key_status] || '') : '') : ''],
-      ['מה עלול להוציא אותי', d.may_derail], ['מה יעזור לי לחזור', d.recover],
-      ['רגע של שיחה', d.win_belief], [T.pdfWords, (d.deep || {}).words ? T.wordsRate[d.deep.words] || '' : ''],
+      [J.being, d.being ? d.being + ((d.sub_beings || []).filter(Boolean).length ? ' · ' + d.sub_beings.filter(Boolean).join(', ') : '') : ''],
+      [J.why, d.why_today],
+      [J.sign, d.being_sign ? d.being_sign + (d.sign_status ? ' · ' + (st[d.sign_status] || '') : '') : ''],
+      [fullMode() ? J.keyAction : goalsMode() ? T.gKeyLabel : J.myAction, d.key_action ? d.key_action + (d.key_status ? ' · ' + (st[d.key_status] || '') : '') : ''],
+      [J.derail, d.may_derail], [J.recover, d.recover],
+      [J.moment, d.win_belief], [T.pdfWords, (d.deep || {}).words ? T.wordsRate[d.deep.words] || '' : ''],
       [T.pdfDuring, durOf(d).map((e) => `${hhmm(e.at)} · ${T.duringParts[e.k][0]}: ${durText(e)}`).join('\n')],
-      ['איך עבר עליי היום', d.day_how],
-      ['איפה מצאתי את עצמי בהוויה', d.being_found],
-      ['מה הוציא אותי', outBlocks(d).map((b) => [b.sit, b.inner, b.thought].filter(filled).join('\n')).filter(Boolean).join('\n\n')],
-      ['מה עזר לי לחזור', outBlocks(d).map((b) => b.help).filter(filled).join('\n')], ['תודה', d.thanks],
-      [T.futTitle, (d.deep || {}).future], ['גילוי', d.insight], ['גילוי להיות איתו', d.hug_find], ['חיזוק ללכת איתו', d.strength_find]]);
+      [J.howDay, d.day_how],
+      [J.beingFound, d.being_found],
+      [J.whatOut, outBlocks(d).map((b) => [b.sit, b.inner, b.thought].filter(filled).join('\n')).filter(Boolean).join('\n\n')],
+      [J.whatHelped, outBlocks(d).map((b) => b.help).filter(filled).join('\n')], [J.thanks, d.thanks],
+      [T.futTitle, (d.deep || {}).future], [J.insight, d.insight], [J.hug, d.hug_find], [J.strength, d.strength_find]]);
     if (r.length) sections.push({ head: dayLabel(k), rows: r }); });
   const sub = (p.full_name || '') + (ks.length ? ' · ' + shortDate(ks[0]) + ' - ' + shortDate(ks[ks.length - 1]) : '');
-  return { title: T.journalTitle, sub, sections, footer: (CONFIG.NOTE_APP_NAME || T.appName) + ' · עם ' + (CONFIG.NOTE_SIGNATURE || 'שושי זליקוביץ׳') };
+  return { title: T.journalTitle, sub, sections, footer: isEs() ? `${T.appName} · ${TES.img.withSig}` : (CONFIG.NOTE_APP_NAME || T.appName) + ' · עם ' + (CONFIG.NOTE_SIGNATURE || 'שושי זליקוביץ׳') };
 }
 function journalHtml() {
   const j = journalData();
@@ -1651,10 +1676,10 @@ function renderSummary() {
     const b = e.currentTarget; const label = b.textContent; b.disabled = true; b.textContent = T.journalSaving;
     try {
       const blob = await journalPdfBlob();
-      const file = new File([blob], 'שבוע-ההתנסות-שלי.pdf', { type: 'application/pdf' });
+      const file = new File([blob], `${T.fnJournal}.pdf`, { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch {} }
       else { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
-    } catch { toast(T.saveFailed || 'לא הצלחנו ליצור את הקובץ. נסי שוב בעוד רגע.'); }
+    } catch { toast(T.saveFailed || T.fileFail); }
     b.disabled = false; b.textContent = label;
   });
 }

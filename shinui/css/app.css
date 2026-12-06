@@ -511,6 +511,24 @@ details.qs ul li{margin-bottom:6px}
 .seg.lvpick small{font-size:14px;font-weight:400;line-height:1.4;opacity:.9}
 .mr-tag{display:inline-block;background:var(--fld);border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700;margin-top:4px}
 
+/* ספרדית (29.11): שמאל-לימין. מראה של הכללים שתלויים בכיוון. העברית לא מושפעת */
+[dir=ltr] .clip i::after{right:auto;left:10px;border-width:6px 0 6px 9px;border-color:transparent transparent transparent var(--cream)}
+[dir=ltr] details.qs summary::after{margin-right:0;margin-left:6px}
+[dir=ltr] details.qs ol,[dir=ltr] details.qs ul{padding-right:0;padding-left:22px}
+[dir=ltr] .rowi .x{left:auto;right:-14px}
+[dir=ltr] .count{direction:ltr}
+[dir=ltr] .tbl th{text-align:left}
+[dir=ltr] .modal .close{float:right}
+[dir=ltr] .tsel{background-position:right 16px center}
+[dir=ltr] .gn-top{padding:18px 104px 18px 18px}
+[dir=ltr] .gn-top::after{left:auto;right:10px}
+[dir=ltr] .gn-sec{padding:2px 0 4px 14px;border-right:0;border-left:4px solid var(--c,var(--plum))}
+[dir=ltr] .gn-day{margin-left:0;margin-right:8px}
+[dir=ltr] .db-heart{border-right:0;border-left:4px solid var(--mag)}
+[dir=ltr] .ct:has(>.help){padding-inline-end:136px}
+[dir=ltr] .ccard::before{content:'“'}
+[dir=ltr] .seg.four{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+[dir=ltr] .seg.four button{white-space:normal;min-width:0;line-height:1.25}
 /* ===== מדריך ״איך בוחרים הוויה בבוקר״ (hg-), שושי אישרה 30.11 ===== */
 .hg-btn{display:flex;align-items:center;gap:14px;width:100%;text-align:right;border:0;border-radius:20px;background:linear-gradient(135deg,#FBE9EF 0%,var(--paper) 70%);box-shadow:var(--sh);padding:12px 16px 12px 12px;margin:0 0 14px;text-decoration:none;color:var(--navy)}
 .hg-btn img{width:64px;height:58px;flex:none;object-fit:contain}
