@@ -935,7 +935,7 @@ function renderDeep() {
   const save = (x) => api.saveStep('deep', x);
   shell(`${hd(T.weekNum(5), G.dTitle, 'future')}
     ${besideBox(G.besideImpact, a.impact)}
-    ${card(`<div class="ct">${esc(G.impTitle)}</div><p class="hint"><b>${esc(G.impNote)}</b></p><p class="hint">${esc(G.impHint)}</p><p class="hint">${esc(G.impEx)}</p>
+    ${card(`<div class="ct">${esc(G.impTitle)}</div><p class="hint"><b>${esc(G.impNote)}</b></p><p class="hint">${esc(G.impWide)}</p><p class="hint">${esc(G.impHint)}</p><p class="hint">${esc(G.impEx)}</p>
       <p class="q">${esc(G.impWho)}</p>${ta('who', d.who, T.writeHere, 3)}
       ${[0, 1, 2].map((i) => `<p class="q">${esc(G.impMore)}</p>${ta('deeper.' + i, d.deeper[i], T.writeHere, 2)}`).join('')}`)}
     ${card(`<div class="ct">${esc(G.circleTitle)}</div><p class="q">${esc(G.circleQ)}</p>${ta('circle', d.circle, T.writeHere, 3)}`)}
@@ -999,7 +999,7 @@ function renderLetter() {
     ${card(`<div class="ct">${esc(G.lLetterTitle)}</div><p class="hint">${esc(G.lLetterHint)}</p>
       <p class="q">${esc(G.lName)}</p>${inp('name', l.name, '')}
       <div class="c3letter dgpre" id="ltext">${esc(letterText())}</div>`, 'c3lcard')}
-    ${card(`<div class="ct">${esc(G.recTitle)}</div><p class="hint">${esc(G.recHint)}</p><p class="hint">${esc(G.recWhy)}</p>
+    ${card(`<div class="ct">${esc(G.recTitle)} ${tag(0)}</div><p class="hint">${esc(G.recMore)}</p><p class="hint">${esc(G.recHint)}</p><p class="hint">${esc(G.recWhy)}</p>
       ${canRec ? `<div id="recbox"></div>` : `<p class="hint">${esc(G.recNo)}</p>`}<p class="hint">${esc(G.recPrivate)}</p>`)}
     ${card(`<div class="ct">${esc(G.howTitle)}</div>${G.how.map((s) => `<p class="hint">${esc(s)}</p>`).join('')}`, 'flat')}
     ${fbSlot('st9')}
