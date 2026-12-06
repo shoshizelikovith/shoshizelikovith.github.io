@@ -100,6 +100,98 @@ const firstName = () => (P().full_name || '').split(' ')[0];
 const weekNumber = (ws) => { if (c2()) { let n = 1; for (let i = 1; i <= 25; i++) { const u = CW()[i]; if (u && iso(new Date(u)) <= addDays(ws, 6)) n = i; } return n; } const start = weekStart(iso(new Date(P().created_at || Date.now()))); return Math.max(1, Math.floor(daysBetween(start, ws) / 7) + 1); };
 const kindOf = () => (P().kind && P().kind !== 'other' ? P().kind : P().self_kind || 'other');
 
+// ===== פעולת מפתח מדידה (6.12) =====
+// בתחילת השבוע (פתק המטרות) בוחרים פעולה + מדד אחד: ״שעה״ (יעד עד שעה) או ״כמות״ (יעד + יחידה) + ימים. המדד קבוע לכל השבוע ונשמר ב-weeks.key_week.measure.
+// כל יום שומר צילום של המדד ב-days.key_m ואיתו הדיווח בפועל (v, או z = לא נעשה). key_status נגזר מהדיווח, כדי שכל מה שכבר נשען עליו (תחקיר, עמידה במילה, דשבורד) ימשיך לעבוד.
+// ערכים ישנים בטקסט חופשי (key_amount, key_when) לא נמחקים, ונשארים מוצגים. מחזור 2: רק משבוע 15 (תרגול מלא).
+const measureOn = () => (fullMode() || goalsMode()) && (!c2() || wkOpen(15));
+const measureOf = (w) => { const mm = ((w || {}).key_week || {}).measure; return mm && (mm.t === 'time' || mm.t === 'count') && filled(mm.tg) ? mm : null; };
+const mmSum = (mm) => (mm.t === 'time' ? T.km.sumTime(normTime(mm.tg)) : T.km.sumCount(mm.tg, mm.u || ''));
+function dayKey(day) { // המדד של יום: הצילום שנשמר ביום, או המדד החי של השבוע. null = אין מדידה
+  if (!measureOn()) return null;
+  const d = D.days[day] || {};
+  if (d.key_m && d.key_m.t) return d.key_m;
+  const mm = measureOf(D.weeks[weekStart(day)]); if (!mm) return null;
+  const ds = Array.isArray(mm.days) && mm.days.length ? mm.days : [0, 1, 2, 3, 4, 5, 6];
+  return { t: mm.t, tg: mm.tg, u: mm.u || '', night: !!mm.night, on: ds.includes(parse(day).getDay()) };
+}
+const kmAdj = (vm, tm) => (tm >= 1080 && vm < 360 ? vm + 1440 : tm < 360 && vm >= 1080 ? vm - 1440 : vm); // שינה סביב חצות
+const kmReported = (k) => !!k && (!!k.z || (k.v != null && k.v !== ''));
+function kmDerive(k) { // done / partial / no, ו״כמה מתוך״
+  if (!kmReported(k) || k.z) return { s: k && k.z ? 'no' : null, of: '' };
+  if (k.t === 'count') { const v = +k.v, tg = +k.tg; return v >= tg ? { s: 'done', of: '' } : v > 0 ? { s: 'partial', of: `${v}/${tg}` } : { s: 'no', of: '' }; }
+  const vm = tmin(normTime(k.v)), tm = tmin(normTime(k.tg));
+  if (vm == null || tm == null) return { s: null, of: '' };
+  return kmAdj(vm, tm) <= tm ? { s: 'done', of: '' } : { s: 'partial', of: normTime(k.v) };
+}
+// ===== גלגלת בחירה: scroll-snap, נוחה באגודל. אפשרות 0 ״לא נעשה״ תמיד ראשונה =====
+const KM_H = 44;
+const kmLabels = (k) => (k.t === 'time' ? [T.km.none, ...Array.from({ length: 288 }, (_, i) => `${Math.floor(i / 12)}:${String((i % 12) * 5).padStart(2, '0')}`)] : [T.km.none, ...Array.from({ length: 100 }, (_, i) => String(i + 1))]);
+const kmIdx = (k) => { if (!k) return -1; if (k.z) return 0; if (k.v == null || k.v === '') return -1; if (k.t === 'count') return Math.max(0, Math.min(100, Math.round(+k.v))); const m = tmin(normTime(k.v)); return m == null ? -1 : Math.min(288, Math.round(m / 5) + 1); };
+const kmDefIdx = (k) => { if (k.t === 'count') return Math.max(1, Math.min(100, Math.round(+k.tg) || 1)); const m = tmin(normTime(k.tg)); return m == null ? 1 : Math.min(288, Math.round(m / 5) + 1); };
+const kmSet = (k, i) => { const n = { ...k }; if (i === 0) { n.z = true; n.v = null; } else { n.z = false; n.v = k.t === 'count' ? i : `${Math.floor((i - 1) / 12)}:${String(((i - 1) % 12) * 5).padStart(2, '0')}`; } return n; };
+const kmRead = (k) => { const i = kmIdx(k); return i < 0 ? T.km.notPicked : i === 0 ? T.km.none : k.t === 'time' ? normTime(k.v) : `${k.v} ${k.u || ''}`.trim(); };
+const kmWheel = (id, k, label) => `<div class="km-box" data-km="${id}"><p class="km-read" aria-live="polite"></p>
+  <div class="km-wrap"><div class="km-wheel" tabindex="0" role="listbox" aria-label="${esc(label)}"><div class="km-pad"></div>${kmLabels(k).map((l, i) => `<div class="km-it${i ? '' : ' km-none'}" role="option" data-i="${i}">${esc(l)}</div>`).join('')}<div class="km-pad"></div></div><div class="km-band" aria-hidden="true"></div></div>
+  <p class="hint km-hint">${esc(T.km.wheelHint)}</p></div>`;
+function kmWire(id, k, onPick) {
+  const box = $(`[data-km="${id}"]`); if (!box) return;
+  const w = $('.km-wheel', box); const rd = $('.km-read', box); const n = kmLabels(k).length;
+  let cur = k, armed = false, t;
+  const show = (kk) => { rd.textContent = kmRead(kk); rd.classList.toggle('set', kmIdx(kk) >= 0); $$('.km-it', w).forEach((el) => el.classList.toggle('on', +el.dataset.i === kmIdx(kk))); };
+  const start = kmIdx(cur) >= 0 ? kmIdx(cur) : kmDefIdx(cur);
+  w.scrollTop = start * KM_H; requestAnimationFrame(() => { if (!armed) w.scrollTop = start * KM_H; });
+  show(cur);
+  const pick = (i) => { i = Math.max(0, Math.min(n - 1, i)); cur = kmSet(cur, i); show(cur); onPick(cur); };
+  ['pointerdown', 'touchstart', 'wheel'].forEach((ev) => w.addEventListener(ev, () => { armed = true; }, { passive: true }));
+  w.addEventListener('scroll', () => { if (!armed) return; clearTimeout(t); t = setTimeout(() => { const i = Math.round(w.scrollTop / KM_H); if (i !== kmIdx(cur)) pick(i); }, 130); }, { passive: true });
+  w.addEventListener('click', (e) => { const el = e.target.closest('.km-it'); if (!el) return; armed = true; const i = +el.dataset.i; w.scrollTo({ top: i * KM_H, behavior: 'smooth' }); if (i !== kmIdx(cur)) pick(i); });
+  w.addEventListener('keydown', (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); armed = true; const i = Math.max(0, Math.min(n - 1, (kmIdx(cur) >= 0 ? kmIdx(cur) : start) + (e.key === 'ArrowDown' ? 1 : -1))); w.scrollTo({ top: i * KM_H, behavior: 'smooth' }); pick(i); });
+}
+// ===== כרטיס ההתקדמות: יעד מול בפועל לכל יום שסומן =====
+function kmWeekRows(ws) {
+  const rows = [];
+  [0, 1, 2, 3, 4, 5, 6].forEach((i) => {
+    const day = addDays(ws, i); const d = D.days[day]; if (!d || !d.opened_at) return;
+    const k = dayKey(day); if (!k || !k.on) return;
+    rows.push({ day, k, rep: kmReported(d.key_m), act: d.key_m });
+  });
+  return rows;
+}
+function kmWeekSummary(rows) {
+  const K = T.km; const rep = rows.filter((r) => r.rep); if (!rows.length) return null;
+  const k0 = rows[0].k; const real = rep.filter((r) => !r.act.z);
+  const done = real.length; // ימים שבהם הפעולה בוצעה (גם אם לא בדיוק ביעד). הפער נראה בממוצע
+  const lines = [K.pDays(done, rows.length)];
+  if (k0.t === 'count' && rep.length) lines.push(K.pAvgCount(Math.round(10 * rep.reduce((a, r) => a + (r.act.z ? 0 : +r.act.v), 0) / rep.length) / 10, k0.tg, k0.u || ''));
+  if (k0.t === 'time' && real.length) {
+    const tm = tmin(normTime(k0.tg)); const diff = Math.round(real.reduce((a, r) => a + (kmAdj(tmin(normTime(r.act.v)), tm) - tm), 0) / real.length);
+    lines.push(diff > 0 ? K.pAfter(diff, normTime(k0.tg)) : diff < 0 ? K.pBefore(-diff, normTime(k0.tg)) : K.pOn(normTime(k0.tg)));
+  }
+  const none = rep.filter((r) => r.act.z).length; if (none) lines.push(K.pNone(none));
+  return lines;
+}
+function kmCardHtml(ws) {
+  const K = T.km; const isNow = ws === weekStart(today());
+  const rows = kmWeekRows(ws); if (!rows.length) return '';
+  const sum = kmWeekSummary(rows);
+  const cell = (r) => {
+    const tg = r.k.t === 'time' ? normTime(r.k.tg) : `${r.k.tg} ${r.k.u || ''}`.trim();
+    let act = K.pOpen, bar = '';
+    if (r.rep) {
+      act = r.act.z ? K.none : r.k.t === 'time' ? normTime(r.act.v) : `${r.act.v} ${r.k.u || ''}`.trim();
+      if (r.k.t === 'count') bar = `<span class="km-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * (r.act.z ? 0 : +r.act.v) / (+r.k.tg || 1)))}%"></i></span>`;
+      else if (!r.act.z) { const tm = tmin(normTime(r.k.tg)); const df = kmAdj(tmin(normTime(r.act.v)), tm) - tm; if (df) act += ` · ${df > 0 ? K.pDiffAfter(df) : K.pDiffBefore(-df)}`; }
+    }
+    return `<div class="km-row"><b>${esc(T.dayNames[parse(r.day).getDay()])}</b><span class="km-tg">${esc(K.pTarget)}: ${esc(tg)}</span><span class="km-ac${r.rep ? '' : ' no'}">${esc(act)}</span>${bar}</div>`;
+  };
+  return card(`<div class="ct">${esc(K.pTitle)}</div><p class="hint">${esc(isNow ? K.pWeekOf : K.pPrevWeek)}</p>
+    ${rows.map(cell).join('')}
+    ${sum ? `<div class="km-sum">${sum.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}`, 'kmprog');
+}
+
+const autoGrow = (t) => { t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight + 4, 72) + 'px'; };
+document.addEventListener('input', (e) => { if (e.target.classList && e.target.classList.contains('autog')) autoGrow(e.target); });
 // ===== הודעה קטנה =====
 let toastT;
 // אייקון לכל לשונית בסרגל התחתון
@@ -119,7 +211,8 @@ api.on((e) => { if (e === 'offline') toast(T.offline); if (e === 'save-error') t
 // ===== שלד =====
 const logoImg = (cls = 'lg') => `<img class="${cls}" src="img/aro-wide.png" width="1269" height="338" alt="${T.logoAlt}">`;
 function shell(body, tab, { wide = false } = {}) {
-  root.classList.toggle('wide-root', !!wide); // במחשב: הדשבורד רחב, כל השאר בצורת טלפון
+  root.classList.toggle('wide-root', !!wide);
+  setTimeout(() => $$('textarea.autog').forEach(autoGrow), 0); // במחשב: הדשבורד רחב, כל השאר בצורת טלפון
   const tabs = Object.entries(T.tabs).map(([k, v]) => { const w2 = k === 'week' && c2(); return [k, w2 ? T.c2.tabWeeks : v, w2 ? 'weeks' : k]; }).map(([k, v, h]) => `<a href="#/${h}" class="${tab === k ? 'on' : ''}" ${tab === k ? 'aria-current="page"' : ''}><img class="tab-ico" src="img/icons/${TAB_ICON[k]}.png" width="30" height="30" alt="" aria-hidden="true">${v}</a>`).join('');
   root.innerHTML = `
     <div class="tabs"><nav aria-label="${T.navLabel}">${tabs}</nav></div>
@@ -1148,7 +1241,7 @@ function renderWsum() {
 function achDirCard(m) {
   const G = T.c4; const h = m.c2h;
   return card(`<div class="ct">${esc(G.dirTitle)} ${tag(0)}</div><p class="hint">${esc(wkOpen(12) ? G.dirLeadRun : G.dirLead)}</p><p class="hint">${esc(G.dirHint)}</p>
-    ${h.opts.map((o, i) => `<p class="q c3sp">${esc(G.optLabel(i + 1))}</p><div class="row3" style="grid-template-columns:1fr 2fr">${inp(`c2h.opts.${i}.date`, o.date, G.optDate)}${inp(`c2h.opts.${i}.text`, o.text, G.optText)}</div>`).join('')}
+    ${h.opts.map((o, i) => `<p class="q c3sp">${esc(G.optLabel(i + 1))}</p><div class="dopt">${ta(`c2h.opts.${i}.text`, o.text, G.optText, 2).replace('<textarea ', '<textarea class="autog" ')}<div class="dopt-d">${inp(`c2h.opts.${i}.date`, o.date, G.optDate)}</div></div>`).join('')}
     <p class="hint" style="margin-top:10px">${esc(G.liveQ)}</p>
     <p class="q">${esc(G.pullQ)}</p><p class="hint">${esc(G.pullHint)}</p>${ta('c2h.pull', h.pull, T.writeHere, 3)}`);
 }
@@ -1296,7 +1389,7 @@ function renderGapm() {
       b = `<p class="gmkick">${esc(s.k)}</p><h1 class="gmh">${esc(s.h)}</h1><p class="gmlead">${esc(G.tableLead)}</p>
         <div class="gmcolh"><div>${esc(G.now)}</div><div class="fut">${esc(G.fut)}</div></div>
         <div class="gmtbl">${GM_ROWS.map(([n, f], r) => `<div class="gmtr${f ? '' : ' full'}"><div class="gmrl">${esc(G.rows[r])}</div><div class="gmcols">${cell(n)}${f ? cell(f, 1) : ''}</div></div>`).join('')}</div>
-        ${cur.sc.sc1 || cur.sc.sc2 ? card(`<p class="it">${fmt(G.tension, { a: cur.sc.sc1 || '?', b: cur.sc.sc2 || '?' })}</p>`) : ''}
+        ${cur.sc.sc1 || cur.sc.sc2 ? card(`<p class="it">${fmt(cur.sc.sc1 && cur.sc.sc2 ? G.tension : cur.sc.sc1 ? G.tensionA : G.tensionB, { a: cur.sc.sc1, b: cur.sc.sc2 })}</p>`) : ''}
         <button type="button" class="btn2" id="gmcopy">${esc(G.copy)}</button>`;
     } else if (s.id === 'pick') {
       const pickBox = (k, list, tag2, title, own, ph) => card(`<span class="gmtag ${tag2}">${esc(tag2 === 'now' ? G.now : G.fut)}</span><div class="ct" style="margin-top:6px">${esc(title)}</div>
@@ -1313,7 +1406,7 @@ function renderGapm() {
         <div class="gmfoot"><button type="button" class="btn2" id="gmsave">${esc(G.saveNote)}</button><button type="button" class="btn2" id="gmshare">${esc(G.shareNote)}</button></div>
         ${fbSlot('st27')}
         <blockquote class="dgend c3q">${esc(G.endQuote)}</blockquote>
-        ${card(`<p class="it">${G.nextTime}</p>`, 'flat')}
+        ${st.past.length ? card(`<p class="it">${G.nextTime}</p>`, 'flat') : ''}
         ${cur.done_at ? `<button type="button" class="btn2" id="gmnew">${esc(T.c5.gmNew)}</button>` : ''}`;
     } else {
       b = `<p class="gmkick">${esc(s.k)}</p><h1 class="gmh">${esc(s.h)}</h1>${s.lead ? `<p class="gmlead">${esc(s.lead)}</p>` : ''}`;
@@ -1345,7 +1438,7 @@ function renderGapm() {
     $$('[data-sc]', root).forEach((x) => x.addEventListener('click', () => { cur.sc[x.dataset.sc] = +x.dataset.v; save(); redraw(); }));
     $$('[data-c]', root).forEach((x) => x.addEventListener('change', () => { cur.a[x.dataset.c] = x.checked; save(); }));
     $$('[data-pk]', root).forEach((x) => x.addEventListener('click', () => { const k = x.dataset.pk; flush(); cur.pk[k] = cur.pk[k] === x.textContent ? '' : x.textContent; save(); redraw(); }));
-    $('#gmstop')?.addEventListener('click', () => { flush(); gmSheet(`<h2>${esc(G.savedT)}</h2><p>${esc(fmt(G.savedP, { i: cur.i }))}</p>`); });
+    $('#gmstop')?.addEventListener('click', () => { flush(); gmSheet(`<h2>${esc(G.savedT)}</h2><p>${esc(fmt(G.savedP, { k: (steps[cur.i] || {}).k || G.bar }))}</p>`); });
     $('#gmback')?.addEventListener('click', () => step(-1));
     $('#gmnext')?.addEventListener('click', () => step(1));
     $('#gmclosed')?.addEventListener('click', () => gmSheet(`<h2>${esc(G.closedT)}</h2><p>${esc(G.closedP)}</p>`));
@@ -1404,7 +1497,18 @@ function renderOpen(day, isToday = false) {
   const gOpts = []; const seen = new Set();
   [...(gw.habits || []).map((h) => ({ text: h.text, amount: h.amount || '', when: h.days || '' })), ...(gw.onetime || []).map((h) => ({ text: h.text, amount: '', when: h.day || '' }))]
     .forEach((o) => { const t = String(o.text || '').trim(); if (t && !seen.has(t)) { seen.add(t); gOpts.push({ ...o, text: t }); } });
-  if (base && !m.opened_at && !filled(m.key_action) && filled(kw.text)) { m.key_action = kw.text; if (!filled(m.key_amount)) m.key_amount = kw.amount || ''; if (!filled(m.key_when)) m.key_when = kw.when || ''; }
+  const dk0 = measureOn() ? dayKey(day) : null; // פעולת מפתח מדידה (6.12): המדד של היום, אם נבחר בפתק השבועי
+  if ((base || (gm && dk0)) && !m.opened_at && !filled(m.key_action) && filled(kw.text)) { m.key_action = kw.text; if (!filled(m.key_amount)) m.key_amount = kw.amount || ''; if (!filled(m.key_when)) m.key_when = kw.when || ''; if (dk0) { m.key_amount = dk0.t === 'count' ? mmSum(dk0) : ''; m.key_when = dk0.t === 'time' ? mmSum(dk0) : ''; } }
+  let kmEdit = false;
+  // הלילה שעבר: אם אתמול היה יום מסומן לפעולה שקשורה ללילה, מדווחים עליה כאן, בבוקר שאחרי
+  const pday = addDays(day, -1); const nkAll = dk0 ? dayKey(pday) : null; const npd = D.days[pday] || {};
+  const nightK = nkAll && nkAll.night && nkAll.on && npd.opened_at && filled(npd.key_action) ? { ...nkAll, ...(npd.key_m && npd.key_m.t ? npd.key_m : {}) } : null;
+  const kmShow = (reqKey, title) => card(`<div class="ct">${title} ${tag(1)}</div>
+    <p class="km-line"><b>${esc(m.key_action)}</b>${dk0.on ? ` · <i>${esc(mmSum(dk0))}</i>` : ''}</p>
+    ${base && filled(kw.where) ? `<p class="kw-src">${T.wkWhere}: ${esc(kw.where)}</p>` : ''}
+    ${!dk0.on ? `<p class="hint">${esc(T.km.offDay)}</p>` : dk0.night ? `<p class="hint">${esc(T.km.nightToday)}</p>` : ''}
+    <button type="button" class="more" id="kmedit">${esc(T.km.editToday)}</button>`, '', reqKey);
+  const kmBack = () => `<button type="button" class="more" id="kmback">${esc(T.km.backToWeek)}</button>`;
   // מחזור 2 (שלב 3): ההוויה שבחרה בתכנון השבועי מוצעת בכל פתיחת יום של אותו שבוע, ואפשר להחליף
   const wpb = c2() && levelOf() === 'being' ? String((ST('wplan')[weekStart(day)] || {}).being || '').trim() : '';
   if (wpb && !m.opened_at && !filled(m.being)) m.being = wpb;
@@ -1413,6 +1517,10 @@ function renderOpen(day, isToday = false) {
     const ach = hasAchievement() ? card(`<div class="ct">${T.achievementTop} ${helpBtn('achievement')}</div><p class="ach">${esc(F().achievement)}</p>${F().achievement_date ? `<p class="hint">${esc(T.achievementDate)}: ${esc(shortDate(F().achievement_date))}</p>` : ''}`, 'flat') : '';
     shell(`${isToday ? banners() : ''}${hd(dayLabel(day), isToday || day === today() ? T.goodMorning(firstName()) : T.openDayTitle, 'open')}
     ${bgBtn()}
+    ${nightK ? card(`<div class="ct">${esc(T.km.nightTitle)} ${tag(0)}</div><p class="hint">${esc(T.km.nightAbout)}</p>
+      <p class="km-line"><b>${esc(npd.key_action)}</b> · <i>${esc(mmSum(nightK))}</i></p>
+      <p class="q">${esc(T.km.nightQ)}</p>${kmWheel('night', nightK, T.km.nightQ)}
+      <p class="q">${T.actKeyReflectQ} ${tag(0)}</p><textarea data-n="refl" rows="2" placeholder="${esc(T.writeHere)}">${esc(npd.key_reflect)}</textarea>`, '', 'night') : ''}
     ${card(`<small class="over">${T.beingSub}</small><div class="ct">${T.beingTitle} ${tag(1)}</div>
       ${openMain ? `<p class="hint">${T.beingsPickHint}</p>${beingChips('bmain', (b) => b === m.being)}${inp('being', m.being, T.beingPlaceholder)}`
         : `<div class="chips"><button type="button" class="on" disabled>${esc(m.being)}</button><button type="button" class="more" id="chg">${T.beingsChange}</button></div>${wpb && String(m.being).trim() === wpb ? `<p class="kw-src">${esc(T.c4.wbFromPlan)}</p>` : ''}`}`, '', 'being')}
@@ -1428,21 +1536,23 @@ function renderOpen(day, isToday = false) {
       <details class="qs"><summary>${T.beingSignExamplesTitle}</summary><ul>${T.beingSignExamples.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`, '', 'sign')}
     ${card(`<div class="ct"><span id="bwh">${hb(T.whereNeeded, m.being)}</span> ${tag(0)}</div><p class="hint">${T.whereNeededHint}</p>${ta('where_needed', m.where_needed, T.writeHere, 2)}`)}
     ${base || gm ? ach : ''}
-    ${gm ? card(`<div class="ct">${T.gKeyTitle} ${tag(1)}</div><p class="hint">${T.gKeyHint}</p>
+    ${gm && dk0 && !kmEdit && filled(m.key_action) ? kmShow('gkey', T.gKeyTitle) : gm ? card(`<div class="ct">${T.gKeyTitle} ${tag(1)}</div><p class="hint">${T.gKeyHint}</p>
       ${gOpts.length ? `<p class="q">${T.gKeyPick}</p><div class="chips kopts" id="gkopts">${gOpts.map((o, i) => `<button type="button" aria-pressed="${o.text === String(m.key_action || '').trim()}" class="${o.text === String(m.key_action || '').trim() ? 'on' : ''}" data-i="${i}">${esc(o.text)}</button>`).join('')}</div>` : `<p class="hint">${T.gKeyNoNote}</p>`}
       ${ta('key_action', m.key_action, T.keyActionPh, 2)}
-      <div class="row2" style="margin-top:8px">${inp('key_amount', m.key_amount, T.keyAmount)}${inp('key_when', m.key_when, T.keyWhen)}</div>`, '', 'gkey') : ''}
+      <div class="row2" style="margin-top:8px">${inp('key_amount', m.key_amount, T.keyAmount)}${inp('key_when', m.key_when, T.keyWhen)}</div>${dk0 && kmEdit ? kmBack() : ''}`, '', 'gkey') : ''}
     ${gm ? card(`<div class="ct">${T.gStepsTitle} ${tag(0)}</div><p class="hint">${T.gStepsHint}</p>
       <div class="steps">${[0, 1, 2].map((i) => `<div class="stp"><b aria-hidden="true">${i + 1}</b>${inp(`steps.${i}.text`, m.steps[i].text, T.gStepPh(i + 1))}</div>`).join('')}</div>`) : ''}
-    ${base ? card(`<div class="ct">${T.keyActionToday} ${tag(1)} ${helpBtn('key_action')}</div><p class="hint">${T.keyActionHint}</p>
+    ${base && dk0 && !kmEdit && filled(m.key_action) ? kmShow('key', `${T.keyActionToday} ${helpBtn('key_action')}`) : base ? card(`<div class="ct">${T.keyActionToday} ${tag(1)} ${helpBtn('key_action')}</div><p class="hint">${T.keyActionHint}</p>
       ${filled(kw.text) && String(m.key_action || '').trim() === String(kw.text).trim() ? `<p class="kw-src">${T.keyFromWeek}${filled(kw.where) ? ` · ${T.wkWhere}: ${esc(kw.where)}` : ''}</p>` : ''}
       ${ta('key_action', m.key_action, T.keyActionPh, 2)}
-      <div class="row2" style="margin-top:8px">${inp('key_amount', m.key_amount, T.keyAmount)}${inp('key_when', m.key_when, T.keyWhen)}</div>`, '', 'key') : ''}
+      <div class="row2" style="margin-top:8px">${inp('key_amount', m.key_amount, T.keyAmount)}${inp('key_when', m.key_when, T.keyWhen)}</div>${dk0 && kmEdit ? kmBack() : ''}`, '', 'key') : ''}
     ${base ? card(`<div class="ct">${T.stepsTitle} ${tag(0)} ${helpBtn('steps')}</div><p class="hint">${T.stepsHint}</p>
       <div class="steps">${[0, 1, 2].map((i) => `<div class="stp"><b aria-hidden="true">${i + 1}</b>${inp(`steps.${i}.text`, m.steps[i].text, T.stepPh(i + 1))}</div>`).join('')}</div>`) : ''}
     ${card(`<div class="ct"><span id="bmd">${hb(T.mayDerail, m.being)}</span> ${tag(1)} ${helpBtn('may_derail')}</div><p class="hint">${T.mayDerailHint}</p>${ta('may_derail', m.may_derail, T.mayDerailPh, 2)}`, '', 'derail')}
     ${card(`<div class="ct">${T.recover} ${tag(1)}</div><p class="hint">${T.recoverHint}</p>${ta('recover', m.recover, T.writeHere, 2)}
       ${helpsBank(day)}`, '', 'recover')}
+    <details class="card ubox"${filled(m.unload) ? ' open' : ''}><summary><span>${esc(T.km.ubTitle)}</span><span class="tag o">${esc(T.km.ubTag)}</span></summary>
+      <p class="hint">${esc(T.km.ubText)}</p>${ta('unload', m.unload, T.km.ubPh, 7).replace('<textarea ', '<textarea class="autog ub" ')}</details>
     ${card(`<div class="ct"><img class="ct-ico" src="img/icons/future.png" width="34" height="34" alt="" aria-hidden="true">${T.convTitle} ${tag(0)} ${helpBtn('future_talk')}</div>
       <p class="q">${T.convPickQ}</p>${seg('voice', m.voice || 'future', Object.entries(T.convPick))}
       <p class="guide" id="cg">${m.voice === 'god' ? T.convGuideGod : T.convGuideFuture}</p>
@@ -1454,7 +1564,7 @@ function renderOpen(day, isToday = false) {
     <a class="btn2" href="#/refine/open">${T.howToRefine}</a>`, isToday ? 'today' : '');
     wire();
   };
-  const save = (x) => api.saveDay(day, { being: x.being, sub_beings: x.sub_beings, key_action: x.key_action, key_amount: x.key_amount, key_when: x.key_when, steps: x.steps.some((st) => filled(st.text)) ? x.steps : [], being_sign: x.being_sign, why_today: x.why_today, where_needed: x.where_needed, may_derail: x.may_derail, recover: x.recover, win_belief: x.win_belief, close_plan: x.close_plan, voice: x.voice || 'future' });
+  const save = (x) => api.saveDay(day, { being: x.being, sub_beings: x.sub_beings, key_action: x.key_action, key_amount: x.key_amount, key_when: x.key_when, steps: x.steps.some((st) => filled(st.text)) ? x.steps : [], being_sign: x.being_sign, why_today: x.why_today, where_needed: x.where_needed, may_derail: x.may_derail, recover: x.recover, win_belief: x.win_belief, close_plan: x.close_plan, voice: x.voice || 'future', unload: filled(x.unload) ? x.unload : null });
   const wire = () => {
     const flushNow = bindForm(m, save);
     const beingInput = $('[data-k="being"]');
@@ -1470,6 +1580,12 @@ function renderOpen(day, isToday = false) {
       const y = window.scrollY, ry = root.scrollTop; save(m); draw(); window.scrollTo(0, y); root.scrollTop = ry;
     });
     $('#lastsub')?.addEventListener('click', () => { m.sub_beings = [...pd.sub_beings]; save(m); draw(); });
+    $('#kmedit')?.addEventListener('click', () => { flushNow(); kmEdit = true; draw(); $('[data-k="key_action"]')?.focus({ preventScroll: true }); });
+    $('#kmback')?.addEventListener('click', () => { flushNow(); kmEdit = false; if (filled(kw.text)) { m.key_action = kw.text; m.key_amount = dk0.t === 'count' ? mmSum(dk0) : ''; m.key_when = dk0.t === 'time' ? mmSum(dk0) : ''; save(m); } draw(); });
+    if (nightK) {
+      kmWire('night', nightK, (nk) => { const st = kmDerive(nk); api.saveDay(pday, { key_m: nk, key_status: st.s, key_of: st.of }); });
+      $('[data-n="refl"]')?.addEventListener('input', (e) => api.saveDay(pday, { key_reflect: e.target.value }));
+    }
     $('#gkopts')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; flushNow(); const o = gOpts[+b.dataset.i]; if (!o) return;
       m.key_action = o.text; m.key_amount = o.amount; m.key_when = o.when; save(m); draw(); $('[data-req="gkey"]')?.scrollIntoView({ block: 'center' }); });
     $('[data-seg="voice"]').addEventListener('pick', (e) => { const g = e.detail === 'god'; $('#cg').textContent = g ? T.convGuideGod : T.convGuideFuture; $('#cf').textContent = g ? T.convFieldGod : T.convFieldFuture; });
@@ -1478,7 +1594,7 @@ function renderOpen(day, isToday = false) {
       const miss = openMissing(m);
       if (miss.length) { const er = $('#er'); er.textContent = T.missingRequired + ' ' + miss.map((k) => T.reqNames[k]).join(', '); er.hidden = false; return markMissing(miss); }
       const first = !D.days[day].opened_at;
-      api.saveDay(day, { opened_at: D.days[day].opened_at || new Date().toISOString() });
+      api.saveDay(day, { opened_at: D.days[day].opened_at || new Date().toISOString(), ...(dk0 && !(D.days[day].key_m && D.days[day].key_m.t) ? { key_m: { ...dk0 } } : {}) }); // צילום המדד של היום, כדי שהיעד לא ישתנה אם המדד של השבוע ישתנה
       // הוויה שכתבה בעצמה נשמרת אצלה, כדי שתופיע ככפתור בפעם הבאה
       const own = [m.being, ...m.sub_beings].filter((b) => filled(b) && !T.beingsAll.includes(b.trim())).map((b) => b.trim());
       const bs = [...new Set([...own, ...(P().beings || [])])].slice(0, 12);
@@ -1531,6 +1647,8 @@ function renderClose(day) {
   const full = fullMode(); // ההתבוננות העמוקה ושאלות הפעולה רק ביומן המלא (שושי 12.11)
   const act = full || goalsMode(); // בשלב פתק המטרות: סימון הפעולה הכי חשובה, בלי ההתבוננות העמוקה (30.11)
   const gm = !full && goalsMode();
+  const dkc = act && filled(d.key_action) ? dayKey(day) : null; // פעולת מפתח מדידה (6.12): גלגלת במקום ״עשיתי / חלקית / לא״
+  const kmk = dkc ? { ...dkc, ...(d.key_m && d.key_m.t ? d.key_m : {}) } : null;
   shell(`${hd(dayLabel(day) + ' · ' + T.closeDayLabel, T.goodEvening(firstName()), 'close')}
     ${card(`<div class="ct">${T.helloQ} ${tag(1)}</div><p class="hint">${T.helloHint}</p>${duringView(d)}${ta('day_how', m.day_how, T.writeHere, 2)}`, '', 'hello')}
     ${card(`<div class="ct">${hb(T.presenceQ2, d.being)} ${tag(1)} ${helpBtn('presence')}</div>${scale('presence', m.presence, T.presenceQ2(d.being))}`, '', 'presence')}
@@ -1546,11 +1664,15 @@ function renderClose(day) {
       <p class="wq">${qt(esc(String(d.win_belief).trim()))}</p>
       <p class="q">${T.wordsQ}</p>${seg('deep.words', m.deep.words, Object.entries(T.wordsRate)).replace('class="seg"', 'class="seg vert"')}`, '', 'words') : ''}
     ${act && (filled(d.key_action) || steps.length) ? `<p class="sech">${gm ? T.gActTitle : T.actTitle}</p>` : ''}
-    ${act && filled(d.key_action) ? card(`<div class="ct">${gm ? T.gActKeyTitle : T.actKeyTitle} ${tag(1)}</div>
-      <p class="it">${esc([d.key_action, d.key_amount].filter(Boolean).join(' · '))}</p>
+    ${act && filled(d.key_action) ? card(`<div class="ct">${gm ? T.gActKeyTitle : T.actKeyTitle} ${tag(dkc && (!dkc.on || dkc.night) ? 0 : 1)}</div>
+      ${dkc ? `<p class="km-line"><b>${esc(d.key_action)}</b>${dkc.on ? ` · <i>${esc(mmSum(dkc))}</i>` : ''}</p>
+      ${!dkc.on ? `<p class="hint">${esc(T.km.closeOff)}</p>` : dkc.night ? `<p class="hint">${esc(T.km.closeNight)}</p>`
+        : `<p class="q">${esc(dkc.t === 'time' ? T.km.closeQTime : T.km.closeQCount(dkc.u || ''))}</p>${kmWheel('day', kmk, T.km.closeQ)}
+      <p class="q">${T.actKeyReflectQ} ${tag(0)}</p>${ta('key_reflect', m.key_reflect, T.writeHere, 2)}`}`
+      : `<p class="it">${esc([d.key_action, d.key_amount].filter(Boolean).join(' · '))}</p>
       <p class="q">${T.actKeyMark}</p>${seg('key_status', m.key_status, Object.entries(T.actKeyStatus))}
       <div id="kof"${m.key_status === 'partial' ? '' : ' hidden'}><p class="q">${T.actKeyOfQ}</p>${inp('key_of', m.key_of, T.keyOfPh)}</div>
-      <p class="q">${T.actKeyReflectQ} ${tag(0)}</p>${ta('key_reflect', m.key_reflect, T.writeHere, 2)}`, '', 'keys') : ''}
+      <p class="q">${T.actKeyReflectQ} ${tag(0)}</p>${ta('key_reflect', m.key_reflect, T.writeHere, 2)}`}`, '', 'keys') : ''}
     ${act && steps.length ? card(`<div class="ct">${gm ? T.gActStepsQ : T.actStepsQ} ${tag(0)}</div>
       ${steps.map(([x, i]) => `<p class="q">${esc(x.text)}</p>${seg(`steps.${i}.status`, x.status, Object.entries(T.actStepStatus))}`).join('')}
       <p class="q">${gm ? T.gStepsReflectQ : T.stepsReflectQ}</p>${ta('steps_reflect', m.steps_reflect, T.writeHere, 2)}`) : ''}
@@ -1573,9 +1695,10 @@ function renderClose(day) {
     <p class="err" id="er" role="alert" hidden></p>
     ${fbSlot('st11')}<button class="btn" id="done">${d.closed_at ? T.saveBase : T.closedDay}</button>
     <a class="btn2" href="#/refine/close">${T.howToRefineClose}</a>`, day === today() ? 'today' : '');
-  const save = (x) => api.saveDay(day, { presence: x.presence, sub_presence: x.sub_presence, key_status: x.key_status, key_of: x.key_of, key_reflect: x.key_reflect, steps: x.steps, steps_reflect: x.steps_reflect, day_how: x.day_how, sign_status: x.sign_status || null, insight: x.insight, gap_moment: x.gap_moment, out_situation: x.out_situation, out_inner: x.out_inner, out_thought: x.out_thought, back_help: x.back_help, thanks: x.thanks, extra_close: x.extra_close, open_tomorrow: x.open_tomorrow, deep: x.deep, being_found: x.being_found, hug_find: x.hug_find, strength_find: x.strength_find });
+  const save = (x) => api.saveDay(day, { presence: x.presence, sub_presence: x.sub_presence, key_status: x.key_status, key_of: x.key_of, key_reflect: x.key_reflect, steps: x.steps, steps_reflect: x.steps_reflect, ...(x.key_m ? { key_m: x.key_m } : {}), day_how: x.day_how, sign_status: x.sign_status || null, insight: x.insight, gap_moment: x.gap_moment, out_situation: x.out_situation, out_inner: x.out_inner, out_thought: x.out_thought, back_help: x.back_help, thanks: x.thanks, extra_close: x.extra_close, open_tomorrow: x.open_tomorrow, deep: x.deep, being_found: x.being_found, hug_find: x.hug_find, strength_find: x.strength_find });
   const flushNow = bindForm(m, save);
   $('[data-seg="key_status"]')?.addEventListener('pick', (e) => { const k = $('#kof'); if (k) k.hidden = e.detail !== 'partial'; }); // ״כמה מתוך״ רק אחרי ״חלקית״
+  if (dkc && dkc.on && !dkc.night) kmWire('day', kmk, (nk) => { const st = kmDerive(nk); m.key_m = nk; m.key_status = st.s; m.key_of = st.of; api.saveDay(day, { key_m: nk, key_status: st.s, key_of: st.of }); $('[data-req="keys"]')?.classList.remove('miss'); });
   // עוד רגע להתבונן עליו: בלוק חדש, בלי הגבלה (שושי 1.12)
   const redrawClose = (focusSel) => { const y = window.scrollY; renderClose(day); window.scrollTo(0, y); if (focusSel) $(focusSel)?.focus({ preventScroll: true }); };
   $('#addout').addEventListener('click', () => { flushNow(); m.deep.outs = [...m.deep.outs, { sit: '', inner: '', thought: '', help: '' }]; save(m); redrawClose(`[data-k="deep.outs.${m.deep.outs.length - 1}.sit"]`); });
@@ -1587,7 +1710,7 @@ function renderClose(day) {
     if (!filled(m.day_how)) miss.push('hello');
     if (m.presence == null) miss.push('presence');
     if (subs.some((s, i) => s && m.sub_presence[i] == null)) miss.push('subp');
-    if (act && filled(d.key_action) && !m.key_status) miss.push('keys');
+    if (act && filled(d.key_action) && (dkc ? dkc.on && !dkc.night && !kmReported(m.key_m) : !m.key_status)) miss.push('keys');
     if (!filled(m.being_found)) miss.push('found');
     if (m.presence !== 5 && !(filled(m.out_situation) && filled(m.out_inner) && filled(m.out_thought))) miss.push('out');
     if (filled(d.being_sign) && !m.sign_status) miss.push('signc');
@@ -1698,7 +1821,8 @@ const noteItems = (w) => {
   const out = [];
   if (filled(w.result)) out.push({ id: 'r', kind: 'result', text: w.result });
   const kw = w.key_week || {};
-  if (filled(kw.text)) out.push({ id: 'k', kind: 'key', text: kw.text, chips: [kw.amount, kw.when, kw.where].filter(filled), more: kw.more });
+  if (filled(kw.text)) { const mm = measureOf(w); const ds = mm && Array.isArray(mm.days) && mm.days.length && mm.days.length < 7 ? mm.days.map((i) => T.days[i]).join(' ') : '';
+    out.push({ id: 'k', kind: 'key', text: kw.text, chips: (mm ? [mmSum(mm), ds, kw.where] : [kw.amount, kw.when, kw.where]).filter(filled), more: kw.more }); }
   (w.habits || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'h' + i, kind: 'habit', sup: !!h.sup, text: h.text, chips: [h.amount, h.freq && h.freq + ' ' + T.times, h.days, h.where].filter(filled) }); });
   (w.onetime || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'o' + i, kind: 'once', text: h.text, day: h.day }); });
   String(w.beings || '').split(/[,،·\n/]/).map((s) => s.trim()).filter(Boolean).forEach((b, i) => out.push({ id: 'b' + i, kind: 'being', text: b }));
@@ -1724,10 +1848,10 @@ function goalNote(w, ws, debrief = null) {
   return `<article class="gnote${debrief ? ' dbm' : ''}">
     <header class="gn-top"><small>${esc(T.gnFrom(shortDate(ws)))}</small><h2>${esc(T.gnTitle(firstName()))}</h2></header>
     ${sec('c-mag', T.gnResult, r ? `<p class="gn-big">${esc(r.text)}</p>${mark(r)}` : '')}
-    ${sec('c-mag gn-keysec', T.gnKey, k ? `<div class="gn-it"><p class="gn-key">${esc(k.text)}</p>${k.chips.length ? `<div class="gn-chips">${k.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${filled(k.more) ? `<p class="gn-more">${esc(k.more)}</p>` : ''}${mark(k)}</div>` : '')}
-    ${sec('c-plum', k ? T.gnHelpHabits : goalsMode() || sups.length ? T.gnDirect : T.gnHabits, by('habit').filter((it) => k || !it.sup).map((it) => `<div class="gn-it"><p>${esc(it.text)}</p>${it.chips.length ? `<div class="gn-chips">${it.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${mark(it)}</div>`).join(''))}
-    ${k ? '' : sec('c-plum', T.gnSup, sups.map((it) => `<div class="gn-it"><p>${esc(it.text)}</p>${it.chips.length ? `<div class="gn-chips">${it.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${mark(it)}</div>`).join(''))}
-    ${sec('c-orange', k ? T.gnHelpOnce : T.gnOnce, by('once').map((it) => `<div class="gn-it"><p>${filled(it.day) ? `<i class="gn-day">${esc(it.day)}</i>` : ''}${esc(it.text)}</p>${mark(it)}</div>`).join(''))}
+    ${sec('c-mag gn-keysec', goalsMode() ? T.km.gnSmall : T.gnKey, k ? `<div class="gn-it"><p class="gn-key">${esc(k.text)}</p>${k.chips.length ? `<div class="gn-chips">${k.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${filled(k.more) ? `<p class="gn-more">${esc(k.more)}</p>` : ''}${mark(k)}</div>` : '')}
+    ${sec('c-plum', k && !goalsMode() ? T.gnHelpHabits : goalsMode() || sups.length ? T.gnDirect : T.gnHabits, by('habit').filter((it) => k || !it.sup).map((it) => `<div class="gn-it"><p>${esc(it.text)}</p>${it.chips.length ? `<div class="gn-chips">${it.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${mark(it)}</div>`).join(''))}
+    ${k && !goalsMode() ? '' : sec('c-plum', T.gnSup, sups.map((it) => `<div class="gn-it"><p>${esc(it.text)}</p>${it.chips.length ? `<div class="gn-chips">${it.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</div>` : ''}${mark(it)}</div>`).join(''))}
+    ${sec('c-orange', k && !goalsMode() ? T.gnHelpOnce : T.gnOnce, by('once').map((it) => `<div class="gn-it"><p>${filled(it.day) ? `<i class="gn-day">${esc(it.day)}</i>` : ''}${esc(it.text)}</p>${mark(it)}</div>`).join(''))}
     ${sec('c-navy', T.gnBeings, debrief
       ? by('being').map((it) => `<div class="gn-it"><p class="gn-pill1">${esc(it.text)}</p>${mark(it)}</div>`).join('')
       : by('being').length ? `<div class="gn-pills">${by('being').map((it) => `<span>${esc(it.text)}</span>`).join('')}</div>` : '')}
@@ -1783,7 +1907,7 @@ function renderWeekOpen() {
   let kwSrc = '', swapOpen = false;
   if (full && !filled(m.key_week.text)) {
     const pk = Object.keys(D.weeks).filter((k) => k < ws && filled((D.weeks[k].key_week || {}).text)).sort().pop();
-    if (pk) { const p = D.weeks[pk].key_week; m.key_week = { text: p.text, amount: p.amount || '', when: p.when || '', where: p.where || '', more: p.more || '' }; kwSrc = 'prev'; }
+    if (pk) { const p = D.weeks[pk].key_week; m.key_week = { text: p.text, amount: p.amount || '', when: p.when || '', where: p.where || '', more: p.more || '', ...(p.measure ? { measure: JSON.parse(JSON.stringify(p.measure)) } : {}) }; kwSrc = 'prev'; }
     else if (filled(F().key_action_base)) { m.key_week = keyFromPlan(F().key_action_base); kwSrc = 'base'; }
   }
   // הפעולה עצמה לא חוזרת ברשימת ״מה יעזור לזה לקרות״
@@ -1795,6 +1919,30 @@ function renderWeekOpen() {
   if (!m.onetime.length) m.onetime = [{}];
   if (c2()) m.c2n = wkMap('wnote', ws); // מחזור 2 (שלב 3): שאלת הזמן והאנרגיה בפתק (החלטה ד19)
   const kOpts = planActs();
+  const mon = measureOn(); let unitOther = false;
+  const timeSel24 = (k, v, label) => { const cur = normTime(v); const all = Array.from({ length: 96 }, (_, i) => `${Math.floor(i / 4)}:${String((i % 4) * 15).padStart(2, '0')}`); const opts = cur && !all.includes(cur) ? [cur, ...all] : all;
+    return `<select data-k="${k}" class="tsel" aria-label="${esc(label)}"><option value="">${T.km.pickTime}</option>${opts.map((t) => `<option value="${t}"${t === cur ? ' selected' : ''}>${t}</option>`).join('')}</select>`; };
+  // מדד הפעולה: שעה או כמות, ימים בשבוע, וקשר ללילה. המדד קבוע לכל השבוע
+  const kmPick = () => {
+    const K = T.km; const mm = m.key_week.measure || {}; const t = mm.t || ''; const ds = Array.isArray(mm.days) ? mm.days : [0, 1, 2, 3, 4, 5, 6];
+    const uo = unitOther || (filled(mm.u) && !K.units.includes(mm.u)); const legacy = [m.key_week.amount, m.key_week.when].filter(filled);
+    return `<div class="km-set"><p class="q">${esc(K.measTitle)}</p><p class="hint">${esc(K.measHint)}</p>
+      ${legacy.length && !t ? `<p class="kw-src">${esc(K.legacy)}: ${esc(legacy.join(' · '))}</p>` : ''}
+      ${seg('key_week.measure.t', t, [['time', K.tTime], ['count', K.tCount]])}
+      ${t === 'time' ? `<p class="q">${esc(K.timeLbl)}</p>${timeSel24('key_week.measure.tg', mm.tg, K.timeLbl)}` : ''}
+      ${t === 'count' ? `<p class="q">${esc(K.countLbl)}</p><input type="number" min="1" max="100" inputmode="numeric" data-k="key_week.measure.tg" value="${esc(mm.tg)}" aria-label="${esc(K.countLbl)}">
+        <p class="q">${esc(K.unitLbl)}</p><div class="chips" id="kmunits">${K.units.map((u) => `<button type="button" aria-pressed="${!uo && mm.u === u}" class="${!uo && mm.u === u ? 'on' : ''}" data-u="${esc(u)}">${esc(u)}</button>`).join('')}<button type="button" aria-pressed="${uo}" class="${uo ? 'on' : ''}" data-u="">${esc(K.unitOther)}</button></div>
+        ${uo ? inp('key_week.measure.u', mm.u, K.unitOtherPh) : ''}` : ''}
+      ${t ? `<p class="q">${esc(K.daysLbl)}</p><div class="chips km-days" id="kmdays">${T.days.map((l, i) => `<button type="button" aria-pressed="${ds.includes(i)}" class="${ds.includes(i) ? 'on' : ''}" data-d="${i}" aria-label="${esc(T.dayNames[i])}">${esc(l)}</button>`).join('')}</div><p class="hint">${esc(K.daysHint)}</p>
+        <label class="km-night"><input type="checkbox" id="kmnight"${mm.night ? ' checked' : ''}><span>${esc(K.night)}</span></label><p class="hint">${esc(K.nightHint)}</p>` : ''}</div>`;
+  };
+  const kwOut = (kw) => { // מנרמלים לשמירה: כמות שלמה בין 1 ל-100, והטקסט הישן (כמה/מתי) מתעדכן מהמדד כדי שכל התצוגות יראו את היעד
+    const k = { ...kw }; const mm = k.measure; if (!mm || !mm.t) return k;
+    const o = { ...mm }; if (o.t === 'count') { const n = Math.round(+o.tg); o.tg = n >= 1 ? Math.min(100, n) : ''; }
+    if (Array.isArray(o.days)) o.days = [...new Set(o.days)].sort();
+    k.measure = o; if (filled(o.tg)) { if (!k.legacy && (filled(k.amount) || filled(k.when))) { const na = o.t === 'count' ? mmSum(o) : '', nw = o.t === 'time' ? mmSum(o) : ''; if (k.amount !== na || k.when !== nw) k.legacy = { amount: k.amount || '', when: k.when || '' }; } k.amount = o.t === 'count' ? mmSum(o) : ''; k.when = o.t === 'time' ? mmSum(o) : ''; } // הטקסט הישן (כמה/מתי) נשמר ב-legacy ולא נמחק
+    return k;
+  };
   const lessons = [[T.dbKeep, prev.keep_it], [T.dbDrop, prev.drop_it], [T.dbAdd, prev.add_it], [T.dbChange, prev.change_it], [T.dbTry, prev.next_try], ...(c2() ? [[T.c5.gNoteIn, (ST('gap')[ws] || {}).note || (ST('gap')[addDays(ws, -7)] || {}).note]] : [])].filter(([, v]) => filled(v));
   const habitRowOf = (key) => (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="${key}.${i}" aria-label="${T.removeLabel}">×</button>` : ''}
       ${inp(`${key}.${i}.text`, h.text, T.habitText)}<div class="${full ? 'row2' : 'row3'}" style="margin-top:8px">${inp(`${key}.${i}.amount`, h.amount, T.habitAmount)}${inp(`${key}.${i}.freq`, h.freq, T.habitFreq, 'text', 'inputmode="numeric"')}${inp(`${key}.${i}.days`, h.days, T.habitDays)}${full ? inp(`${key}.${i}.where`, h.where, T.wkWhere) : ''}</div></div>`;
@@ -1811,11 +1959,12 @@ function renderWeekOpen() {
       ${full ? card(`<div class="ct">${T.wkKeyTitle} ${tag(1)}</div><p class="hint">${T.wkKeyHint}</p>
         ${kwSrc ? `<p class="kw-src">${kwSrc === 'prev' ? T.wkKeyFromPrev : T.wkKeyFromBase}</p>` : ''}
         ${ta('key_week.text', m.key_week.text, T.wkKeyPh, 2)}
-        <div class="row3" style="margin-top:8px">${inp('key_week.amount', m.key_week.amount, T.keyAmount)}${inp('key_week.when', m.key_week.when, T.keyWhen)}${inp('key_week.where', m.key_week.where, T.wkWhere)}</div>
-        <div style="margin-top:8px">${inp('key_week.more', m.key_week.more, T.wkMore)}</div>
+        ${kmPick()}
+        <div class="row2" style="margin-top:8px">${inp('key_week.where', m.key_week.where, T.wkWhere)}${inp('key_week.more', m.key_week.more, T.wkMore)}</div>
         ${kOpts.length ? `<p class="hint" style="margin-top:12px">${T.wkKeySwapHint}</p><button type="button" class="more" id="kwswap" aria-expanded="${swapOpen}">${T.wkKeySwap}</button>
         ${swapOpen ? `<div class="chips kopts" id="kwopts">${kOpts.map((o) => `<button type="button" aria-pressed="${o === String(m.key_week.text || '').trim()}" class="${o === String(m.key_week.text || '').trim() ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}` : ''}`, 'kwcard', 'wkey')
         + `<p class="sech">${T.wkHelpTitle}</p><p class="hint" style="margin:0 4px 10px">${T.wkHelpHint}</p>` : ''}
+      ${gm && mon ? card(`<div class="ct">${esc(T.km.gTitle)} ${tag(0)}</div><p class="hint">${esc(T.km.gHint)}</p>${ta('key_week.text', m.key_week.text, T.keyActionPh, 2)}${kmPick()}`, 'kwcard', 'wkey') : ''}
       ${gm ? `<p class="sech">${T.gPerfTitle}</p><p class="hint" style="margin:0 4px 10px">${T.gPerfHint}</p>` : ''}
       ${card(`<div class="ct">${gm ? T.gDirect : full ? T.wkHelpHabits : T.weekHabits} ${tag(!full && !gm)} <span class="hint" style="margin:0">${gm ? T.gDirectHint : full ? T.wkHelpHabitsHint : T.weekHabitsHint}</span></div>
         <div class="rows">${m.habits.map(habitRow).join('')}</div><button type="button" class="more" data-add="habits">${T.addRow}</button>`, '', gm ? 'gacts' : 'habits')}
@@ -1835,10 +1984,15 @@ function renderWeekOpen() {
       <p class="err" id="er" role="alert" hidden></p>
       ${fbSlot('st17')}<button class="btn" id="done">${m.opened_at ? T.saveBase : T.openWeek}</button>`, 'week');
     const habOut = (x) => (gm ? [...x.habits.map(({ sup, ...h }) => h), ...(x.sup || []).map((h) => ({ ...h, sup: true }))] : x.habits);
-    const save = (x) => { if (c2()) saveWk('wnote', ws, x.c2n); return api.saveWeek(ws, { result: x.result, habits: habOut(x), onetime: x.onetime, win_belief: x.win_belief, beings: x.beings, channels: x.channels, key_week: full ? x.key_week : undefined }); };
+    const save = (x) => { if (c2()) saveWk('wnote', ws, x.c2n); return api.saveWeek(ws, { result: x.result, habits: habOut(x), onetime: x.onetime, win_belief: x.win_belief, beings: x.beings, channels: x.channels, key_week: full || (gm && mon) ? kwOut(x.key_week) : undefined }); };
     const flushNow = bindForm(m, save);
     $('#kwswap')?.addEventListener('click', () => { flushNow(); swapOpen = !swapOpen; draw(); $('#kwswap')?.focus({ preventScroll: true }); });
-    $('#kwopts')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; flushNow(); m.key_week = keyFromPlan(b.dataset.o); kwSrc = ''; swapOpen = false; save(m); draw(); $('[data-req="wkey"]')?.scrollIntoView({ block: 'center' }); });
+    $('#kwopts')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; flushNow(); m.key_week = { ...keyFromPlan(b.dataset.o), ...(m.key_week.measure ? { measure: m.key_week.measure } : {}) }; kwSrc = ''; swapOpen = false; save(m); draw(); $('[data-req="wkey"]')?.scrollIntoView({ block: 'center' }); });
+    const t0 = (m.key_week.measure || {}).t || '';
+    $('[data-seg="key_week.measure.t"]')?.addEventListener('pick', (e) => { if (e.detail === t0) return; const mm = m.key_week.measure; mm.tg = ''; mm.u = e.detail === 'count' ? T.km.units[0] : ''; if (!Array.isArray(mm.days)) mm.days = [0, 1, 2, 3, 4, 5, 6]; unitOther = false; save(m); draw(); });
+    $('#kmunits')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; flushNow(); const mm = m.key_week.measure; if (b.dataset.u) { mm.u = b.dataset.u; unitOther = false; } else { mm.u = ''; unitOther = true; } save(m); draw(); if (unitOther) $('[data-k="key_week.measure.u"]')?.focus({ preventScroll: true }); });
+    $('#kmdays')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const mm = m.key_week.measure; const i = +b.dataset.d; const ds = new Set(Array.isArray(mm.days) ? mm.days : [0, 1, 2, 3, 4, 5, 6]); if (ds.has(i)) { if (ds.size === 1) return; ds.delete(i); } else ds.add(i); mm.days = [...ds].sort(); b.classList.toggle('on', ds.has(i)); b.setAttribute('aria-pressed', ds.has(i)); save(m); });
+    $('#kmnight')?.addEventListener('change', (e) => { m.key_week.measure.night = e.target.checked; save(m); });
     $$('[data-add]').forEach((b) => b.addEventListener('click', () => { flushNow(); const k = b.dataset.add; m[k].push({}); draw(); $(`[data-k="${k}.${m[k].length - 1}.text"]`)?.focus(); }));
     $$('[data-del]').forEach((b) => b.addEventListener('click', () => { flushNow(); const [k, i] = b.dataset.del.split('.'); m[k].splice(+i, 1); save(m); draw(); }));
     $('#done').addEventListener('click', () => {
@@ -1870,7 +2024,7 @@ function weekSummaryHtml(ws) {
   return `<p class="it"><b>${T.sumDays(days.length, closed)}</b></p>
     <p class="q">${T.sumBeings}</p>${days.map((x) => `<p class="it">${lab(x.k)} · ${esc(x.d.being || '')}${x.d.presence != null ? ` · ${x.d.presence}/5` : ''}</p>`).join('')}
     ${keys.length ? `<p class="q">${goalsMode() ? T.gSumKey : T.sumKey}</p><p class="hint">${T.sumKeyCounts(cnt('done'), cnt('partial'), cnt('no'))}</p>
-      ${keys.map((x) => `<p class="it">${lab(x.k)} · ${esc(x.d.key_action)}${x.d.key_status ? ` · <b>${esc(T.keyStatus[x.d.key_status])}</b>` : ''}</p>`).join('')}` : ''}
+      ${keys.map((x) => `<p class="it">${lab(x.k)} · ${esc(x.d.key_action)}${kmReported(x.d.key_m) ? ` · ${esc(kmRead(x.d.key_m))}` : ''}${x.d.key_status ? ` · <b>${esc(T.keyStatus[x.d.key_status])}</b>` : ''}</p>`).join('')}` : ''}
     ${signs.length ? `<p class="q">${T.sumSigns}</p>${signs.map((x) => `<p class="it">${lab(x.k)} · ${esc(x.d.being_sign)}${x.d.sign_status ? ` · <b>${esc(T.signStatus[x.d.sign_status])}</b>` : ''}</p>`).join('')}` : ''}
     ${ins.length ? `<p class="q">${T.sumInsights}</p>${ins.map((x) => `<p class="it">${lab(x.k)} · ${esc(insTx(x.d))}</p>`).join('')}` : ''}`;
 }
@@ -2024,6 +2178,7 @@ function renderProgress() {
     ${card(`<div class="ct">${T.openedClosedWeek}</div><p class="kpi">${s.both} <small>${T.ofDays(s.both).replace(/^\d+ /, '')}</small></p>
       <div class="week" role="img" aria-label="${T.openedClosedWeek}: ${s.both}">${s.wk.map((x, i) => `<span class="${x.k === t ? 't' : ''}"><i class="${x.d.opened_at && x.d.closed_at ? 'f' : x.d.opened_at ? 'h' : ''}"></i>${T.days[i]}</span>`).join('')}</div>
       ${s.openOnly ? `<p class="hint">${T.openedNotClosed(T.dayNames[parse(s.openOnly.k).getDay()])} <a class="lnk" href="#/close/${s.openOnly.k}">${T.closeNow}</a></p>` : ''}`)}
+    ${measureOn() ? (kmCardHtml(s.ws) || kmCardHtml(addDays(s.ws, -7))) : ''}
     ${s.wk.some((x) => x.d.opened_at) ? mirrorLink(s.ws) : ''}
     ${hasAchievement() ? card(`<div class="ct">${T.achievementCard}</div><p class="it">${achLine()}</p>
       ${lastNum ? achPath(D.weeks[lastNum].progress_at, D.weeks[lastNum].progress_goal) : ''}
@@ -2482,7 +2637,7 @@ function journalData() {
       [J.being, d.being ? d.being + ((d.sub_beings || []).filter(Boolean).length ? ' · ' + d.sub_beings.filter(Boolean).join(', ') : '') : ''],
       [J.why, d.why_today],
       [J.sign, d.being_sign ? d.being_sign + (d.sign_status ? ' · ' + (st[d.sign_status] || '') : '') : ''],
-      [fullMode() ? J.keyAction : goalsMode() ? T.gKeyLabel : J.myAction, d.key_action ? d.key_action + (d.key_status ? ' · ' + (st[d.key_status] || '') : '') : ''],
+      [fullMode() ? J.keyAction : goalsMode() ? T.gKeyLabel : J.myAction, d.key_action ? d.key_action + (kmReported(d.key_m) ? ' · ' + kmRead(d.key_m) : '') + (d.key_status ? ' · ' + (st[d.key_status] || '') : '') : ''],
       [J.derail, d.may_derail], [J.recover, d.recover],
       [J.moment, d.win_belief], [T.pdfWords, (d.deep || {}).words ? T.wordsRate[d.deep.words] || '' : ''],
       [T.pdfDuring, durOf(d).map((e) => `${hhmm(e.at)} · ${T.duringParts[e.k][0]}: ${durText(e)}`).join('\n')],

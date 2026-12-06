@@ -21,7 +21,7 @@
   // TEXT PENDING SHOSHI-WRITER: כל הנוסחים (עברית וספרדית) הם טיוטה זמנית. הכותבת של שושי מחליפה אותם לפני פתיחה לתלמידות.
   const TXT = {
     he: {
-      entryButton: 'להתייעץ עם המאמנת הדיגיטלית',
+      entryButton: 'להתייעץ עם המאמנת',
       title: 'המאמנת',
       close: 'סגירה',
       newChat: 'שיחה חדשה',
@@ -60,7 +60,7 @@
       errCap: 'ניצלת החודש את כל זמן ההתייעצות עם המאמנת. היא חוזרת אליך בתחילת החודש הבא.',
     },
     es: {
-      entryButton: 'Consultar con tu coach digital',
+      entryButton: 'Consultar con tu coach',
       title: 'Tu coach',
       close: 'Cerrar',
       newChat: 'Nueva conversación',

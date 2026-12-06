@@ -754,3 +754,42 @@ details.qs ul li{margin-bottom:6px}
 .gmtb{padding-inline-start:20px;margin-bottom:12px}
 .gmtb li{margin-bottom:6px}
 .c5story .seg.vert button,.c5gm .btn{white-space:normal}
+
+/* ===== סבב מדידה (6.12): פעולת מפתח מדידה, גלגלת, התקדמות, פריקה ===== */
+textarea.autog{field-sizing:content;min-height:72px;resize:none;overflow:hidden}
+.dopt{margin-bottom:6px}
+.dopt .dopt-d{margin-top:8px;max-width:11em}
+.km-set{margin-top:14px;padding-top:6px;border-top:1px dashed var(--line)}
+.km-set .tsel,.km-set input[type=number]{max-width:14em}
+.km-night{display:flex;align-items:flex-start;gap:10px;min-height:44px;margin:10px 0 2px;font-size:16px;font-weight:700;cursor:pointer}
+.km-night input{width:24px;height:24px;margin-top:2px;accent-color:var(--plum);flex:none}
+.chips.km-days button{min-width:46px;padding:6px 10px}
+.km-line{font-size:19px;line-height:1.4;margin:2px 0 8px}
+.km-line i{font-style:normal;font-weight:700;color:var(--plum)}
+.km-read{font-size:22px;font-weight:700;text-align:center;margin:4px 0 8px;opacity:.55}
+.km-read.set{opacity:1;color:var(--plum)}
+.km-wrap{position:relative;max-width:300px;margin:0 auto}
+.km-wheel{height:220px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:16px;background:var(--fld);scrollbar-width:none;touch-action:pan-y}
+.km-wheel::-webkit-scrollbar{display:none}
+.km-pad{height:88px}
+.km-it{height:44px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:20px;font-weight:600;opacity:.55;direction:ltr;user-select:none;-webkit-user-select:none}
+.km-it.km-none{direction:inherit;font-size:17px}
+.km-it.on{opacity:1;color:var(--plum);font-weight:700}
+.km-band{position:absolute;inset-inline:6px;top:88px;height:44px;border-radius:12px;border:2px solid var(--plum);pointer-events:none}
+.km-hint{text-align:center;margin:8px 0 0}
+.km-row{display:grid;grid-template-columns:4.5em 1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.km-row:first-of-type{border-top:0}
+.km-row b{font-size:16px}
+.km-tg{font-size:15px;opacity:.8}
+.km-ac{font-weight:700;color:var(--plum);text-align:end}
+.km-ac.no{color:inherit;opacity:.55;font-weight:600}
+.km-bar{grid-column:2/4;height:8px;border-radius:99px;background:var(--fld2);overflow:hidden}
+.km-bar i{display:block;height:100%;background:var(--plum);border-radius:99px}
+.km-sum{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--fld)}
+.km-sum p{font-size:16px;font-weight:700;margin:2px 0}
+.ubox summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer;font-size:17px;font-weight:700;list-style:none}
+.ubox summary::-webkit-details-marker{display:none}
+.ubox[open] summary{margin-bottom:6px}
+.ubox textarea.ub{min-height:180px}
+/* מקום לתמונת הבוטית ליד כפתור ״להתייעץ עם המאמנת״. התמונה עוד לא עוצבה: כשתהיה, מציבים כאן את המשתנים (--coach-img-w, --coach-img-h, --coach-img-gap, --coach-img) והיא מופיעה בלי לגעת ב-coach.js */
+.coach-entry::before{content:"";display:inline-block;vertical-align:middle;width:var(--coach-img-w,0);height:var(--coach-img-h,0);margin-inline-end:var(--coach-img-gap,0);background:var(--coach-img,none) center/contain no-repeat}
