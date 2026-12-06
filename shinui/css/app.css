@@ -692,3 +692,65 @@ details.qs ul li{margin-bottom:6px}
 .c3read.on{background:var(--plum);color:var(--cream)}
 .c3on{color:var(--mag)}
 .c3letter{background:var(--fld);border-radius:14px;padding:14px 16px;margin-top:12px;font-size:17px;line-height:1.75;overflow-wrap:anywhere}
+
+/* מחזור 2 - שלב 4 (6.12): שבוע 15 ואילך - תאריך ההישג, מטפלת בפער, רגע של פער */
+.c5until{white-space:nowrap;color:var(--plum);font-weight:700}
+.c5cal{margin-top:12px}
+.c5due{box-shadow:var(--sh),0 0 0 2px var(--mag)}
+.c5lk{display:flex;justify-content:space-between;align-items:center;gap:10px;opacity:.6;min-height:52px}
+.c5lk small{font-size:14px;font-weight:600;white-space:nowrap}
+.deepbox .c5lk{box-shadow:none;border:1px dashed rgba(166,47,125,.3)}
+.gmbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 4px;font-weight:700;font-size:15px}
+.gmx{border:0;background:var(--fld);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;min-height:40px}
+.gmprog{display:flex;gap:4px;margin:4px 0 14px}
+.gmprog i{flex:1;height:5px;border-radius:9px;background:var(--fld2)}
+.gmprog i.done{background:var(--plum)}
+.gmprog i.on{background:var(--mag)}
+.gmkick{color:var(--mag);font-weight:700;font-size:15px;margin-top:6px}
+.gmh{font-size:28px;line-height:1.2;margin:2px 0 8px}
+.gmlead{font-size:17px;margin-bottom:12px}
+.gmmap{list-style:none;padding:0}
+.gmmap li{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:16px}
+.gmmap li+li{box-shadow:0 -1px 0 var(--line)}
+.gmmap li span{flex:0 0 26px;height:26px;border-radius:50%;background:var(--fld2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.gmmap li.ok span{background:var(--plum);color:var(--cream)}
+.gmq+.gmq{margin-top:12px}
+.gmq textarea,.gmbody textarea{width:100%}
+.gmtag{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 12px;margin:4px 0}
+.gmtag.now{background:var(--navy);color:var(--cream)}
+.gmtag.fut{background:var(--mag);color:var(--cream)}
+.gmreq{color:var(--mag);font-size:14px;font-weight:700}
+.gmtool{display:block;width:100%;margin-top:12px;border:1px dashed rgba(166,47,125,.45);background:transparent;border-radius:14px;padding:10px 12px;min-height:44px;font-size:15px;font-weight:700;color:var(--plum)}
+.gmrem{background:var(--paper);border-radius:14px;padding:12px 16px;margin:0 0 14px;font-size:16px;border-inline-start:4px solid var(--orange)}
+.gmchk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:16px}
+.gmchk input{width:22px;height:22px;flex:0 0 22px;margin-top:3px;accent-color:var(--plum)}
+.gmscale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.gmscale button{min-height:44px;border:0;border-radius:10px;background:var(--fld);font-weight:700;font-size:15px;padding:0}
+.gmscale button.on{background:var(--plum);color:var(--cream)}
+.gmpause{text-align:center}
+.gmcircle{width:96px;height:96px;border-radius:50%;margin:10px auto;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;background:var(--fld);color:var(--plum)}
+.gmcolh{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.gmcolh div{background:var(--navy);color:var(--cream);border-radius:10px;padding:6px 8px;font-weight:800;font-size:14px;text-align:center}
+.gmcolh div.fut{background:var(--mag)}
+.gmtbl{margin-bottom:12px}
+.gmtr{margin-bottom:10px}
+.gmrl{font-weight:800;font-size:14px;color:var(--plum);margin-bottom:4px}
+.gmcols{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gmtr.full .gmcols{grid-template-columns:1fr}
+.gmcell{background:var(--paper);border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.45;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px var(--line)}
+.gmcell.fut{box-shadow:inset 0 0 0 1px rgba(223,23,103,.35)}
+.gmcell p+p{margin-top:4px}
+.gmcell.empty{opacity:.55;font-size:14px}
+.gmchips button{text-align:start;line-height:1.35;padding:8px 14px;border-radius:16px}
+.gmsticker{background:var(--navy);color:var(--cream);border-radius:22px;padding:22px 20px;margin:6px 0 12px;text-align:center}
+.gmsticker .sh{font-weight:700;font-size:15px;opacity:.8;margin-top:10px}
+.gmsticker .sb{font-weight:800;font-size:20px;line-height:1.35;overflow-wrap:anywhere}
+.gmsticker .sb.fut{color:#ffb3cf}
+.gmsticker .sig{font-size:13px;opacity:.6;margin-top:14px}
+.gmfoot{display:flex;gap:8px;margin-top:8px}
+.gmfoot .btn,.gmfoot .btn2{flex:1;margin:6px 0 10px}
+.gmsheet h2{font-size:22px;margin-bottom:8px}
+.gmsheet p{margin-bottom:10px}
+.gmtb{padding-inline-start:20px;margin-bottom:12px}
+.gmtb li{margin-bottom:6px}
+.c5story .seg.vert button,.c5gm .btn{white-space:normal}

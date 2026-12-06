@@ -255,7 +255,7 @@ async function render() {
     if (last && (here === '#/today' || here === '#/' || here === '#') && last[0] !== here && Date.now() - last[2] < 3 * 3600e3) { history.replaceState(null, '', location.pathname + location.search + last[0]); return render(); }
   }
   if (work) { try { sessionStorage.setItem('ls-work', JSON.stringify([location.hash || '#/today', work])); localStorage.setItem('ls-work-last', JSON.stringify([location.hash || '#/today', work, Date.now()])); } catch {} }
-  else if (c2() && (r1 === 'diag' || r1 === 'vis' || C3_ROUTES.includes(r1) || C4_ROUTES.includes(r1))) { try { localStorage.setItem('ls-work-last', JSON.stringify([location.hash, r1, Date.now()])); } catch {} } // מחזור 2: באמצע האבחון או ההדמיה - חוזרים לשם (6.12)
+  else if (c2() && (r1 === 'diag' || r1 === 'vis' || C3_ROUTES.includes(r1) || C4_ROUTES.includes(r1) || C5_ROUTES.includes(r1))) { try { localStorage.setItem('ls-work-last', JSON.stringify([location.hash, r1, Date.now()])); } catch {} } // מחזור 2: באמצע האבחון או ההדמיה - חוזרים לשם (6.12)
   else if (!['refine', 'being-guide'].includes(r1)) { try { localStorage.removeItem('ls-work-last'); } catch {} } // יצאה מהמילוי (סיימה או עברה למסך אחר)
   // אחרי ההתנסות הגישה נסגרת: רק מסך ההצעה והגדרות (ליציאה)
   if (offerActive() && r1 !== 'offer' && r1 !== 'settings' && r1 !== 'summary') return go('#/offer');
@@ -263,7 +263,8 @@ async function render() {
   if (!offerActive() && r1 !== 'summary') maybeTrialPop();
   if (c2()) {
     c2AutoUnlock();
-    const g = (r1 === 'open' || r1 === 'close' || C4_ROUTES.includes(r1)) ? gate('practice')
+    const g = C5_ROUTES.includes(r1) ? (wkOpen(r1 === 'gap' ? 16 : 25) ? null : { week: r1 === 'gap' ? 16 : 25 }) // מחזור 2 (שלב 4): מטפלת בפער משבוע 16, רגע של פער משבוע 25
+      : (r1 === 'open' || r1 === 'close' || C4_ROUTES.includes(r1)) ? gate('practice')
       : r1 === 'diag' || r1 === 'vis' || C3_ROUTES.includes(r1) ? gate(r1)
       : r1 === 'base' && r2 ? gate(r2)
       : r1 === 'week' && r2 !== 'mirror' ? (gate('goals') || (r2 === 'close' && !(D.weeks[wsFromHash()] || {}).opened_at ? { k: 'debrief', need: ['note'] } : null))
@@ -282,6 +283,8 @@ async function render() {
     case 'letter': return c2() ? renderLetter() : go('#/today');
     case 'wplan': return c2() ? renderWplan() : go('#/today');
     case 'wsum': return c2() ? renderWsum() : go('#/today');
+    case 'gap': return c2() ? renderGap() : go('#/today');
+    case 'gapm': return c2() ? renderGapm() : go('#/today');
     case 'week': return r2 === 'open' ? renderWeekOpen() : r2 === 'close' ? renderWeekClose() : r2 === 'mirror' ? renderMirror() : renderWeek();
     case 'progress': return renderProgress();
     case 'collection': return renderCollection(T.collectionFilters[r2] ? r2 : 'all');
@@ -617,8 +620,8 @@ function needList(k) {
 function gate(k) { if (!c2()) return null; const w = WEEK_OF[k]; if (w && !wkOpen(w)) return { week: w }; const need = needList(k); return need.length ? { k, need } : null; }
 const fbSlot = (stage) => (c2() ? `<div class="coach-fb" data-stage="${stage}" hidden></div>` : ''); // מקום לכפתור ״משוב מהמאמנת״ - מוסתר, לא מחובר לשרת עד שמבנה הבקשה יתואם
 const lessonUrl = (n) => `lessons/#/l/${n}`;
-const DO_HREF = { diag: '#/diag', vis: '#/vis', beings: '#/beings', morning: '#/morning', area: '#/base/future', deep: '#/deep', peak: '#/peak', letter: '#/letter', wplan: '#/wplan', wsum: '#/wsum', future: '#/base/future', guide: '#/being-guide', open: '#/open', close: '#/close', refine: '#/refine/open', achievement: '#/base/achievement', plan: '#/base/plan', channels: '#/base/channels', level: '#/settings', note: '#/week/open', debrief: '#/week/close', collection: '#/collection/insight' };
-const WEEK_DO = { 1: ['diag'], 2: ['vis', 'future'], 3: ['morning', 'beings', 'guide'], 4: ['morning', 'area'], 5: ['morning', 'deep', 'peak', 'letter'], 6: ['guide', 'wplan', 'open', 'close', 'wsum'], 7: ['wplan', 'open', 'close', 'refine', 'wsum'], 8: ['achievement', 'wplan', 'open', 'close', 'wsum'], 9: ['achievement', 'wplan', 'open', 'close', 'wsum'], 10: ['plan', 'wplan', 'open', 'close', 'wsum'], 11: ['channels', 'wplan', 'open', 'close', 'wsum'], 12: ['level', 'note', 'open', 'close'], 13: ['debrief', 'note'], 14: ['debrief', 'note'], 15: ['level', 'plan', 'note'] };
+const DO_HREF = { diag: '#/diag', vis: '#/vis', beings: '#/beings', morning: '#/morning', area: '#/base/future', deep: '#/deep', peak: '#/peak', letter: '#/letter', wplan: '#/wplan', wsum: '#/wsum', gap: '#/gap', gapm: '#/gapm', achRe: '#/base/achievement', keyc: '#/base/plan', future: '#/base/future', guide: '#/being-guide', open: '#/open', close: '#/close', refine: '#/refine/open', achievement: '#/base/achievement', plan: '#/base/plan', channels: '#/base/channels', level: '#/settings', note: '#/week/open', debrief: '#/week/close', collection: '#/collection/insight' };
+const WEEK_DO = { 1: ['diag'], 2: ['vis', 'future'], 3: ['morning', 'beings', 'guide'], 4: ['morning', 'area'], 5: ['morning', 'deep', 'peak', 'letter'], 6: ['guide', 'wplan', 'open', 'close', 'wsum'], 7: ['wplan', 'open', 'close', 'refine', 'wsum'], 8: ['achievement', 'wplan', 'open', 'close', 'wsum'], 9: ['achievement', 'wplan', 'open', 'close', 'wsum'], 10: ['plan', 'wplan', 'open', 'close', 'wsum'], 11: ['channels', 'wplan', 'open', 'close', 'wsum'], 12: ['level', 'note', 'open', 'close'], 13: ['debrief', 'note'], 14: ['debrief', 'note'], 15: ['achRe', 'level', 'keyc', 'note'], 16: ['gap', 'open', 'close', 'debrief'], 17: ['gap', 'open', 'close', 'debrief'], 18: ['gap', 'open', 'close', 'debrief'], 19: ['gap', 'open', 'close', 'debrief'], 20: ['gap', 'open', 'close', 'debrief'], 25: ['gapm', 'gap', 'open', 'close', 'debrief'] }; // 16-20 ו-25: שלב 4
 const weekDo = (n) => (WEEK_DO[n] || (n === 22 ? ['open', 'close', 'debrief', 'collection'] : ['open', 'close', 'debrief'])).filter((k) => !['wplan', 'wsum'].includes(k) || levelOf() === 'being'); // תכנון וסיכום שבוע - רק בתרגול הוויה (שלב 3)
 const WB_WEEKS = []; // שבועות שחלק מהתרגול שלהם עוד בחוברת. שבוע 1 נבנה בשלב 1, ושבועות 3-5 בשלב 2 (6.12)
 let c2Auto = 0;
@@ -674,7 +677,8 @@ function trackHtml() {
     ['deep', 5, deepDone(), '#/deep'], ['peak', 5, peakDone(), '#/peak'], ['letter', 5, letterDone(), '#/letter'],
     ['firstDay', 6, Object.values(D.days).some((d) => d.opened_at && d.closed_at), '#/open'], ['wsum', 6, wsumDone(), '#/wsum'], ['achDir', 8, achDirDone(), '#/base/achievement'], ['achievement', 8, hasAchievement(), '#/base/achievement'], ['achFine', 9, achFineDone(), '#/base/achievement'],
     ['plan', 10, hasPlan(), '#/base/plan'], ['channels', 11, channelsDone(), '#/base/channels'], ['note', 12, wk.some((w) => w.opened_at), '#/week/open'],
-    ['debrief', 13, wk.some((w) => w.closed_at), '#/week'], ['key', 15, filled(f.key_action_base), '#/base/plan']];
+    ['debrief', 13, wk.some((w) => w.closed_at), '#/week'], ['key', 15, filled(f.key_action_base), '#/base/plan'],
+    ['achRe', 15, achReDone(), '#/base/achievement'], ['gap', 16, gapDone(), '#/gap'], ['story', 20, storyDone(), '#/gap'], ['gapm', 25, gapmDone(), '#/gapm']];
   return card(`<div class="ct">${esc(T.c2.trackTitle)}</div><p class="hint">${esc(T.c2.trackHint)}</p>
     ${rows.map(([k, w, ok, h]) => { const op = wkOpen(w); const lab = !op ? T.c2.trackLater(w) : ok ? T.c2.trackDone : T.c2.trackNot;
       return `<a class="c2w c2t ${!op ? 's-locked' : ok ? 'done' : 'not'}" href="${op ? h : '#/weeks/' + w}"><span class="c2tx">${esc(T.c2.stages[k])}<small>${esc(lab)}</small></span><i class="c2dot" aria-hidden="true"></i></a>`; }).join('')}`, 'c2list');
@@ -1164,6 +1168,204 @@ function chanMoreCard(m) {
     <blockquote class="dgend">${esc(G.chEnd)}</blockquote>`);
 }
 
+// ===== מחזור 2 - שלב 4 (6.12): שבוע 15 ואילך =====
+// לא שוכפל שום תרגול קיים (פתיחה, סגירה, פתק, תחקיר, פעולת מפתח). נוסף רק למחזור 2:
+// שבוע 15: תאריך ההישג בתוך הניסוח, ״להוסיף ליומן שלי״ (קובץ ics שנוצר בטלפון, בלי חיבור ליומן ובלי הרשאות), הבדיקה החוזרת (3 שאלות) ובדיקות לפעולת המפתח.
+// שבועות 16-20: ״מטפלת בפער״ (#/gap) - פער אחד בשבוע, ערוץ נוסף נפתח כל שבוע, ובשבוע 20 ״לתפוס את הסיפור והתנאי״. שבוע 25: ״רגע של פער״ (#/gapm) לפי ההדגמה.
+// הנתונים ב-c2_steps: achre, keyc, gap (לפי תחילת שבוע), gapm ({ cur, past }). רק אצלה, לא בדשבורד. משוב המאמנת: מקומות מוסתרים st19, st20, st27.
+const C5_ROUTES = ['gap', 'gapm'];
+const fmt = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] == null ? '' : o[k]));
+// ההישג עם התאריך בתוך הניסוח (רק למחזור 2. לכל השאר בדיוק כמו קודם)
+const achLine = (a = F().achievement, d = F().achievement_date) => esc(a) + (c2() && d ? ` <span class="c5until">· ${esc(fmt(T.c5.until, { d: shortDate(d) }))}</span>` : '');
+const achReDone = () => (ST('achre').a || []).some(filled);
+const GAP_CH = [['p', 16], ['c', 17], ['s', 18], ['r', 19]];
+const gapDone = () => Object.values(ST('gap')).some((g) => g && filled(g.act) && GAP_CH.some(([k]) => Object.values((g.ch || {})[k] || {}).some(filled)));
+const storyDone = () => Object.values(ST('gap')).some((g) => g && g.st && filled(g.st.moment) && filled(g.st.cond));
+const gapmDone = () => { const s = ST('gapm'); return (s.past || []).length > 0 || !!(s.cur || {}).done_at; };
+
+// ״להוסיף ליומן שלי״: קובץ יומן רגיל (ics) עם תזכורת יום לפני. נפתח ביומן של הטלפון, בלי שום חיבור או הרשאה
+function icsDownload(d, txt) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) { toast(T.c5.calNoDate); return; }
+  const e = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const fold = (l) => { const out = []; let x = l; while (x.length > 60) { out.push(x.slice(0, 60)); x = ' ' + x.slice(60); } out.push(x); return out.join('\r\n'); };
+  const ymd = d.replace(/-/g, ''); const nx = addDays(d, 1).replace(/-/g, '');
+  const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//shinui//app//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', `UID:ach-${ymd}-${Date.now()}@shinui`, `DTSTAMP:${now}`,
+    `DTSTART;VALUE=DATE:${ymd}`, `DTEND;VALUE=DATE:${nx}`, `SUMMARY:${e(T.c5.calTitle)}`, `DESCRIPTION:${e(txt)}`, 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:${e(T.c5.calTitle)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
+  const blob = new Blob([lines.map(fold).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'achievement.ics';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(T.c5.calOk);
+}
+const calBtnHtml = () => `<button type="button" class="btn2 c5cal" id="c5cal">${esc(T.c5.calBtn)}</button><p class="hint">${esc(T.c5.calHint)}</p>`;
+
+// --- שבוע 15: הבדיקה החוזרת של ההישג (החלטה ד19). כשהתאריך עבר - תאריך חדש ודיוק, בלי להעניש את עצמה ---
+function achReCard(m) {
+  const G = T.c5; const passed = !!m.achievement_date && m.achievement_date < today();
+  return card(`<div class="ct">${esc(G.reTitle)} ${tag(0)}</div><p class="hint">${esc(G.reIntro)}</p>
+    ${passed ? `<p class="hint warn">${esc(G.rePassed)}</p>` : ''}
+    ${G.reQs.map((q, i) => `<p class="q c3sp">${esc(q)}</p>${i === 1 ? `<p class="hint">${esc(G.reQ2Hint)}</p>` : ''}${ta('c2r.a.' + i, m.c2r.a[i], T.writeHere, 2)}`).join('')}
+    <p class="hint c3later">${esc(G.notTraining)}</p>${fbSlot('st19')}`, passed ? 'c5due' : '');
+}
+// --- שבוע 15: בדיקות לפעולת המפתח (חוברת 15 עמ׳ 25), מתחת לבחירת פעולת המפתח בתוכנית ---
+function keyCheckCard(m) {
+  const G = T.c5; const c = m.c2k.checks || {};
+  return card(`<div class="ct">${esc(G.kcTitle)} ${tag(0)}</div><p class="hint">${esc(G.kcHint)}</p>
+    <div class="chips" id="kcchk">${Object.entries(G.kcChecks).map(([k, v]) => `<button type="button" aria-pressed="${!!c[k]}" class="${c[k] ? 'on' : ''}" data-kc="${k}">${esc(v)}</button>`).join('')}</div>
+    <p class="q">${esc(G.kcNeedQ)}</p><p class="hint">${esc(G.kcNeedHint)}</p>${ta('c2k.need', m.c2k.need, T.writeHere, 3)}`);
+}
+
+// --- שבועות 16-20 (ו-25): מטפלת בפער. אזור שבועי, פער אחד. ערוץ נוסף בכל שבוע לפי הסדר (16 פיזי, 17 קוגניטיבי, 18 רוחני, 19 רגשי) ---
+function renderGap() {
+  const G = T.c5; const ws = wsFromHash(); const g = wkMap('gap', ws);
+  g.ch = g.ch || {}; GAP_CH.forEach(([k]) => { g.ch[k] = g.ch[k] || {}; }); g.st = g.st || {};
+  const all = ST('gap'); const prevKs = Object.keys(all).filter((k) => k < ws && all[k] && filled(all[k].act)).sort().reverse();
+  const fromPrev = !filled(g.act) && !g.done_at && prevKs.length; if (fromPrev) { g.act = all[prevKs[0]].act; g.want = all[prevKs[0]].want || ''; }
+  const save = (x) => saveWk('gap', ws, x);
+  const cw = curWeek(); const wn = Math.max(16, Math.min(cw, 19)); const curCh = (GAP_CH.find(([, w]) => w === wn) || [])[0];
+  let qn = 0;
+  const chHtml = ([k, w]) => {
+    const has = Object.values(g.ch[k]).some(filled);
+    if (!wkOpen(w) && !has) return `<div class="card c5lk"><b>${esc(G.chNames[k])}</b><small>${esc(fmt(G.chLater, { n: w }))}</small></div>`;
+    let j = 0;
+    const body = G.chQs[k].map((q) => { if (q[0] === '#') return `<p class="q dhead">${esc(q.slice(1))}</p>`; const i = j++; qn++; return `<p class="q">${esc(q)}</p>${ta(`ch.${k}.${i}`, g.ch[k][i], T.writeHere, 1)}`; }).join('');
+    return `<details class="card chcard"${has || k === curCh ? ' open' : ''}><summary>${esc(G.chNames[k])}</summary><p class="hint">${esc(G.chLead[k])}</p>${body}</details>`;
+  };
+  const story = wkOpen(20) || filled(g.st.moment) ? card(`<div class="ct">${esc(G.stTitle)} ${tag(0)}</div><p class="hint">${esc(G.stIntro)}</p>
+    ${G.stQs.map(([k, q, h], i) => `<p class="q c3sp"><span class="dgn">${i + 1}</span>${esc(q)}</p><p class="hint">${esc(h)}</p>${k === 'arousal' ? seg('st.arousal', g.st.arousal, Object.entries(G.arousal)).replace('class="seg"', 'class="seg vert"') : ta('st.' + k, g.st[k], T.writeHere, 2)}`).join('')}`, 'c5story') : '';
+  const gm = ST('gapm'); const gmc = gm.cur || {};
+  const gmCard = wkOpen(25) ? card(`<div class="ct">${esc(G.gm.bar)}</div><p class="hint">${esc(G.gmLead)}</p>
+    <a class="btn" href="#/gapm">${esc(gmc.done_at ? G.gm.toEnd : (gmc.i || 0) > 0 ? G.gmCont : G.gmStart)}</a>${(gm.past || []).length ? `<p class="hint">${esc(G.gmPast)}: ${(gm.past || []).length}</p>` : ''}`, 'c5gm') : '';
+  const lead = cw >= 20 ? G.gAll : `${G.gHead[wn]} ${G.gTask[wn]}`;
+  shell(`${hd(T.weekNum(weekNumber(ws)) + ' · ' + T.weekFrom(shortDate(ws)), G.gTitle, 'channels')}
+    ${card(`<p class="it">${esc(lead)}</p>`, 'flat')}
+    ${card(`<div class="ct">${esc(G.gActQ)} ${tag(1)}</div><p class="hint">${esc(G.gActHint)}</p>${fromPrev ? `<p class="hint c3src">${esc(G.gFromPrev)}</p>` : ''}${ta('act', g.act, T.writeHere, 2)}
+      <p class="q">${esc(G.gWantQ)}</p>${ta('want', g.want, T.writeHere, 2)}`, '', 'act')}
+    ${GAP_CH.map(chHtml).join('')}
+    ${card(`<p class="q">${esc(G.gFindQ)}</p>${ta('find', g.find, T.writeHere, 2)}<p class="q">${esc(G.gNoteQ)}</p><p class="hint">${esc(G.gNoteHint)}</p>${ta('note', g.note, T.writeHere, 2)}`)}
+    ${story}
+    <blockquote class="dgend c3q">${esc(G.gEnd[String(Math.min(Math.max(cw, 16), 20))])}</blockquote>
+    ${fbSlot('st20')}
+    <button class="btn" type="button" id="done">${esc(T.dg.finish)}</button>
+    ${gmCard}
+    ${prevKs.length ? card(`<div class="ct">${esc(G.gPrev)}</div>${prevKs.map((k) => `<a class="c2w s-open" href="#/gap?${k}"><span class="c2tx">${esc(T.weekNum(weekNumber(k)))}<small>${esc(String(all[k].act).slice(0, 80))}</small></span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`).join('')}`, 'c2list') : ''}
+    <a class="btn2" href="#/weeks/${cw}">${esc(T.c2.toWeek(cw))}</a>`, 'week');
+  const flushNow = bindForm(g, save); flushOnLeave(flushNow);
+  if (fromPrev) save(g);
+  $('#done').addEventListener('click', () => { flushNow(); if (!filled(g.act)) { markMissing(['act']); return; }
+    if (!g.done_at) { g.done_at = new Date().toISOString(); save(g); celebrate('channels', G.gCele); } else toast(T.saved); go('#/weeks/' + cw); });
+}
+
+// --- שבוע 25: רגע של פער - מסך מלא לפי ההדגמה (מאמנת/הדגמות/רגע-של-פער.html, גרסה 3). אפשר לעצור ולהמשיך מאותו שלב, גם במכשיר אחר ---
+const GM_ROWS = [[['q21', 'q22'], null], [['q1t', 'q23'], null], [['q24'], null], [['q31'], ['q42', 'q71']], [['q51', 'q52', 'q53'], ['q72', 'q72b']], [['q54', 'q61', 'q62'], ['q73']], [['q63', 'q64', 'q65'], ['q81', 'q8a', 'q82', 'q83']], [['q9n'], ['q9f']], [['q102', 'q103', 'q104'], null]];
+const GM_NOW = ['q61', 'q62', 'q63', 'q64', 'q65', 'q54', 'q102']; const GM_FUT = ['q73', 'q82', 'q81', 'q8a', 'q83', 'q71', 'q104'];
+function gmSheet(h) {
+  const opener = document.activeElement;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet gmsheet" role="dialog" aria-modal="true">${h}<button class="btn" type="button" data-x>${esc(T.c5.gm.close)}</button></div>`;
+  const close = () => { m.remove(); opener?.focus?.({ preventScroll: true }); };
+  m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-x]')) close(); });
+  document.body.appendChild(m); m.querySelector('[data-x]').focus();
+}
+function renderGapm() {
+  const G = T.c5.gm; const st = JSON.parse(JSON.stringify(ST('gapm'))); st.past = st.past || [];
+  const cur = st.cur = Object.assign({ i: 0, a: {}, sc: {}, pk: {} }, st.cur || {});
+  const steps = [{ id: 'intro' }, ...G.steps]; const total = steps.length - 1;
+  if (cur.i > total) cur.i = total;
+  let tm; const save = () => api.saveStep('gapm', st);
+  const flush = () => { clearTimeout(tm); save(); };
+  window.onpagehide = flush;
+  const vals = (keys) => (keys || []).map((k) => String(cur.a[k] || '').trim()).filter(Boolean);
+  const sentences = (keys) => { const out = []; vals(keys).forEach((v) => v.replace(/([.!?])\s+/g, '$1\n').split(/\n+/).forEach((x) => { x = x.trim().replace(/^[״"«]|[״"»]$/g, ''); if (x.split(/\s+/).length >= 3 && !out.includes(x)) out.push(x); })); return out; };
+  const tx = (id, ph) => `<textarea data-g="${id}" rows="3" placeholder="${esc(ph || G.ph)}">${esc(cur.a[id])}</textarea>`;
+  const scale = (id) => `<div class="gmscale">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" data-sc="${id}" data-v="${n}" aria-pressed="${cur.sc[id] === n}" class="${cur.sc[id] === n ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const cell = (keys, fut) => { const v = vals(keys); return `<div class="gmcell${fut ? ' fut' : ''}${v.length ? '' : ' empty'}">${v.length ? v.map((x) => `<p>${esc(x)}</p>`).join('') : esc(G.empty)}</div>`; };
+  const blk = () => String(cur.a.own_block || '').trim() || cur.pk.block || ''; const pow = () => String(cur.a.own_power || '').trim() || cur.pk.power || '';
+  const draw = () => {
+    const s = steps[cur.i];
+    const prog = cur.i ? `<div class="gmprog" aria-hidden="true">${steps.slice(1).map((_, j) => `<i class="${j + 1 < cur.i ? 'done' : j + 1 === cur.i ? 'on' : ''}"></i>`).join('')}</div>` : '';
+    const top = `<div class="gmbar"><span>${esc(G.bar)}${cur.i ? ' · ' + esc(fmt(G.of, { i: cur.i, n: total })) : ''}</span><button type="button" class="gmx" id="gmstop">${esc(G.stop)}</button></div>${prog}`;
+    let b = '';
+    if (s.id === 'intro') {
+      b = `<p class="gmkick">${esc(G.kick)}</p><h1 class="gmh">${esc(G.h)}</h1><p class="gmlead">${esc(G.lead)}</p>
+        ${card(`<p class="it">${G.info}</p>`)}
+        ${card(`<div class="ct">${esc(G.map)}</div><ol class="gmmap">${steps.slice(1).map((x, j) => `<li class="${cur.a['_d' + (j + 1)] ? 'ok' : ''}"><span>${j + 1}</span>${esc(x.k)} · ${esc(x.h)}</li>`).join('')}</ol>`)}
+        ${st.past.length ? card(`<p class="it">${G.nextTime}</p>${tx('moved')}`) : ''}
+        <blockquote class="dgend c3q">${esc(G.quote)}</blockquote>`;
+    } else if (s.id === 'table') {
+      b = `<p class="gmkick">${esc(s.k)}</p><h1 class="gmh">${esc(s.h)}</h1><p class="gmlead">${esc(G.tableLead)}</p>
+        <div class="gmcolh"><div>${esc(G.now)}</div><div class="fut">${esc(G.fut)}</div></div>
+        <div class="gmtbl">${GM_ROWS.map(([n, f], r) => `<div class="gmtr${f ? '' : ' full'}"><div class="gmrl">${esc(G.rows[r])}</div><div class="gmcols">${cell(n)}${f ? cell(f, 1) : ''}</div></div>`).join('')}</div>
+        ${cur.sc.sc1 || cur.sc.sc2 ? card(`<p class="it">${fmt(G.tension, { a: cur.sc.sc1 || '?', b: cur.sc.sc2 || '?' })}</p>`) : ''}
+        <button type="button" class="btn2" id="gmcopy">${esc(G.copy)}</button>`;
+    } else if (s.id === 'pick') {
+      const pickBox = (k, list, tag2, title, own, ph) => card(`<span class="gmtag ${tag2}">${esc(tag2 === 'now' ? G.now : G.fut)}</span><div class="ct" style="margin-top:6px">${esc(title)}</div>
+        <div class="chips gmchips">${list.map((x) => `<button type="button" data-pk="${k}" aria-pressed="${cur.pk[k] === x}" class="${cur.pk[k] === x ? 'on' : ''}">${esc(x)}</button>`).join('') || `<p class="hint">${esc(G.noSent)}</p>`}</div>
+        <p class="q">${esc(G.own)}</p>${tx(own, ph)}`);
+      b = `<p class="gmkick">${esc(s.k)}</p><h1 class="gmh">${esc(s.h)}</h1><p class="gmlead">${esc(G.pickLead)}</p>
+        ${pickBox('block', sentences(GM_NOW), 'now', G.blockT, 'own_block', G.ownBlockPh)}${pickBox('power', sentences(GM_FUT), 'fut', G.powerT, 'own_power', G.ownPowerPh)}`;
+    } else if (s.id === 'end') {
+      const cut = (x) => x.replace(/[.]$/, '');
+      b = `<p class="gmkick">${esc(s.k)}</p><h1 class="gmh">${esc(s.h)}</h1>
+        <div class="gmsticker">${cur.a.q9n || cur.a.q9f ? `<p class="sh">${esc(fmt(G.fromTo, { a: cur.a.q9n || '...', b: cur.a.q9f || '...' }))}</p>` : ''}
+          <p class="sh">${esc(G.stops)}</p><p class="sb">${isEs() ? '«' : '״'}${esc(cut(blk()) || G.notPicked)}${isEs() ? '»' : '״'}</p>
+          <p class="sh">${esc(G.gives)}</p><p class="sb fut">${isEs() ? '«' : '״'}${esc(cut(pow()) || G.notPicked)}${isEs() ? '»' : '״'}</p><p class="sig">${esc(G.sig)}</p></div>
+        <div class="gmfoot"><button type="button" class="btn2" id="gmsave">${esc(G.saveNote)}</button><button type="button" class="btn2" id="gmshare">${esc(G.shareNote)}</button></div>
+        ${fbSlot('st27')}
+        <blockquote class="dgend c3q">${esc(G.endQuote)}</blockquote>
+        ${card(`<p class="it">${G.nextTime}</p>`, 'flat')}
+        ${cur.done_at ? `<button type="button" class="btn2" id="gmnew">${esc(T.c5.gmNew)}</button>` : ''}`;
+    } else {
+      b = `<p class="gmkick">${esc(s.k)}</p><h1 class="gmh">${esc(s.h)}</h1>${s.lead ? `<p class="gmlead">${esc(s.lead)}</p>` : ''}`;
+      if (s.ach && hasAchievement()) b += card(`<p class="it"><b>${esc(G.achLbl)}</b> ${achLine()}</p>`, 'flat');
+      if (s.trig && (cur.a.q1t || cur.a.q23)) b += card(`<p class="it"><b>${esc(G.trigLbl)}</b> ${esc(cur.a.q1t || cur.a.q23)}</p>`, 'flat');
+      if (s.checks) b += card(`${s.checks.map(([id, t]) => `<label class="gmchk"><input type="checkbox" data-c="${id}"${cur.a[id] ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}<p class="q">${esc(s.after)}</p>
+        <button type="button" class="gmtool" id="gmclosed">${esc(G.closedBtn)}</button>`);
+      if (s.pause) b += card(`<div class="ct">${esc(G.pauseT)}</div><div class="gmcircle" id="gmpc">30</div><p class="it">${esc(G.pauseP)}</p><button type="button" class="gmtool" id="gmpause">${esc(G.pauseBtn)}</button>`, 'gmpause');
+      if (s.scale) b += card(`<p class="q">${esc(s.scale[1])} <span class="opt">${esc(G.scaleOpt)}</span></p>${scale(s.scale[0])}`);
+      if (s.qs) b += card(`${s.qs.map((q, j) => { const side = q[2]; const prevSide = j ? s.qs[j - 1][2] : null;
+        return `<div class="gmq">${side && side !== prevSide ? `<span class="gmtag ${side}">${esc(side === 'now' ? G.now : G.fut)}</span>` : ''}<p class="q c3sp"><span class="dgn">${j + 1}</span>${q[1]} ${q[4] ? `<span class="gmreq">${esc(G.req)}</span>` : ''}</p>${q[3] ? `<p class="hint">${esc(q[3])}</p>` : ''}${tx(q[0])}</div>`; }).join('')}
+        <button type="button" class="gmtool" id="gmtool">${esc(G.stuck)}</button>`);
+      if (s.rem) b += `<div class="gmrem">${s.rem}</div>`;
+    }
+    const nx = steps[cur.i + 1]; const next = cur.i === 0 ? G.start : cur.i === total ? G.finish : nx.id === 'table' ? G.toTable : nx.id === 'pick' ? G.toPick : nx.id === 'end' ? G.toEnd : G.next;
+    shell(`${top}<div class="gmbody">${b}</div><div class="gmfoot">${cur.i ? `<button type="button" class="btn2" id="gmback">${esc(G.back)}</button>` : ''}<button type="button" class="btn" id="gmnext">${esc(next)}</button></div>`, 'week');
+    bind();
+  };
+  const redraw = () => { const y = scrollY; draw(); scrollTo(0, y); };
+  const step = (d) => {
+    clearTimeout(tm); const s = steps[cur.i];
+    if (d > 0 && s.id === 's2' && !filled(cur.a.q21)) { gmSheet(`<h2>${esc(G.reqT)}</h2><p>${esc(G.reqP)}</p>`); return; }
+    if (d > 0) cur.a['_d' + cur.i] = 1;
+    if (cur.i + d > total) { const first = !cur.done_at; cur.done_at = cur.done_at || new Date().toISOString(); save(); if (first) celebrate('channels', T.c5.gm.cele); else toast(T.saved); go('#/gap'); return; }
+    cur.i = Math.max(0, cur.i + d); save(); draw(); scrollTo(0, 0);
+  };
+  const bind = () => {
+    $$('[data-g]', root).forEach((t) => t.addEventListener('input', () => { cur.a[t.dataset.g] = t.value; clearTimeout(tm); tm = setTimeout(save, 700); }));
+    $$('[data-sc]', root).forEach((x) => x.addEventListener('click', () => { cur.sc[x.dataset.sc] = +x.dataset.v; save(); redraw(); }));
+    $$('[data-c]', root).forEach((x) => x.addEventListener('change', () => { cur.a[x.dataset.c] = x.checked; save(); }));
+    $$('[data-pk]', root).forEach((x) => x.addEventListener('click', () => { const k = x.dataset.pk; flush(); cur.pk[k] = cur.pk[k] === x.textContent ? '' : x.textContent; save(); redraw(); }));
+    $('#gmstop')?.addEventListener('click', () => { flush(); gmSheet(`<h2>${esc(G.savedT)}</h2><p>${esc(fmt(G.savedP, { i: cur.i }))}</p>`); });
+    $('#gmback')?.addEventListener('click', () => step(-1));
+    $('#gmnext')?.addEventListener('click', () => step(1));
+    $('#gmclosed')?.addEventListener('click', () => gmSheet(`<h2>${esc(G.closedT)}</h2><p>${esc(G.closedP)}</p>`));
+    $('#gmtool')?.addEventListener('click', () => gmSheet(`<h2>${esc(G.tbT)}</h2><p>${esc(G.tbLead)}</p><ol class="gmtb">${G.tb.map((x) => `<li>${x}</li>`).join('')}</ol>`));
+    $('#gmpause')?.addEventListener('click', () => { let n = 30; const c = $('#gmpc'); clearInterval(gmPauseT); gmPauseT = setInterval(() => { n--; if (c) c.textContent = n > 0 ? n : '✓'; if (n <= 0) clearInterval(gmPauseT); }, 1000); });
+    $('#gmcopy')?.addEventListener('click', async () => {
+      const txt = G.copyHead + '\n\n' + GM_ROWS.map(([n, f], r) => `${G.rows[r]}\n${G.now}: ${vals(n).join(' ') || '-'}${f ? `\n${G.fut}: ${vals(f).join(' ') || '-'}` : ''}`).join('\n\n');
+      try { await navigator.clipboard.writeText(txt); gmSheet(`<h2>${esc(G.copiedT)}</h2><p>${esc(G.copiedP)}</p>`); } catch { gmSheet(`<h2>${esc(G.copyFailT)}</h2><p>${esc(G.copyFailP)}</p>`); }
+    });
+    const note = async () => { const cut = (x) => x.replace(/[.]$/, ''); const fromTo = cur.a.q9n || cur.a.q9f ? fmt(G.fromTo, { a: cur.a.q9n || '...', b: cur.a.q9f || '...' }) : '';
+      return giftNote([[G.stops, cut(blk()) || G.notPicked], [G.gives, cut(pow()) || G.notPicked]], { label: G.bar, name: fromTo, dateLabel: shortDate(today()), bg: 'navy' }); };
+    $('#gmsave')?.addEventListener('click', async () => { if ((await saveCanvas(await note(), `${G.fn}-${today()}.png`)) !== 'cancel') toast(T.saved); });
+    $('#gmshare')?.addEventListener('click', async () => saveCanvas(await note(), `${G.fn}-${today()}.png`, true));
+    $('#gmnew')?.addEventListener('click', () => { flush(); st.past.unshift(cur); st.cur = { i: 0, a: {}, sc: {}, pk: {} }; save(); renderGapm(); scrollTo(0, 0); });
+    flushOnLeave(flush);
+  };
+  draw();
+}
+let gmPauseT;
+
 // ===== פתיחת יום =====
 // כפתורי הוויות: כל הרשימה מהיומן, ובסוף הוויות שהיא כתבה בעצמה
 // הוויה ששושי הוסיפה (בנקבה) מוצגת לגברים בזכר: קודם מהמילון beingsMasc, ואם אין שם - המרה לפי הסיומת (23.11, נבדק: 46 מ-48 ההוויות הקיימות נכונות, השתיים האחרות כבר במילון)
@@ -1354,7 +1556,9 @@ function renderClose(day) {
       <p class="q">${gm ? T.gStepsReflectQ : T.stepsReflectQ}</p>${ta('steps_reflect', m.steps_reflect, T.writeHere, 2)}`) : ''}
     ${full ? `<details class="card deepbox"${T.deep2.some((g) => g.qs.some(([k]) => filled(m.deep[k]))) ? ' open' : ''}><summary><span><img class="ct-ico" src="img/icons/channels.png" width="34" height="34" alt="" aria-hidden="true">${T.deep2Btn}<small class="dsub">${T.deep2BtnSub}</small></span></summary>
       <p class="hint">${T.deep2Intro} ${helpBtn('deep')}</p>
-      ${T.deep2.map((g) => { const has = g.qs.some(([k]) => filled(m.deep[k])); return `${g.before ? `<p class="q dhead">${g.before}</p>` : ''}<details class="card chcard"${has ? ' open' : ''}><summary>${esc(g.h)}</summary>
+      ${T.deep2.map((g, gi) => { const has = g.qs.some(([k]) => filled(m.deep[k])); const lw = c2() && gi >= 2 && gi <= 5 && !has && !wkOpen(14 + gi) ? 14 + gi : 0; // מחזור 2 (שלב 4): ערוץ שעוד לא נלמד - רק ״הרחבה בשבוע N״
+        if (lw) return `${g.before ? `<p class="q dhead">${g.before}</p>` : ''}<div class="card c5lk"><b>${esc(g.h)}</b><small>${esc(fmt(T.c5.deepLater, { n: lw }))}</small></div>`;
+        return `${g.before ? `<p class="q dhead">${g.before}</p>` : ''}<details class="card chcard"${has ? ' open' : ''}><summary>${esc(g.h)}</summary>
         ${g.sub ? `<p class="hint">${esc(g.sub)}</p>` : ''}
         ${g.qs.map(([k, q, h]) => `${q && k !== 'g0' ? `<p class="q">${esc(q)}</p>` : ''}${h ? `<p class="hint">${esc(h)}</p>` : ''}${ta('deep.' + k, m.deep[k], T.writeHere, 2)}`).join('')}</details>`; }).join('')}
     </details>` : ''}
@@ -1591,7 +1795,7 @@ function renderWeekOpen() {
   if (!m.onetime.length) m.onetime = [{}];
   if (c2()) m.c2n = wkMap('wnote', ws); // מחזור 2 (שלב 3): שאלת הזמן והאנרגיה בפתק (החלטה ד19)
   const kOpts = planActs();
-  const lessons = [[T.dbKeep, prev.keep_it], [T.dbDrop, prev.drop_it], [T.dbAdd, prev.add_it], [T.dbChange, prev.change_it], [T.dbTry, prev.next_try]].filter(([, v]) => filled(v));
+  const lessons = [[T.dbKeep, prev.keep_it], [T.dbDrop, prev.drop_it], [T.dbAdd, prev.add_it], [T.dbChange, prev.change_it], [T.dbTry, prev.next_try], ...(c2() ? [[T.c5.gNoteIn, (ST('gap')[ws] || {}).note || (ST('gap')[addDays(ws, -7)] || {}).note]] : [])].filter(([, v]) => filled(v));
   const habitRowOf = (key) => (h, i) => `<div class="rowi">${i ? `<button type="button" class="x" data-del="${key}.${i}" aria-label="${T.removeLabel}">×</button>` : ''}
       ${inp(`${key}.${i}.text`, h.text, T.habitText)}<div class="${full ? 'row2' : 'row3'}" style="margin-top:8px">${inp(`${key}.${i}.amount`, h.amount, T.habitAmount)}${inp(`${key}.${i}.freq`, h.freq, T.habitFreq, 'text', 'inputmode="numeric"')}${inp(`${key}.${i}.days`, h.days, T.habitDays)}${full ? inp(`${key}.${i}.where`, h.where, T.wkWhere) : ''}</div></div>`;
   const habitRow = habitRowOf('habits');
@@ -1602,7 +1806,7 @@ function renderWeekOpen() {
       ${!hasBase() ? `<div class="banner">${T.needBaseWeek} <a class="lnk" href="#/base">${T.baseGo}</a></div>` : ''}
       ${lessons.length ? card(`<div class="ct">${T.fromDebrief}</div>${lessons.map(([l, v]) => `<p class="it"><b>${l}</b> ${esc(v)}</p>`).join('')}`, 'flat') : ''}
       ${card(`<div class="ct">${T.weekResult} ${tag(1)}</div><p class="hint">${T.weekResultHint}</p>${ta('result', m.result, '', 2)}
-        ${hasAchievement() ? `<p class="hint" style="margin-top:8px"><b>${T.achievementCard}:</b> ${esc(F().achievement)}</p>` : ''}`, '', 'result')}
+        ${hasAchievement() ? `<p class="hint" style="margin-top:8px"><b>${T.achievementCard}:</b> ${achLine()}</p>` : ''}`, '', 'result')}
       ${c2() ? card(`<div class="ct">${esc(T.c4.enTitle)} ${tag(0)}</div><p class="q">${esc(T.c4.enQ)}</p>${ta('c2n.energy', m.c2n.energy, T.writeHere, 2)}`) : ''}
       ${full ? card(`<div class="ct">${T.wkKeyTitle} ${tag(1)}</div><p class="hint">${T.wkKeyHint}</p>
         ${kwSrc ? `<p class="kw-src">${kwSrc === 'prev' ? T.wkKeyFromPrev : T.wkKeyFromBase}</p>` : ''}
@@ -1821,7 +2025,7 @@ function renderProgress() {
       <div class="week" role="img" aria-label="${T.openedClosedWeek}: ${s.both}">${s.wk.map((x, i) => `<span class="${x.k === t ? 't' : ''}"><i class="${x.d.opened_at && x.d.closed_at ? 'f' : x.d.opened_at ? 'h' : ''}"></i>${T.days[i]}</span>`).join('')}</div>
       ${s.openOnly ? `<p class="hint">${T.openedNotClosed(T.dayNames[parse(s.openOnly.k).getDay()])} <a class="lnk" href="#/close/${s.openOnly.k}">${T.closeNow}</a></p>` : ''}`)}
     ${s.wk.some((x) => x.d.opened_at) ? mirrorLink(s.ws) : ''}
-    ${hasAchievement() ? card(`<div class="ct">${T.achievementCard}</div><p class="it">${esc(F().achievement)}</p>
+    ${hasAchievement() ? card(`<div class="ct">${T.achievementCard}</div><p class="it">${achLine()}</p>
       ${lastNum ? achPath(D.weeks[lastNum].progress_at, D.weeks[lastNum].progress_goal) : ''}
       ${words.length ? `<p class="q">${T.achWordsTitle}</p>${words.map((k) => `<p class="it"><b>${esc(T.weekNum(weekNumber(k)))}:</b> ${esc(D.weeks[k].progress)}</p>`).join('')}` : ''}
       ${ad ? `<p class="hint">${T.daysLeft(daysBetween(t, ad))}</p>` : ''}`)
@@ -2042,7 +2246,7 @@ function renderBase() {
   shell(`${hd(firstName(), T.baseTitle)}
     ${missing.length === 1 ? `<div class="banner"><b>${T.missingOneTitle}</b>${T.baseMissingOne(T.baseParts[missing[0][0]])}</div>` : missing.length ? `<div class="banner">${T.baseMissingMany}</div>` : parts.some(([k]) => lockW(k)) ? '' : `<div class="banner soft">${T.baseFull}</div>`}
     ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}${lockW(k) && !ok ? `<small class="c2sub">${esc(T.c2.trackLater(lockW(k)))}</small>` : ''}</span><i role="img" class="${ok ? 'ok' : lockW(k) ? 'c2lk' : 'no'}" aria-label="${ok ? T.partFull : lockW(k) ? esc(T.c2.trackLater(lockW(k))) : T.partMissing}"></i></a>`).join(''))}
-    ${hasAchievement() ? card(`<div class="ct">${T.achievementLabel}</div><p class="ach">${esc(f.achievement)}</p>
+    ${hasAchievement() ? card(`<div class="ct">${T.achievementLabel}</div><p class="ach">${achLine(f.achievement, f.achievement_date)}</p>
       <div class="chips" style="margin-top:10px">${Object.entries(T.achievementChecks).map(([k, v]) => `<button type="button" disabled class="${(f.achievement_checks || {})[k] ? 'on' : ''}">${v}</button>`).join('')}</div>
       <a class="lnk" href="#/base/achievement">${T.edit}</a>`) : ''}
     ${c2() ? c3BaseCard() : ''}
@@ -2063,7 +2267,11 @@ function renderBasePart(part) {
   const c2h = c2() && part === 'achievement'; const c2ch = c2() && part === 'channels';
   if (c2h) { m.c2h = JSON.parse(JSON.stringify(ST('ach'))); m.c2h.opts = [...(m.c2h.opts || []), {}, {}, {}, {}].slice(0, 4); }
   if (c2ch) { m.c2c = JSON.parse(JSON.stringify(ST('chan'))); m.c2c.q = [...(m.c2c.q || []), '', '', ''].slice(0, 3); }
-  const save = (x) => { if (c2h || c2ch) { const { c2h: h, c2c: c, ...rest } = x; if (c2h) api.saveStep('ach', h); if (c2ch) api.saveStep('chan', c); return api.saveFoundation(rest); }
+  // מחזור 2 (שלב 4, 6.12): הבדיקה החוזרת של ההישג (achre) ובדיקות פעולת המפתח (keyc), משבוע 15
+  const c2r = c2h && wkOpen(15); const c2p = c2() && part === 'plan' && wkOpen(15);
+  if (c2r) { m.c2r = JSON.parse(JSON.stringify(ST('achre'))); m.c2r.a = [...(m.c2r.a || []), '', '', ''].slice(0, 3); }
+  if (c2p) { m.c2k = JSON.parse(JSON.stringify(ST('keyc'))); m.c2k.checks = m.c2k.checks || {}; }
+  const save = (x) => { if (c2h || c2ch || c2p) { const { c2h: h, c2c: c, c2r: r, c2k: kk, ...rest } = x; if (c2h) api.saveStep('ach', h); if (c2r) api.saveStep('achre', r); if (c2ch) api.saveStep('chan', c); if (c2p) api.saveStep('keyc', kk); return api.saveFoundation(rest); }
     if (!c2f) return api.saveFoundation(x); const { c2a, ...rest } = x; api.saveStep('area', c2a);
     if (SPEC_KEYS.some((k) => filled(c2a[k])) || filled(c2a.month)) rest.future_specific = specCompose(c2a); api.saveFoundation(rest); };
   const draw = () => {
@@ -2074,8 +2282,8 @@ function renderBasePart(part) {
       + card(`<div class="ct">${T.futureArea}</div>${inp('future_area', m.future_area, T.futureAreaPh)}
         <div class="ct" style="margin-top:14px">${T.futureSpecific}</div><p class="hint">${T.futureSpecificHint}</p>${ta('future_specific', m.future_specific, T.writeHere, 6)}`) + lessonLinks('future');
     if (part === 'achievement') body = (c2h ? achDirCard(m) : '') + card(`<div class="ct">${T.achievementLabel} ${tag(1)} ${helpBtn('achievement')}</div><p class="hint">${T.achievementHint}</p>${ta('achievement', m.achievement, c2h ? T.c4.achPh : '', 3)}${c2h && !wkOpen(10) ? `<p class="hint">${esc(T.c4.firstNote)}</p>` : ''}
-        <p class="q">${T.achievementDate}</p><p class="hint ${m.achievement_date && m.achievement_date < today() ? 'warn' : ''}">${T.achievementDateHint}</p>${inp('achievement_date', m.achievement_date, '', 'date')}`, '', 'ach')
-      + (c2h ? achFineCard(m) : '') + card(`<div class="ct">${T.achievementChecksTitle}</div><p class="hint">${T.checksHint}</p>
+        <p class="q">${T.achievementDate}</p><p class="hint ${m.achievement_date && m.achievement_date < today() ? 'warn' : ''}">${T.achievementDateHint}</p>${inp('achievement_date', m.achievement_date, '', 'date')}${c2h ? calBtnHtml() : ''}`, '', 'ach')
+      + (c2r ? achReCard(m) : '') + (c2h ? achFineCard(m) : '') + card(`<div class="ct">${T.achievementChecksTitle}</div><p class="hint">${T.checksHint}</p>
         <div class="chips" id="chk">${Object.entries(T.achievementChecks).map(([k, v]) => `<button type="button" aria-pressed="${!!m.achievement_checks[k]}" class="${m.achievement_checks[k] ? 'on' : ''}" data-c="${k}">${v}</button>`).join('')}</div>
         <details class="qs"><summary>${T.achievementQuestionsTitle}</summary><ol>${T.achievementQuestions.map((q) => `<li>${q}</li>`).join('')}</ol></details>`) + lessonLinks('achievement');
     if (part === 'plan') {
@@ -2088,7 +2296,7 @@ function renderBasePart(part) {
         + (levelOf() !== 'full' && !(c2() && wkOpen(15)) ? '' : (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
           return card(`<div class="ct">${T.kbTitle}</div><p class="hint">${opts.length ? T.kbHint : T.kbEmpty}</p>
             ${opts.length ? `<div class="chips kopts" id="kbopts">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" class="${o === cur ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
-            ${inp('key_action_base', opts.includes(cur) ? '' : cur, T.kbOwnPh, 'text', 'id="kbown"')}`, 'kbcard', 'kb'); })())
+            ${inp('key_action_base', opts.includes(cur) ? '' : cur, T.kbOwnPh, 'text', 'id="kbown"')}`, 'kbcard', 'kb'); })()) + (c2p ? keyCheckCard(m) : '')
         + lessonLinks('plan');
     }
     if (part === 'channels') body = `<p class="hint">${T.channelsHint} ${helpBtn('channels')}</p>` + Object.entries(T.planChannels).map(([k, c]) => card(`<div class="ct">${c.name}</div><p class="hint">${c.q}</p>
@@ -2096,6 +2304,8 @@ function renderBasePart(part) {
     shell(`${hd(T.baseTitle, T.baseParts[part] || '', ['future', 'achievement', 'plan', 'channels'].includes(part) ? part : '')}${body}${fbSlot({ future: 'st3', achievement: 'st13', plan: 'st15', channels: 'st16' }[part])}
       <button class="btn" id="done">${T.saveBase}</button><a class="btn2" href="#/base">${T.backBase}</a>`, 'base');
     const flushNow = bindForm(m, save);
+    $('#c5cal')?.addEventListener('click', () => { flushNow(); icsDownload(m.achievement_date, m.achievement); });
+    $('#kcchk')?.addEventListener('click', (e) => { const b = e.target.closest('[data-kc]'); if (!b) return; const k = b.dataset.kc; m.c2k.checks[k] = !m.c2k.checks[k]; b.classList.toggle('on', !!m.c2k.checks[k]); b.setAttribute('aria-pressed', !!m.c2k.checks[k]); save(m); });
     $$('[data-add]').forEach((b) => b.addEventListener('click', () => { flushNow(); const k = b.dataset.add; m[k].push({}); draw(); $(`[data-k="${k}.${m[k].length - 1}.text"]`)?.focus(); }));
     $$('[data-del]').forEach((b) => b.addEventListener('click', () => { flushNow(); const [k, i] = b.dataset.del.split('.'); m[k].splice(+i, 1); save(m); draw(); }));
     // בחירת פעולת המפתח בבסיס: לחיצה בוחרת, לחיצה שנייה מבטלת. כתיבה חופשית מחליפה את הבחירה
