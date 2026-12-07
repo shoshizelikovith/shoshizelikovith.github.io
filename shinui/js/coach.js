@@ -6,6 +6,9 @@
  *   Coach.button()          -> אלמנט כפתור מוכן
  *   Coach.mount(el)         -> בודק זכאות, ואם כן מוסיף את הכפתור ל-el. מחזיר Promise<boolean>
  *   Coach.open() / Coach.close()
+ *   Coach.stageFeedback({ stage })  משוב לשלב (מחזור 2). פותחת את חלון השיחה עם התשובה, וההמשך באותה שיחה
+ *   Coach.diagLetter()              מכתב האבחון (מחזור 2). המכתב נשמר בשרת ב-c2_steps.diag.coach_letter, ונשלח אירוע coach:letter
+ *   Coach.mountStage(el, { letter }) מציב כפתור במקום .coach-fb או .coach-letter (אחרי checkAvailable). Coach.setNoConsent(true) = בלי מסך אישור (מחזור 2)
  *
  * כל הטקסטים שרואים על המסך נמצאים באובייקט TXT למטה (עברית נקבה, עברית זכר, ספרדית), כדי שהכותבת של שושי תחליף אותם במקום אחד.
  * השפה ולשון הפנייה נקבעות כמו באפליקציה (lang של ה-html ו-ls-g), או ידנית: Coach.init({ lang: 'es', gender: 'm' }).
@@ -49,6 +52,13 @@
       errCap: 'ניצלת החודש את כל זמן ההתייעצות עם המאמנת. היא חוזרת אלייך בתחילת החודש הבא.',
       errDaily: 'הגעת למספר ההודעות היומי למאמנת. מחר אפשר להמשיך.',
       errTooLong: 'ההודעה ארוכה מדי. אפשר לקצר קצת?',
+      // מחזור 2 (7.12): משוב לשלב ומכתב האבחון. הודעות stage_empty ו-need_own_letter מהשרת מוצגות כפי שהן, אלה גיבוי. טיוטה, לכותבת
+      errStageEmpty: 'עוד אין כאן מה לתת עליו משוב. אחרי שתכתבי, אפשר לחזור.',
+      errNeedLetter: 'קודם כותבים את הפתיח של המכתב שלך, ואז המאמנת מצטרפת.',
+      errBadStage: 'המשוב על השלב הזה עוד לא זמין.',
+      letterBtn: 'לקבל מכתב מהמאמנת',
+      letterTitle: 'מכתב מהמאמנת',
+      letterMore: 'לדבר עם המאמנת על המכתב',
     },
     hem: {
       consentTitle: 'לפני שמתחילים',
@@ -58,6 +68,8 @@
       youSaid: 'אתה',
       errUnauthorized: 'ההתחברות פגה. צא וחזור לאפליקציה.',
       errCap: 'ניצלת החודש את כל זמן ההתייעצות עם המאמנת. היא חוזרת אליך בתחילת החודש הבא.',
+      errStageEmpty: 'עוד אין כאן מה לתת עליו משוב. אחרי שתכתוב, אפשר לחזור.',
+      errNeedLetter: 'קודם כותבים את הפתיח של המכתב שלך, ואז המאמנת מצטרפת.',
     },
     es: {
       entryButton: 'Consultar con tu coach',
@@ -87,6 +99,12 @@
       errCap: 'Este mes ya usaste todo el tiempo de consulta con tu coach digital. Vuelve a estar contigo a comienzos del mes que viene.',
       errDaily: 'Llegaste al número de mensajes de hoy con tu coach digital. Mañana puedes continuar.',
       errTooLong: 'El mensaje es demasiado largo. ¿Puedes acortarlo un poco?',
+      errStageEmpty: 'Todavía no hay nada para comentar aquí. Cuando escribas algo, puedes volver.',
+      errNeedLetter: 'Primero escribe el comienzo de tu carta, y luego tu coach se suma.',
+      errBadStage: 'El comentario sobre este paso todavía no está disponible.',
+      letterBtn: 'Recibir una carta de tu coach',
+      letterTitle: 'Carta de tu coach',
+      letterMore: 'Hablar con tu coach sobre la carta',
     },
   };
   // השפה והלשון הנוכחיות. נקראות בכל גישה לטקסט, כך שמעבר שפה באפליקציה נתפס מיד
@@ -119,6 +137,7 @@
     lang: '', // 'es' | 'he'. ריק = לפי האפליקציה
     gender: '', // 'm' | 'f'. ריק = לפי האפליקציה
     fetchImpl: null, // לבדיקות (הדמו מזריק כאן שרת מדומה)
+    noConsent: false, // מחזור 2: האישור הוא החתימה על מדיניות הפרטיות במייל, ולכן אין מסך אישור לפני השיחה (6.12 לילה)
   };
   const endpoint = () => cfg.endpoint || cfg.supabaseUrl + '/functions/v1/coach';
   const doFetch = (u, o) => (cfg.fetchImpl || window.fetch.bind(window))(u, o);
@@ -178,6 +197,7 @@
       network: COACH_T.errNetwork, timeout: COACH_T.errTimeout, server_error: COACH_T.errServer, unauthorized: COACH_T.errUnauthorized,
       cap_reached: COACH_T.errCap, daily_limit: COACH_T.errDaily, too_long: COACH_T.errTooLong,
       disabled: COACH_T.errNotAllowed, not_in_pilot: COACH_T.errNotAllowed, no_profile: COACH_T.errNotAllowed, no_access: COACH_T.errNotAllowed,
+      stage_empty: COACH_T.errStageEmpty, need_own_letter: COACH_T.errNeedLetter, bad_stage: COACH_T.errBadStage,
     })[code] || COACH_T.errServer;
   }
 
@@ -213,6 +233,10 @@
   // ===================== עיצוב (מקדים coach-, מסתמך על המשתנים והמחלקות של האפליקציה) =====================
   const CSS = `
 .coach-entry{margin:6px 0 14px}
+.coach-letterbox{margin:6px 0 10px;padding:14px 16px;border-radius:16px;background:var(--paper,#FAF8F2);box-shadow:0 1px 0 var(--line,rgba(13,18,44,.1)),0 6px 14px -10px rgba(13,18,44,.3)}
+.coach-letterbox .ct{font-weight:700;color:var(--plum,#A62F7D);margin-bottom:6px}
+.coach-letterbox p{font-size:17px;line-height:1.6}
+.coach-letterbox p+p{margin-top:10px}
 .modal.coach-modal{z-index:70;align-items:stretch;background:var(--cream,#F2EEE3)}
 .modal.coach-modal .coach-sheet{display:flex;flex-direction:column;width:100%;max-width:none;height:100%;max-height:none;border-radius:0;padding:0;overflow:hidden;background:var(--cream,#F2EEE3)}
 .coach-hd{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line,rgba(13,18,44,.1));flex:none}
@@ -303,11 +327,13 @@
   }
 
   // ===================== תצוגה =====================
-  function open() {
+  function open(opt) {
     ensureCss();
     if (V) { V.ta && V.ta.focus(); return; }
     const owner = getUserId();
     if (S.owner !== owner) { S.msgs = []; S.convId = null; S.loaded = false; S.blocked = null; S.note = null; S.owner = owner; }
+    // משוב לשלב או מכתב: שיחה חדשה שמתחילה מהתשובה, בלי לטעון את ההיסטוריה
+    if (opt && opt.fresh) { S.msgs = []; S.convId = null; S.loaded = true; S.note = null; S.deepArmed = false; }
     const opener = document.activeElement;
     const root = document.createElement('div');
     root.className = 'modal coach-modal';
@@ -344,7 +370,7 @@
       vv.addEventListener('resize', V.vvHandler); vv.addEventListener('scroll', V.vvHandler);
     }
 
-    if (!hasConsent()) { showConsent(); return; }
+    if (!hasConsent() && !cfg.noConsent) { showConsent(); return; }
     startChat();
   }
 
@@ -452,7 +478,7 @@
   function renderLog(toBottom, focusLastTop) {
     if (!V || !V.log) return;
     let h = '';
-    if (!S.msgs.length) h += '<div class="coach-msg a"><span class="coach-who">' + esc(COACH_T.coachSaid) + '</span>' + renderText(COACH_T.welcome) + '</div>';
+    if (!S.msgs.length && !S.busy) h += '<div class="coach-msg a"><span class="coach-who">' + esc(COACH_T.coachSaid) + '</span>' + renderText(COACH_T.welcome) + '</div>';
     h += S.msgs.map(msgHtml).join('');
     if (S.busy) {
       h += '<div class="coach-msg a coach-typing" role="status"><span class="coach-sr">' + esc(COACH_T.typing) + '</span><span class="coach-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
@@ -514,6 +540,69 @@
     if (V) { renderLog(true); renderNote(); syncControls(); autoGrow(); if (V.ta && !V.ta.disabled) V.ta.focus({ preventScroll: true }); }
   }
 
+  // ===================== מחזור 2: משוב לשלב ומכתב האבחון (7.12) =====================
+  // פותחות את חלון השיחה, מחכות לתשובה מהשרת ומציגות אותה. ההמשך הוא שיחה רגילה עם אותו conversation_id (submit).
+  // stage_empty, need_own_letter: הודעת השרת מוצגת כפי שהיא (אם היא בשפת המסך). bad_stage, שגיאה, מכסה וחסימה: כמו בשיחה רגילה
+  async function serverTurn(body, onOk) {
+    if (S.busy) { open(); return false; }
+    if (!hasConsent() && !cfg.noConsent) { open(); return false; }
+    open({ fresh: true });
+    S.busy = true; S.slow = false;
+    if (V && V.log) { renderLog(true); renderNote(); syncControls(); }
+    const slowTimer = setTimeout(() => { S.slow = true; if (S.busy) renderLog(true); }, 12000);
+    const L = look();
+    const r = await callApi(endpoint(), { method: 'POST', body: Object.assign({}, body, { lang: L.lang, gender: L.lang === 'es' ? 'f' : (L.male ? 'm' : 'f') }) });
+    clearTimeout(slowTimer);
+    S.busy = false; S.slow = false;
+    if (r.ok && r.data && r.data.reply) {
+      S.convId = r.data.conversation_id || S.convId;
+      S.msgs = [{ role: 'assistant', content: r.data.reply }];
+      if (onOk) { try { onOk(r.data); } catch (e) { /* ignore */ } }
+      if (V && V.log) { renderLog(true, true); renderNote(); syncControls(); }
+      return true;
+    }
+    const code = r.code || 'server_error';
+    if (BLOCK[code]) S.blocked = { message: errText(code, r.message) }; else S.note = { text: errText(code, r.message) };
+    if (V && V.log) { renderLog(true); renderNote(); syncControls(); }
+    return false;
+  }
+  function stageFeedback(o) {
+    const stage = o && o.stage;
+    if (!stage || !/^st\d+$/.test(stage)) return Promise.resolve(false);
+    return serverTurn({ mode: 'stage_feedback', stage });
+  }
+  function diagLetter() {
+    return serverTurn({ mode: 'diag_letter' }, (d) => {
+      const text = d.letter || d.reply;
+      try { window.dispatchEvent(new CustomEvent('coach:letter', { detail: { text, at: d.saved_at || null, conversation_id: d.conversation_id || null } })); } catch (e) { /* ignore */ }
+    });
+  }
+  // מציבה כפתור במקום המוסתר שהאפליקציה השאירה (.coach-fb לכל שלב, .coach-letter רק ל-st1). opts.letter = המכתב השמור { text }
+  async function mountStage(el, opts) {
+    if (!el) return false;
+    const ok = await checkAvailable();
+    if (!ok || !el.isConnected) return false;
+    ensureCss();
+    const stage = el.getAttribute('data-stage') || '';
+    const isLetter = el.classList.contains('coach-letter');
+    if (isLetter && stage !== 'st1') return false;
+    const saved = isLetter && opts && opts.letter && opts.letter.text ? opts.letter.text : '';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn2 coach-entry coach-stagebtn';
+    b.textContent = isLetter ? (saved ? COACH_T.letterMore : COACH_T.letterBtn) : COACH_T.entryButton;
+    b.addEventListener('click', () => { if (isLetter) diagLetter(); else stageFeedback({ stage }); });
+    el.textContent = '';
+    if (saved) {
+      const box = document.createElement('div');
+      box.className = 'coach-letterbox'; box.setAttribute('dir', dirOf());
+      box.innerHTML = '<div class="ct">' + esc(COACH_T.letterTitle) + '</div>' + renderText(saved);
+      el.appendChild(box);
+    }
+    el.appendChild(b);
+    el.hidden = false;
+    return true;
+  }
+
   // ===================== ממשק ציבורי =====================
   function button() {
     ensureCss();
@@ -536,5 +625,6 @@
     availPromise = null;
   }
 
-  window.Coach = { __v: 1, init, mount, open, close, button, checkAvailable, T: COACH_T };
+  function setNoConsent(v) { cfg.noConsent = !!v; }
+  window.Coach = { __v: 2, init, mount, open, close, button, checkAvailable, stageFeedback, diagLetter, mountStage, setNoConsent, T: COACH_T };
 })();

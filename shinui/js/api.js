@@ -66,6 +66,16 @@ async function ensureFresh() {
 // ===== תור כתיבה =====
 let queue = LS.get(K.queue, []);
 let flushing = false;
+async function keepCoachLetter(op) {
+  const uid = session && session.user && session.user.id;
+  const r = await http(`/rest/v1/c2_steps?user_id=eq.${uid}&step=eq.diag&select=data`);
+  const srv = r && r[0] && r[0].data && r[0].data.coach_letter;
+  if (!srv) return;
+  const d = op.row.data || {};
+  if (d.coach_letter && String(d.coach_letter.at || '') >= String(srv.at || '')) return;
+  op.row = { ...op.row, data: { ...d, coach_letter: srv } };
+  if (cache && cache.steps && cache.steps.diag && !cache.steps.diag.coach_letter) { cache.steps.diag = { ...cache.steps.diag, coach_letter: srv }; saveCache(); }
+}
 // פעולות שנשלחו לאחרונה, עם הזמן שבו השרת אישר אותן (6.12). load() ממזג מחדש כל מה שאושר אחרי שהקריאה מהשרת התחילה,
 // כי ייתכן שהקריאה ראתה את המצב שלפני הכתיבה. בלי זה, חזרה לאפליקציה אחרי הרקע הציגה טופס ריק, והקלדה נוספת דרסה בשרת
 let sent = [];
@@ -84,6 +94,8 @@ async function flush() {
       const op = queue[0];
       await ensureFresh();
       if (op.kind === 'upsert') {
+        // מכתב המאמנת (7.12): השרת כותב אותו ל-c2_steps.diag.coach_letter. לפני כל כתיבה של האבחון קוראים מחדש מהשרת ושומרים את המכתב, כדי שעותק מקומי ישן לא ימחק אותו
+        if (op.table === 'c2_steps' && op.row && op.row.step === 'diag') await keepCoachLetter(op);
         await http(`/rest/v1/${op.table}?on_conflict=${op.conflict}`, { method: 'POST', body: op.row, prefer: 'resolution=merge-duplicates,return=minimal', keep: true });
       } else if (op.kind === 'patch') {
         await http(`/rest/v1/${op.table}?${op.filter}`, { method: 'PATCH', body: op.row, prefer: 'return=minimal', keep: true });
@@ -227,7 +239,7 @@ export const api = {
         if (q.table === 'weeks') fresh.weeks[q.row.week_start] = { ...(fresh.weeks[q.row.week_start] || {}), ...q.row };
         if (q.table === 'foundation') fresh.foundation = { ...fresh.foundation, ...q.row };
         if (q.table === 'profiles') fresh.profile = { ...fresh.profile, ...q.row };
-        if (q.table === 'c2_steps') fresh.steps[q.row.step] = q.row.data;
+        if (q.table === 'c2_steps') fresh.steps[q.row.step] = q.row.step === 'diag' && fresh.steps.diag && fresh.steps.diag.coach_letter && !(q.row.data || {}).coach_letter ? { ...q.row.data, coach_letter: fresh.steps.diag.coach_letter } : q.row.data; // מכתב המאמנת שבשרת לא נעלם מהתצוגה בזמן שכתיבה ממתינה
       });
       cache = fresh; saveCache();
       http(`/rest/v1/profiles?id=eq.${uid}`, { method: 'PATCH', body: { last_seen_at: new Date().toISOString() }, prefer: 'return=minimal' }).catch(() => {});
@@ -262,6 +274,10 @@ export const api = {
   saveDay(day, obj) {
     cache.days[day] = { ...(cache.days[day] || {}), ...obj, day }; saveCache();
     if (LIVE) enqueue({ key: 'day:' + day, kind: 'upsert', table: 'days', conflict: 'user_id,day', row: { ...(queue.find((q) => q.key === 'day:' + day) || {}).row, ...obj, day, user_id: session.user.id } }); // רק השדות שהשתנו, כדי לא לדרוס שינוי ממכשיר אחר
+  },
+  // מכתב המאמנת (7.12): השרת כבר שמר אותו. מעדכנים רק את העותק המקומי, בלי כתיבה לשרת
+  setCoachLetter(letter) {
+    cache.steps = cache.steps || {}; cache.steps.diag = { ...(cache.steps.diag || {}), coach_letter: letter }; saveCache();
   },
   // מחזור 2, שלב 1 (6.12): מילוי של שלב שבועי (diag, vis) נשמר כשדה JSON אחד, תמיד במלואו
   saveStep(step, data) {

@@ -233,6 +233,7 @@ function shell(body, tab, { wide = false } = {}) {
     shell.last = location.hash; window.scrollTo(0, 0); root.scrollTop = 0;
     const h = $('h1', root); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
   }
+  wireCoachSlots();
 }
 // כותרת מסך, עם אייקון נייר שמבדיל בין המסכים (12.11, לאישור שושי)
 const hd = (small, title, icon = '') => `<header class="hd${icon ? ' has-ico' : ''}"><div class="hd-tx">${small ? `<small>${esc(small)}</small>` : ''}<h1>${esc(title)}</h1></div>${icon ? `<img class="hd-ico" src="img/icons/${icon}.png" width="84" height="84" alt="" aria-hidden="true">` : ''}</header>`;
@@ -676,9 +677,27 @@ function mountCoach() {
 function coachInit() {
   const C = window.Coach; const uid = (api.user() || {}).id;
   if (!C || !uid || !api.live) return false;
+  C.setNoConsent(c2()); // מחזור 2: בלי מסך אישור, האישור הוא החתימה על מדיניות הפרטיות במייל (6.12 לילה)
   if (uid !== coachUid) { C.init({ getToken: () => api.token(), supabaseUrl: CONFIG.SUPABASE_URL, anonKey: CONFIG.SUPABASE_ANON_KEY, userId: uid }); coachUid = uid; coachNoAt = 0; }
   return true;
 }
+// מחזור 2 (7.12): משוב לשלב (.coach-fb בכל שלב) ומכתב האבחון (.coach-letter ב-st1). נחשפים רק במחזור 2 וכשהשרת מאשר שהמאמנת זמינה לה (checkAvailable).
+// המכתב השמור (c2_steps.diag.coach_letter) מוצג במקום שלו, והכתיבה של האבחון לא דורסת אותו (api.js, keepCoachLetter)
+function wireCoachSlots() {
+  try {
+    if (!c2() || !api.live || !window.Coach) return;
+    const els = $$('.coach-fb, .coach-letter', root); if (!els.length) return;
+    if (!coachInit()) return;
+    if (coachNoAt && Date.now() - coachNoAt < 10 * 60e3) return;
+    const letter = ST('diag').coach_letter;
+    els.forEach((el) => window.Coach.mountStage(el, { letter }).then((ok) => { if (!ok && !el.classList.contains('coach-letter')) coachNoAt = Date.now(); }).catch(() => {}));
+  } catch {}
+}
+window.addEventListener('coach:letter', (e) => {
+  const d = (e && e.detail) || {}; if (!d.text) return;
+  api.setCoachLetter({ text: d.text, at: d.at || new Date().toISOString(), conversation_id: d.conversation_id || null });
+  wireCoachSlots();
+});
 // קישור ישיר #/coach (6.12): מציג את ״היום״ ופותח את המאמנת אם היא זמינה לה. אחרת נשאר ב״היום״ בשקט
 function renderCoachRoute() {
   history.replaceState(null, '', location.pathname + location.search + '#/today'); shell.last = location.hash;
@@ -711,7 +730,7 @@ function needList(k) {
 }
 // null = פתוח. { week } = השבוע עוד לא נפתח. { k, need } = חסר הבסיס שהחלק נבנה עליו
 function gate(k) { if (!c2()) return null; const w = WEEK_OF[k]; if (w && !wkOpen(w)) return { week: w }; const need = needList(k); return need.length ? { k, need } : null; }
-const fbSlot = (stage) => (c2() ? `<div class="coach-fb" data-stage="${stage}" hidden></div>` : ''); // מקום לכפתור ״משוב מהמאמנת״ - מוסתר, לא מחובר לשרת עד שמבנה הבקשה יתואם
+const fbSlot = (stage) => (c2() ? `<div class="coach-fb" data-stage="${stage}" hidden></div>` : ''); // מקום לכפתור ״להתייעץ עם המאמנת״ (משוב לשלב). מוסתר עד ש-wireCoachSlots מאשרת שהמאמנת זמינה (7.12)
 const lessonUrl = (n) => `lessons/#/l/${n}`;
 const DO_HREF = { diag: '#/diag', vis: '#/vis', beings: '#/beings', morning: '#/morning', area: '#/base/future', deep: '#/deep', peak: '#/peak', letter: '#/letter', wplan: '#/wplan', wsum: '#/wsum', gap: '#/gap', gapm: '#/gapm', achRe: '#/base/achievement', keyc: '#/base/plan', future: '#/base/future', guide: '#/being-guide', open: '#/open', close: '#/close', refine: '#/refine/open', achievement: '#/base/achievement', plan: '#/base/plan', channels: '#/base/channels', level: '#/settings', note: '#/week/open', debrief: '#/week/close', collection: '#/collection/insight' };
 const WEEK_DO = { 1: ['diag'], 2: ['vis', 'future'], 3: ['morning', 'beings', 'guide'], 4: ['morning', 'area'], 5: ['morning', 'deep', 'peak', 'letter'], 6: ['guide', 'wplan', 'open', 'close', 'wsum'], 7: ['wplan', 'open', 'close', 'refine', 'wsum'], 8: ['achievement', 'wplan', 'open', 'close', 'wsum'], 9: ['achievement', 'wplan', 'open', 'close', 'wsum'], 10: ['plan', 'wplan', 'open', 'close', 'wsum'], 11: ['channels', 'wplan', 'open', 'close', 'wsum'], 12: ['level', 'note', 'open', 'close'], 13: ['debrief', 'note'], 14: ['debrief', 'note'], 15: ['achRe', 'level', 'keyc', 'note'], 16: ['gap', 'open', 'close', 'debrief'], 17: ['gap', 'open', 'close', 'debrief'], 18: ['gap', 'open', 'close', 'debrief'], 19: ['gap', 'open', 'close', 'debrief'], 20: ['gap', 'open', 'close', 'debrief'], 25: ['gapm', 'gap', 'open', 'close', 'debrief'] }; // 16-20 ו-25: שלב 4
