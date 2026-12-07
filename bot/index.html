@@ -555,6 +555,20 @@ qEl.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!matchMedia
 
 /* תשובה של הבוט מגיעה עם האווטר לצידה, שאלה של התלמידה לבד */
 /* המודל לפעמים משאיר כוכביות של הדגשה. הן לא מעוצבות כאן, אז מנקים. */
+/* רשת ביטחון: חשיבה פנימית באנגלית שהגיעה בתוך תשובה לא מוצגת. אותו כלל כמו dropThinking_ במנוע. */
+function dropThinking(t){
+  const s=String(t).replace(/<(thinking|reasoning|scratchpad)>[\s\S]*?<\/\1>/gi,'').replace(/^\s*[\u3000-\u9FFF]+\s*/,'');
+  const run=/(?:[A-Za-z\u0400-\u04FF]+(?:['\u2019][A-Za-z]+)?[^A-Za-z\u0400-\u04FF\u0590-\u05FF]+){3}[A-Za-z\u0400-\u04FF]+/;
+  const lines=s.split('\n');
+  const bad=lines.map(l=>/[\u0590-\u05FF]|[A-Za-z]/.test(l) && (run.test(l) || (l.match(/[A-Za-z\u0400-\u04FF]{2,}/g)||[]).length>=6));
+  const last=bad.lastIndexOf(true);
+  if(last<0) return s;
+  const after=lines.slice(last+1).join('\n');
+  if((after.match(/[\u0590-\u05FF]/g)||[]).length>=15) return after.replace(/^[\s`]+/,'');
+  const rest=lines.filter((l,i)=>!bad[i]).join('\n').trim();
+  return /[\u0590-\u05FF]/.test(rest) ? rest : String(t);
+}
+
 function clean(t){
   return String(t)
     .replace(/\*\*(.+?)\*\*/g,'$1')
@@ -655,7 +669,7 @@ async function saveInsightPlain(text,btn){
 }
 
 function add(text,cls){
-  text=clean(text);
+  text=clean(cls==='me' ? text : dropThinking(text));
   if(cls==='me'){
     const d=document.createElement('div');
     d.className='msg me'; d.textContent=text;
@@ -701,7 +715,7 @@ form.addEventListener('submit',async e=>{
   row.appendChild(img); row.appendChild(dots);
   chat.appendChild(row); chat.scrollTop=chat.scrollHeight;
 
-  const payload={who,mail,token:getTok(),q,history:history.slice(-61,-1),
+  const payload={who,mail,token:getTok(),q,history:history.slice(-61,-1).map(m=>m.role==='assistant'?{role:m.role,content:dropThinking(m.content)}:m),
       private:document.querySelector('input[name=priv]:checked').value==='1'};
 
   const j=await callAsk(payload);
@@ -713,6 +727,7 @@ form.addEventListener('submit',async e=>{
     sendBtn.disabled=false; return;
   }
   if(j&&j.a){
+    j.a=dropThinking(j.a);
     add(j.a,'bot');
     history.push({role:'assistant',content:j.a});
     if(j.course) courseLabel=j.course;
@@ -801,6 +816,6 @@ async function callAsk(payload){
   return null;
 }
 </script>
-<script>var BOT_BUILD='BOTCHAN-142452';</script>
+<script>var BOT_BUILD='BOTCHAN-203213';</script>
 </body>
 </html>
