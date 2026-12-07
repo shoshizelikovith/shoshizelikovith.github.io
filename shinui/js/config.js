@@ -9,6 +9,7 @@ export const CONFIG = {
   ZOOM_WHEN: 'יום ראשון · 10:15',   // שושי 12.11: השידור ביום ראשון ב-10:15 בבוקר. אם משתנה - לעדכן כאן וגם במצגת
   RECORDINGS_LINK: '',    // תיקיית ההקלטות
   TERMS_LINK: '',
+  PRIVACY_LINK: '',       // מדיניות הפרטיות המלאה (מחזור 2, מסך ״לפני שנכנסים״). ריק = בלי קישור, עד שיש כתובת (7.12)
   OFFER_DEADLINE: '2026-11-27',  // המחיר המיוחד עד שישי 27.11 בשעה 12:00 (שושי 12.11)
   OFFER_LINK: { graduate: 'https://shoshizelikovith.com/moadon/#offer', club: 'https://shoshizelikovith.com/moadon/haverot/#offer', other: 'https://shoshizelikovith.com/moadon/#offer' },  // 21.11: ישר לאזור ההצטרפות בדף
   // הדפים כקובץ, למי שהדף לא נפתח לה (שושי 21.11). נוצרו מהדפים החיים ב-21.11 - לעדכן אם הדף משתנה

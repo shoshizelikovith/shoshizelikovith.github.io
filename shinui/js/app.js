@@ -494,14 +494,14 @@ function renderTerms() {
   const m = { full_name: P().full_name || '', share: null, kind: P().self_kind || (P().kind !== 'other' ? P().kind : null), level: levelOf() };
   root.innerHTML = `<main class="app"><div class="login">${logoImg()}${hd('', T.termsTitle)}
     <section class="card">
-      <ul class="lstx">${T.termsLines.map((l) => `<li class="it" style="margin-bottom:8px">${l}</li>`).join('')}</ul>
+      <ul class="lstx">${(c2() ? T.termsLinesC2 : T.termsLines).map((l) => `<li class="it" style="margin-bottom:8px">${l}</li>`).join('')}</ul>
       <label class="q" for="nm">${T.nameLabel}</label><input id="nm" type="text" autocomplete="name" value="${esc(m.full_name)}">
       <p class="q">${T.kindQ}</p>${seg('kind', m.kind, Object.entries(T.kinds))}
       <p class="q">${T.levelQ}</p>${levelPick(m.level)}
-      <p class="q">${T.shareQ}</p>${seg('share', null, [['yes', T.shareYes], ['no', T.shareNo]])}
-      <p class="hint">${T.shareNote}</p>
+      ${c2() ? '' : `<p class="q">${T.shareQ}</p>${seg('share', null, [['yes', T.shareYes], ['no', T.shareNo]])}
+      <p class="hint">${T.shareNote}</p>`}
       <label class="agree"><input type="checkbox" id="ag"> ${T.termsAgree}</label>
-      ${CONFIG.TERMS_LINK ? `<a href="${esc(CONFIG.TERMS_LINK)}" target="_blank" rel="noopener">${T.termsLink}</a>` : ''}
+      ${c2() ? (CONFIG.PRIVACY_LINK ? `<a href="${esc(CONFIG.PRIVACY_LINK)}" target="_blank" rel="noopener">${T.termsLinkC2}</a>` : '') : CONFIG.TERMS_LINK ? `<a href="${esc(CONFIG.TERMS_LINK)}" target="_blank" rel="noopener">${T.termsLink}</a>` : ''}
       <p class="err" id="er" role="alert" hidden></p>
       <button class="btn" id="go">${T.enter}</button>
     </section></div></main>`;
@@ -509,7 +509,7 @@ function renderTerms() {
   $('#go').addEventListener('click', () => {
     const er = $('#er');
     if (!$('#ag').checked) { er.textContent = T.mustAgree; er.hidden = false; return; }
-    api.saveProfile({ full_name: $('#nm').value.trim(), share_journal: m.share === 'yes', self_kind: m.kind || null, level: m.level || 'being', terms_at: new Date().toISOString() });
+    api.saveProfile({ full_name: $('#nm').value.trim(), share_journal: c2() ? true : m.share === 'yes', self_kind: m.kind || null, level: m.level || 'being', terms_at: new Date().toISOString() });
     go(m.level === 'full' ? '#/base' : '#/today');
   });
 }
@@ -2522,7 +2522,7 @@ function renderSettings() {
   const p = P();
   shell(`${hd('', T.settingsTitle, 'settings')}
     ${card(`<label class="q" for="nm">${T.myName}</label><input id="nm" type="text" value="${esc(p.full_name)}">`)}
-    ${card(`<div class="ct">${p.share_journal ? T.shareStatusOn : T.shareStatusOff}</div><button class="btn2" id="sh">${p.share_journal ? T.shareToggleOn : T.shareToggleOff}</button>`)}
+    ${c2() ? '' : card(`<div class="ct">${p.share_journal ? T.shareStatusOn : T.shareStatusOff}</div><button class="btn2" id="sh">${p.share_journal ? T.shareToggleOn : T.shareToggleOff}</button>`)}
     ${card(`<div class="ct">${T.levelSettingsTitle}</div>${levelPick(levelOf())}<p class="hint">${T.levelSettingsHint}</p>`)}
     ${WFB_ON ? card(`<div class="ct">${T.fbSettingsTitle}</div><p class="hint">${fbActive() ? T.fbOnStatus : T.fbOffStatus}</p><div class="btnrow"><button class="btn2" id="wfb">${fbActive() ? T.fbTurnOff : T.fbTurnOn}</button>${WFB().length ? `<a class="btn2" href="#/reflect">${T.fbNav}</a>` : ''}</div>`) : ''}
     ${card(`<div class="ct">${T.langTitle}</div>${seg('lang', curL, [['he', 'עברית'], ['es', 'Español']])}`)}
@@ -2535,7 +2535,7 @@ function renderSettings() {
     <button class="btn2" id="out">${T.logout}</button>
     <p class="hint" style="text-align:center">${esc(p.email || '')}</p>`, '');
   let t; $('#nm').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => api.saveProfile({ full_name: e.target.value.trim() }), 700); });
-  $('#sh').addEventListener('click', () => { api.saveProfile({ share_journal: !p.share_journal }); toast(T.saved); renderSettings(); });
+  $('#sh')?.addEventListener('click', () => { api.saveProfile({ share_journal: !p.share_journal }); toast(T.saved); renderSettings(); });
   const lv = { level: levelOf(), gender: p.gender === 'm' ? 'm' : 'f', lang: curL }; bindForm(lv, () => {});
   $('#wfb')?.addEventListener('click', () => { api.saveProfile({ weekly_fb: fbActive() ? 'off' : 'on' }); toast(T.saved); renderSettings(); });
   $('[data-seg="lang"]').addEventListener('pick', (e) => { api.saveProfile({ lang: e.detail }); applyLook(curG, e.detail); renderSettings(); toast(T.saved); });

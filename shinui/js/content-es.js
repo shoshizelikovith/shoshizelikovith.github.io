@@ -29,6 +29,13 @@ export const TES = {
     'Del diario solo ve números, sin contenido: qué días de la semana abriste y cerraste, cuántas veces hiciste la acción clave, en qué porcentaje cumpliste tu palabra, qué porcentaje de las preguntas opcionales respondiste, y qué estado secundario calificaste más bajo esta semana (solo el nombre del estado, no lo que escribiste).',
     'Lo que escribas en la retroalimentación al final de la prueba, Shoshi lo lee con tu nombre.',
   ],
+  termsLinesC2: [
+    'Como en un entrenamiento personal: todo lo que escribes aquí, en el diagnóstico, en la base, en el diario y en las conversaciones con tu coach digital, está abierto para tu coach y para Shoshi. No se puede ayudar con una imagen parcial.',
+    'Tu coach lee todo, para responderte con precisión. Shoshi no se compromete a leerlo todo, pero está abierto para ella, con tu nombre.',
+    'Más allá de eso, no pasa a nadie más. Ninguna otra participante ve nada tuyo.',
+    'Tu coach es una inteligencia artificial de la empresa Anthropic. Para responderte, lo que escribiste se envía a procesar allí, y de tus datos solo viaja tu nombre de pila. Está aquí para entrenar, no para hacer terapia.',
+  ],
+  termsLinkC2: 'Ver la política de privacidad completa',
   nameLabel: '¿Cómo te llamamos?',
   shareQ: '¿Quieres compartir también tu diario con Shoshi?',
   shareYes: 'Sí, compartir',
