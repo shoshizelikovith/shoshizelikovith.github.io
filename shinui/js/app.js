@@ -1524,7 +1524,7 @@ function renderOpen(day, isToday = false) {
   const nightK = nkAll && nkAll.night && nkAll.on && npd.opened_at && filled(npd.key_action) ? { ...nkAll, ...(npd.key_m && npd.key_m.t ? npd.key_m : {}) } : null;
   const kmShow = (reqKey, title) => card(`<div class="ct">${title} ${tag(1)}</div>
     <p class="km-line"><b>${esc(m.key_action)}</b>${dk0.on ? ` · <i>${esc(mmSum(dk0))}</i>` : ''}</p>
-    ${base && filled(kw.where) ? `<p class="kw-src">${T.wkWhere}: ${esc(kw.where)}</p>` : ''}
+    ${base && filled(kw.where) && !dk0.night ? `<p class="kw-src">${T.wkWhere}: ${esc(kw.where)}</p>` : ''}
     ${!dk0.on ? `<p class="hint">${esc(T.km.offDay)}</p>` : dk0.night ? `<p class="hint">${esc(T.km.nightToday)}</p>` : ''}
     <button type="button" class="more" id="kmedit">${esc(T.km.editToday)}</button>`, '', reqKey);
   const kmBack = () => `<button type="button" class="more" id="kmback">${esc(T.km.backToWeek)}</button>`;
@@ -1562,7 +1562,7 @@ function renderOpen(day, isToday = false) {
     ${gm ? card(`<div class="ct">${T.gStepsTitle} ${tag(0)}</div><p class="hint">${T.gStepsHint}</p>
       <div class="steps">${[0, 1, 2].map((i) => `<div class="stp"><b aria-hidden="true">${i + 1}</b>${inp(`steps.${i}.text`, m.steps[i].text, T.gStepPh(i + 1))}</div>`).join('')}</div>`) : ''}
     ${base && dk0 && !kmEdit && filled(m.key_action) ? kmShow('key', `${T.keyActionToday} ${helpBtn('key_action')}`) : base ? card(`<div class="ct">${T.keyActionToday} ${tag(1)} ${helpBtn('key_action')}</div><p class="hint">${T.keyActionHint}</p>
-      ${filled(kw.text) && String(m.key_action || '').trim() === String(kw.text).trim() ? `<p class="kw-src">${T.keyFromWeek}${filled(kw.where) ? ` · ${T.wkWhere}: ${esc(kw.where)}` : ''}</p>` : ''}
+      ${filled(kw.text) && String(m.key_action || '').trim() === String(kw.text).trim() ? `<p class="kw-src">${T.keyFromWeek}${filled(kw.where) && !(dk0 && dk0.night) ? ` · ${T.wkWhere}: ${esc(kw.where)}` : ''}</p>` : ''}
       ${ta('key_action', m.key_action, T.keyActionPh, 2)}
       <div class="row2" style="margin-top:8px">${inp('key_amount', m.key_amount, T.keyAmount)}${inp('key_when', m.key_when, T.keyWhen)}</div>${dk0 && kmEdit ? kmBack() : ''}`, '', 'key') : ''}
     ${base ? card(`<div class="ct">${T.stepsTitle} ${tag(0)} ${helpBtn('steps')}</div><p class="hint">${T.stepsHint}</p>
@@ -1841,7 +1841,7 @@ const noteItems = (w) => {
   if (filled(w.result)) out.push({ id: 'r', kind: 'result', text: w.result });
   const kw = w.key_week || {};
   if (filled(kw.text)) { const mm = measureOf(w); const ds = mm && Array.isArray(mm.days) && mm.days.length && mm.days.length < 7 ? mm.days.map((i) => T.days[i]).join(' ') : '';
-    out.push({ id: 'k', kind: 'key', text: kw.text, chips: (mm ? [mmSum(mm), ds, kw.where] : [kw.amount, kw.when, kw.where]).filter(filled), more: kw.more }); }
+    out.push({ id: 'k', kind: 'key', text: kw.text, chips: (mm ? [mmSum(mm), ds, mm.night ? '' : kw.where] : [kw.amount, kw.when, kw.where]).filter(filled), more: mm && mm.night ? '' : kw.more }); }
   (w.habits || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'h' + i, kind: 'habit', sup: !!h.sup, text: h.text, chips: [h.amount, h.freq && h.freq + ' ' + T.times, h.days, h.where].filter(filled) }); });
   (w.onetime || []).forEach((h, i) => { if (filled(h.text)) out.push({ id: 'o' + i, kind: 'once', text: h.text, day: h.day }); });
   String(w.beings || '').split(/[,،·\n/]/).map((s) => s.trim()).filter(Boolean).forEach((b, i) => out.push({ id: 'b' + i, kind: 'being', text: b }));
@@ -1979,7 +1979,7 @@ function renderWeekOpen() {
         ${kwSrc ? `<p class="kw-src">${kwSrc === 'prev' ? T.wkKeyFromPrev : T.wkKeyFromBase}</p>` : ''}
         ${ta('key_week.text', m.key_week.text, T.wkKeyPh, 2)}
         ${kmPick()}
-        <div class="row2" style="margin-top:8px">${inp('key_week.where', m.key_week.where, T.wkWhere)}${inp('key_week.more', m.key_week.more, T.wkMore)}</div>
+        <div class="row2" id="kwwhere" style="margin-top:8px"${(m.key_week.measure || {}).night ? ' hidden' : ''}>${inp('key_week.where', m.key_week.where, T.wkWhere)}${inp('key_week.more', m.key_week.more, T.wkMore)}</div>
         ${kOpts.length ? `<p class="hint" style="margin-top:12px">${T.wkKeySwapHint}</p><button type="button" class="more" id="kwswap" aria-expanded="${swapOpen}">${T.wkKeySwap}</button>
         ${swapOpen ? `<div class="chips kopts" id="kwopts">${kOpts.map((o) => `<button type="button" aria-pressed="${o === String(m.key_week.text || '').trim()}" class="${o === String(m.key_week.text || '').trim() ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}` : ''}`, 'kwcard', 'wkey')
         + `<p class="sech">${T.wkHelpTitle}</p><p class="hint" style="margin:0 4px 10px">${T.wkHelpHint}</p>` : ''}
@@ -2011,7 +2011,7 @@ function renderWeekOpen() {
     $('[data-seg="key_week.measure.t"]')?.addEventListener('pick', (e) => { if (e.detail === t0) return; const mm = m.key_week.measure; mm.tg = ''; mm.u = e.detail === 'count' ? T.km.units[0] : ''; if (!Array.isArray(mm.days)) mm.days = [0, 1, 2, 3, 4, 5, 6]; unitOther = false; save(m); draw(); });
     $('#kmunits')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; flushNow(); const mm = m.key_week.measure; if (b.dataset.u) { mm.u = b.dataset.u; unitOther = false; } else { mm.u = ''; unitOther = true; } save(m); draw(); if (unitOther) $('[data-k="key_week.measure.u"]')?.focus({ preventScroll: true }); });
     $('#kmdays')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const mm = m.key_week.measure; const i = +b.dataset.d; const ds = new Set(Array.isArray(mm.days) ? mm.days : [0, 1, 2, 3, 4, 5, 6]); if (ds.has(i)) { if (ds.size === 1) return; ds.delete(i); } else ds.add(i); mm.days = [...ds].sort(); b.classList.toggle('on', ds.has(i)); b.setAttribute('aria-pressed', ds.has(i)); save(m); });
-    $('#kmnight')?.addEventListener('change', (e) => { m.key_week.measure.night = e.target.checked; save(m); });
+    $('#kmnight')?.addEventListener('change', (e) => { m.key_week.measure.night = e.target.checked; const kww = $('#kwwhere'); if (kww) kww.hidden = e.target.checked; save(m); });
     $$('[data-add]').forEach((b) => b.addEventListener('click', () => { flushNow(); const k = b.dataset.add; m[k].push({}); draw(); $(`[data-k="${k}.${m[k].length - 1}.text"]`)?.focus(); }));
     $$('[data-del]').forEach((b) => b.addEventListener('click', () => { flushNow(); const [k, i] = b.dataset.del.split('.'); m[k].splice(+i, 1); save(m); draw(); }));
     $('#done').addEventListener('click', () => {
