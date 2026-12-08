@@ -1,0 +1,82 @@
+/* דף האבחון v2 (8.12.2026, לפי איתמר): מסך פתיחה אחד, כפתור אחד, ומדיה של שושי.
+   נטען אחרי diagnosis.css ורק בדף v2. */
+
+/* ===== כותרת: רק הלוגו, בלי לשוניות ===== */
+.v2 .site-header{justify-content:center;align-items:center;min-height:76px}
+.v2 .site-header .brand{align-self:center}
+.v2 .brand img{height:56px}
+
+/* ===== מסך הפתיחה ===== */
+.v2-open{padding:34px 0 30px;text-align:center}
+.v2-open .wrap{width:min(640px,100% - 40px)}
+.v2-title{margin:0 auto 14px}
+.v2-title img{width:min(440px,100%);height:auto;margin-inline:auto}
+.v2-sub{font-size:22px;line-height:1.4;margin:0 0 26px;color:var(--navy)}
+.v2-open .btn{font-size:23px;padding:19px 40px;min-width:min(340px,100%);justify-content:center;gap:18px}
+.v2-meta{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 0;font-size:16px;font-weight:700;color:var(--purple)}
+.v2-meta li+li::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--orange);margin:0 12px;vertical-align:middle}
+/* לנשים בלבד: תגית עדינה, ברורה, לא צועקת */
+.v2-women{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;padding:5px 14px;border-radius:999px;
+  background:rgba(166,47,125,.08);color:var(--purple);font-size:15px;font-weight:700;letter-spacing:.01em}
+.v2-women::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pink)}
+
+/* ===== מדיה בראש הדף ===== */
+.v2-media{margin:0 auto 22px}
+.v2-media.mode-video{width:min(560px,100%)}
+/* במצב וידאו הכותרת קטנה יותר, כדי שהכפתור יישאר במסך הראשון */
+.v2-media.mode-video~.v2-title img{width:min(360px,100%)}
+.vm-video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:18px;background:#E6DFCF;box-shadow:var(--photo-shadow)}
+
+/* ===== הודעה קולית: תמונה, טבעת התקדמות, play ===== */
+.vm{display:flex;flex-direction:column;align-items:center;gap:10px}
+.vm-btn{position:relative;display:block;width:var(--vm,150px);height:var(--vm,150px);padding:0;border:0;border-radius:50%;
+  background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vm-pic{position:absolute;inset:9%;width:82%;height:82%;border-radius:50%;object-fit:cover;box-shadow:var(--soft-shadow)}
+.vm-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.vm-ring circle{fill:none;stroke-width:4}
+.vm-ring-bg{stroke:rgba(166,47,125,.18)}
+.vm-ring-fg{stroke:var(--pink);stroke-linecap:round;transition:stroke-dashoffset .12s linear}
+/* כפתור play בפינה התחתונה של התמונה */
+.vm-icon{position:absolute;bottom:2%;left:2%;width:30%;height:30%;border-radius:50%;background:var(--pink);
+  box-shadow:0 6px 14px -6px rgba(13,18,44,.6);transition:transform .2s}
+.vm-icon::before,.vm-icon::after{content:"";position:absolute;top:50%;left:50%}
+.vm-icon::before{width:0;height:0;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent var(--cream);
+  transform:translate(-38%,-50%)}
+.vm.is-playing .vm-icon::before{width:5px;height:17px;border:0;background:var(--cream);transform:translate(-140%,-50%)}
+.vm.is-playing .vm-icon::after{width:5px;height:17px;background:var(--cream);transform:translate(40%,-50%)}
+.vm-btn:hover .vm-icon{transform:scale(1.06)}
+.vm-label{font-size:17px;font-weight:700;color:var(--purple);margin:0}
+.vm.is-missing .vm-icon{opacity:.4}
+/* טבעת נושמת בעדינות עד הלחיצה הראשונה */
+@media (prefers-reduced-motion:no-preference){
+  .vm:not(.is-playing):not(.is-done) .vm-ring-bg{animation:vmBreath 2.4s ease-in-out infinite}
+}
+@keyframes vmBreath{50%{stroke:rgba(223,23,103,.45)}}
+
+/* ===== פתיחת השאלון: הודעה קולית קצרה במקום שלוש פסקאות ===== */
+.v2 .q-intro{display:flex;align-items:center;gap:16px;text-align:right}
+.v2 .q-intro .vm{--vm:84px;flex:none;gap:0}
+.v2 .q-intro .vm-icon::before{border-width:6px 0 6px 10px}
+.v2 .q-intro .vm.is-playing .vm-icon::before,.v2 .q-intro .vm.is-playing .vm-icon::after{width:3px;height:11px}
+.v2 .q-intro .vm[hidden]+.q-intro-copy{padding:0}
+.q-intro-copy p{margin:0 0 4px}
+
+/* ===== מסך התוצאה: קישור הפרטים קטן, הכפתור הראשי לבד ===== */
+.v2 .more-link{display:block;text-align:center;margin-top:16px;font-size:16px;font-weight:700;color:var(--purple);text-underline-offset:3px}
+
+/* ===== חתימה קטנה: רק תקנון ונגישות ===== */
+.v2 .site-footer{padding:22px 0 26px;margin-top:24px;font-size:13px}
+.v2 .footer-links{font-size:14px;font-weight:600;margin-bottom:4px}
+.v2 .copyright{font-size:12.5px;color:var(--soft)}
+
+@media (width<=800px){
+  .v2 .site-header{min-height:62px}
+  .v2 .brand img{height:46px}
+  .v2-open{padding:20px 0 22px}
+  .v2-sub{font-size:19px;margin-bottom:22px}
+  .v2-open .btn{font-size:21px;padding:17px 18px;width:100%}
+  .v2-media{margin-bottom:16px}
+  .v2-media .vm{--vm:128px}
+  .v2-title img{width:min(320px,100%)}
+  .v2 .q-intro .vm{--vm:68px}
+}
