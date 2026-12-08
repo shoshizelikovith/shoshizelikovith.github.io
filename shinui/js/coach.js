@@ -62,7 +62,7 @@
       errNoConv: 'לא מצאנו את השיחה הזו. אפשר לפתוח שיחה חדשה.',
       errEmptyReply: 'לא הצלחתי לענות הפעם. אפשר לנסות שוב, או לכתוב את זה במילים אחרות?',
       // 8.12: טיוטה לכותבת. גיבוי בלבד - השרת שולח הודעה משלו, והאפליקציה מציגה את ההודעה הקופצת של האישור
-      errNoConsent: 'כדי להתייעץ עם אוריה, קודם מאשרים את ההצטרפות אליה.',
+      errNoConsent: 'כדי להתייעץ עם אוריה, קודם מאשרים את ההצטרפות למסלול איתה.',
       errTooLong: 'ההודעה ארוכה מדי. אפשר לקצר קצת?',
       // מחזור 2 (7.12): משוב לשלב ומכתב האבחון. הודעות stage_empty ו-need_own_letter מהשרת מוצגות כפי שהן, אלה גיבוי.
       errStageEmpty: 'עוד לא נכתב כאן כלום. אחרי שכותבים, אפשר להתייעץ עם אוריה.',
@@ -120,7 +120,7 @@
       errEmpty: 'Escribe algo y luego envíalo.',
       errNoConv: 'No encontramos esta conversación. Puedes empezar una nueva.',
       errEmptyReply: 'Esta vez no logré responder. ¿Puedes intentar de nuevo, o escribirlo con otras palabras?',
-      errNoConsent: 'Para consultar con Oriya, primero confirma que te sumas.',
+      errNoConsent: 'Para consultar con Oriya, primero aceptas unirte al recorrido con ella.',
       errTooLong: 'El mensaje es demasiado largo. ¿Puedes acortarlo un poco?',
       errStageEmpty: 'Todavía no hay nada escrito aquí. Cuando escribas, puedes consultar con Oriya.',
       errNeedLetter: 'Primero escribe tu carta para ti, y luego Oriya se suma.',

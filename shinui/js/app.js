@@ -640,7 +640,7 @@ function renderToday() {
   const t = today(); const d = D.days[t] || {};
   if (!d.opened_at) return renderOpen(t, true);
   if (!d.closed_at) {
-    shell(`${banners()}${hd(dayLabel(t), T.dayOpenedTitle, 'open')}
+    shell(`${banners()}${hd(dayLabel(t), T.dayOpenedTitle, 'open')}${trackCard()}
       ${card(`<p class="ach">${esc(T.noteToday)} ${esc(d.being)}.</p>
         ${(d.sub_beings || []).filter(Boolean).length ? `<p class="hint">${esc(d.sub_beings.filter(Boolean).join(' · '))}</p>` : ''}
         ${filled(d.why_today) ? `<p class="it">${esc(d.why_today)}</p>` : ''}
@@ -655,7 +655,7 @@ function renderToday() {
     mountCoach();
     return;
   }
-  shell(`${banners()}${hd(dayLabel(t), T.dayClosedTitle, 'close')}
+  shell(`${banners()}${hd(dayLabel(t), T.dayClosedTitle, 'close')}${trackCard()}
     ${filled(d.hug_find) || filled(d.strength_find) ? card(`${filled(d.hug_find) ? `<p class="q">${T.giftHugHead}</p><p class="ins">${esc(d.hug_find)}</p>` : ''}${filled(d.strength_find) ? `<p class="q">${T.giftStrHead}</p><p class="ins">${esc(d.strength_find)}</p>` : ''}`) : filled(d.insight) ? card(`<p class="q">${T.insightQ}</p><p class="ins">${esc(d.insight)}</p>`) : filled(d.day_how) ? card(`<p class="q">${T.helloQ}</p><p class="ins">${esc(d.day_how)}</p>`) : ''}
     ${filled(d.hug_find) || filled(d.strength_find) || filled(d.insight) ? `<a class="btn" href="#/sticker/${t}">${filled(d.hug_find) || filled(d.strength_find) ? T.toGifts : T.toSticker}</a>` : ''}
     <div class="btnrow"><a class="btn2" href="#/close/${t}">${T.editClosing}</a><a class="btn2" href="#/progress">${T.tabs.progress}</a></div>
@@ -687,38 +687,42 @@ const needsConsent = () => !!D && api.live && !c2() && !P().coach_consent_at && 
 function consentCheck() { // בכל כניסה ל״היום״. הבדיקה מול השרת נשמרת 30 שניות (Coach.status)
   try { if (!needsConsent() || !window.Coach || !coachInit()) return; window.Coach.status().then((code) => { if (code === 'ok' || code === 'no_consent') consentPop(); }).catch(() => {}); } catch {}
 }
-function consentPop() {
+function consentPop(force) { // force: נפתחה ביוזמתה (מההגדרות) - בלי ההמתנה של ״לא עכשיו״
   if (!needsConsent() || document.querySelector('.modal.ccpop')) return;
   let later = null; try { later = localStorage.getItem('ls-cc-later'); } catch {}
-  if (later && later > addDays(today(), -3)) return;
+  if (!force && later && later > addDays(today(), -3)) return;
   const club = kindOf() === 'club';
   const opener = document.activeElement;
   const m = document.createElement('div'); m.className = 'modal ccpop';
   m.innerHTML = `<div class="sheet help-card" role="dialog" aria-modal="true" aria-labelledby="cct">
     <button class="close" type="button" aria-label="${esc(T.cc.later)}">×</button>
     <h2 id="cct">${esc(T.cc.title)}</h2>
-    ${club ? `<p>${esc(T.cc.club)}</p>` : ''}
-    <ul class="lstx" style="padding-inline-start:20px">${T.termsLinesC2.map((l) => `<li class="it" style="margin-bottom:8px">${esc(l)}</li>`).join('')}</ul>
-    ${CONFIG.PRIVACY_LINK ? `<p><a class="lnk" href="${esc(CONFIG.PRIVACY_LINK)}" target="_blank" rel="noopener">${esc(T.termsLinkC2)}</a></p>` : ''}
-    <button class="btn" type="button" id="ccgo">${esc(T.cc.go)}</button>
-    <button class="btn2" type="button" id="cclater">${esc(T.cc.later)}</button></div>`;
+    ${club ? T.cc.club.split('\n').map((l) => `<p class="ccintro">${esc(l)}</p>`).join('') : ''}
+    <p class="hq">${esc(T.cc.secsTitle)}</p>
+    <ol class="ccsec">${T.cc.secs.map(([b, t]) => `<li><b>${esc(b)}</b> ${esc(t)}</li>`).join('')}</ol>
+    <label class="agree ccag"><input type="checkbox" id="ccag"> ${esc(T.cc.agree)}</label>
+    <button class="btn" type="button" id="ccgo" disabled>${esc(T.cc.go)}</button>
+    <button class="btn2" type="button" id="cclater">${esc(T.cc.later)}</button>
+    <p class="hint cclnote">${esc(T.cc.laterNote)}</p>
+    ${CONFIG.PRIVACY_LINK ? `<p class="cclnote"><a class="lnk" href="${esc(CONFIG.PRIVACY_LINK)}" target="_blank" rel="noopener">${esc(T.termsLinkC2)}</a></p>` : ''}</div>`;
   const close = () => { document.removeEventListener('keydown', onKey); m.remove(); opener?.focus?.({ preventScroll: true }); };
   const snooze = () => { try { localStorage.setItem('ls-cc-later', today()); } catch {} close(); };
   const onKey = (e) => { if (e.key === 'Escape') snooze(); };
   document.addEventListener('keydown', onKey);
   m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('.close') || e.target.id === 'cclater') snooze(); });
+  $('#ccag', m).addEventListener('change', (e) => { $('#ccgo', m).disabled = !e.currentTarget.checked; }); // כמו אישור תקנון: בלי הסימון הכפתור לא פעיל
   $('#ccgo', m).addEventListener('click', async (e) => {
-    const b = e.currentTarget; b.disabled = true;
+    const b = e.currentTarget; if (!$('#ccag', m).checked) return; b.disabled = true;
     try {
       const r = await api.coachConsent();
-      if (!r || !r.ok) { toast(T.cc.err); b.disabled = false; return; }
+      if (!r || !r.ok) { toast(T.cc.err); b.disabled = !$('#ccag', m).checked; return; }
       try { localStorage.removeItem('ls-cc-later'); window.Coach?.refresh?.(); } catch {}
       coachNoAt = 0; close();
       const c3now = (r.cohort || 0) >= 3; D = null;
       if (c3now) { go('#/weeks'); setTimeout(() => toast(T.cc.doneClub), 400); } else { await render(); toast(T.cc.done); }
-    } catch { toast(T.cc.err); b.disabled = false; }
+    } catch { toast(T.cc.err); b.disabled = !$('#ccag', m).checked; }
   });
-  document.body.appendChild(m); $('#ccgo', m).focus();
+  document.body.appendChild(m); $('#ccag', m).focus({ preventScroll: true });
 }
 window.addEventListener('coach:no_consent', () => { try { window.Coach?.close?.(); } catch {} try { localStorage.removeItem('ls-cc-later'); } catch {} consentPop(); });
 
@@ -806,6 +810,7 @@ function renderWeeks(tab = 'week') {
   const cur = curWeek(); const last = Math.min(25, cur + 1);
   const row = (n) => { const st = weekState(n); return `<a class="c2w s-${st}${n === cur ? ' cur' : ''}" href="#/weeks/${n}"><b class="c2n">${n}</b><span class="c2tx">${esc(T.c2.titles[n - 1])}<small>${esc(stLabel(n, st))}</small></span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`; };
   shell(`${hd(cur ? T.c2.youAreIn(cur) : T.c2.notStarted, T.c2.weeksTitle, 'week')}
+    ${trackCard()}
     <p class="hint">${esc(c3() ? T.c3s.weeksIntro : T.c2.weeksIntro)}</p>
     ${cur >= 3 && cur <= 5 && !wkOpen(6) ? `<a class="btn" href="#/morning">${esc(T.c3.mCta)}</a>` : ''}
     ${levelOf() !== 'being' ? `<a class="btn2" href="#/week">${esc(T.c2.do.note)}</a>` : ''}
@@ -850,6 +855,45 @@ function trackRows() {
 }
 // מחזור 3: מה עוד חסר כדי לפתוח את שבוע n - כל שלב במסלול משבוע שלפניו שלא הושלם. ״סיכום שבוע״ נדרש רק בתרגול הוויה (רק שם הוא מוצג)
 const c3Missing = (n) => trackRows().filter(([k, w, ok]) => w < n && !ok && !(k === 'wsum' && levelOf() !== 'being'));
+// 8.12 ערב (שושי: ״שיהיה ברור להם מאוד מאוד איפה הן נמצאות״): כרטיס ״איפה אני במסלול״ בראש ״השבועות שלי״ ו״היום״.
+// רק במסלול (מחזור 2 ו-3). תצוגה בלבד: הפתיחה והחסימות לא משתנות. השלב הבא = השלב הראשון שלא הושלם בשבועות שכבר נפתחו,
+// ואם הכול הושלם - השבוע הבא. במחזור 3, שלב שלא הושלם עוצר את השבוע הבא, ולכן מופיעה גם רשימת ״נשאר עוד״.
+const TRACK_N = 25;
+function trackNow() {
+  const cur = curWeek(); const n = Math.min(TRACK_N, cur + 1);
+  const rows = trackRows().filter(([k]) => !(k === 'wsum' && levelOf() !== 'being'));
+  const pend = rows.find(([, w, ok]) => w <= cur && !ok) || null;
+  const later = rows.find(([, w, ok]) => w > cur && !ok) || null;
+  const st = cur < TRACK_N ? weekState(n) : 'done';
+  return { cur, n, pend, later, st, start: !cur || !diagDone(), miss: c3() && cur < TRACK_N ? c3Missing(n) : [] };
+}
+// מחזור 2 ו-3: שומר בשרת שורת מצב קטנה (שבוע, שלב הבא) לרשימת המאשרות אצל המנהלת. נשלח רק כשמשהו השתנה
+let trackSent = null;
+function trackReport(t) {
+  try {
+    if (!api.live || !api.trackReport) return;
+    const s = JSON.stringify({ w: t.cur, next: t.start ? 'diag' : t.pend ? t.pend[0] : t.later ? t.later[0] : '', stuck: !!(c3() && t.pend), miss: t.miss.map(([k]) => k) });
+    if (trackSent === null) { const o = P().track_status; trackSent = o ? JSON.stringify({ w: o.w, next: o.next, stuck: o.stuck, miss: o.miss }) : ''; }
+    if (s === trackSent) return;
+    trackSent = s; api.trackReport(JSON.parse(s)).catch(() => {});
+  } catch {}
+}
+function trackCard() {
+  if (!c2()) return '';
+  const G = T.c3p; const S = T.c2.stages; const t = trackNow(); trackReport(t);
+  const pct = Math.round((t.cur / TRACK_N) * 100);
+  let line; let href; let lab;
+  if (t.start) { line = G.start; lab = S.diag; href = wkOpen(1) ? '#/diag' : '#/weeks/1'; }
+  else if (t.pend) { line = c3() ? G.stuck(t.cur, S[t.pend[0]]) : G.mid(t.cur, TRACK_N, S[t.pend[0]]); lab = S[t.pend[0]]; href = t.pend[3]; }
+  else if (t.cur < TRACK_N) { const nm = t.later ? S[t.later[0]] : T.c2.titles[t.n - 1]; line = G.mid(t.cur, TRACK_N, nm); lab = T.c2.toWeek(t.n); href = '#/weeks/' + t.n; }
+  else { line = T.c2.youAreIn(t.cur); lab = ''; href = ''; } // סוף המסלול: אין שלב הבא
+  const miss = !t.start && t.miss.length > 1 ? `<p class="hint c3pl">${esc(T.c3s.needLead(t.n))}</p><ul class="c2need">${t.miss.map(([k, , , h]) => `<li><a class="lnk" href="${h}">${esc(S[k])}</a></li>`).join('')}</ul><p class="hint">${esc(T.c3s.needHint)}</p>`
+    : !t.start && !t.pend && t.st === 'soon' ? `<p class="hint">${esc(T.c2.stSoon(shortDate(opensOn(t.n))))}</p>` : '';
+  return `<section class="card c3p" aria-labelledby="c3pt"><div class="ct" id="c3pt">${esc(G.title)}</div>
+    <div class="c3pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${TRACK_N}" aria-valuenow="${t.cur}" aria-label="${esc(G.title)}"><i style="width:${Math.max(pct, 3)}%"></i></div>
+    <p class="it c3pline">${esc(line)}</p>${miss}
+    ${lab ? `<a class="btn" href="${href}">${esc(lab)}</a>` : ''}</section>`;
+}
 function trackHtml() {
   const rows = trackRows();
   return card(`<div class="ct">${esc(T.c2.trackTitle)}</div><p class="hint">${esc(T.c2.trackHint)}</p>
@@ -1597,7 +1641,7 @@ function renderOpen(day, isToday = false) {
   let openMain = !m.being, openSub = false;
   const draw = () => {
     const ach = hasAchievement() ? card(`<div class="ct">${T.achievementTop} ${helpBtn('achievement')}</div><p class="ach">${esc(F().achievement)}</p>${F().achievement_date ? `<p class="hint">${esc(T.achievementDate)}: ${esc(shortDate(F().achievement_date))}</p>` : ''}`, 'flat') : '';
-    shell(`${isToday ? banners() : ''}${hd(dayLabel(day), isToday || day === today() ? T.goodMorning(firstName()) : T.openDayTitle, 'open')}
+    shell(`${isToday ? banners() : ''}${hd(dayLabel(day), isToday || day === today() ? T.goodMorning(firstName()) : T.openDayTitle, 'open')}${isToday ? trackCard() : ''}
     ${bgBtn()}
     ${nightK ? card(`<div class="ct">${esc(T.km.nightTitle)} ${tag(0)}</div><p class="hint">${esc(T.km.nightAbout)}</p>
       <p class="km-line"><b>${esc(npd.key_action)}</b> · <i>${esc(mmSum(nightK))}</i></p>
@@ -2610,6 +2654,7 @@ function renderSettings() {
   const p = P();
   shell(`${hd('', T.settingsTitle, 'settings')}
     ${card(`<label class="q" for="nm">${T.myName}</label><input id="nm" type="text" value="${esc(p.full_name)}">`)}
+    ${needsConsent() ? `<section class="card" id="ccset" hidden><div class="ct">${esc(T.cc.title)}</div><button class="btn2" type="button" id="ccopen">${esc(T.cc.go)}</button></section>` : ''}
     ${c2() || p.coach_consent_at ? '' : card(`<div class="ct">${p.share_journal ? T.shareStatusOn : T.shareStatusOff}</div><button class="btn2" id="sh">${p.share_journal ? T.shareToggleOn : T.shareToggleOff}</button>`)}
     ${card(`<div class="ct">${T.levelSettingsTitle}</div>${levelPick(levelOf())}<p class="hint">${T.levelSettingsHint}</p>`)}
     ${WFB_ON ? card(`<div class="ct">${T.fbSettingsTitle}</div><p class="hint">${fbActive() ? T.fbOnStatus : T.fbOffStatus}</p><div class="btnrow"><button class="btn2" id="wfb">${fbActive() ? T.fbTurnOff : T.fbTurnOn}</button>${WFB().length ? `<a class="btn2" href="#/reflect">${T.fbNav}</a>` : ''}</div>`) : ''}
@@ -2624,6 +2669,9 @@ function renderSettings() {
     <p class="hint" style="text-align:center">${esc(p.email || '')}</p>`, '');
   let t; $('#nm').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => api.saveProfile({ full_name: e.target.value.trim() }), 700); });
   $('#sh')?.addEventListener('click', () => { api.saveProfile({ share_journal: !p.share_journal }); toast(T.saved); renderSettings(); });
+  // 8.12 ערב: ״אפשר לאשר גם אחר כך״ - דרך יזומה לפתוח את ההודעה הקופצת. מוצג רק כשהשרת אומר שאוריה זמינה לה (בפיילוט - רק למי שבפיילוט)
+  if (needsConsent()) { try { if (window.Coach && coachInit()) window.Coach.status().then((code) => { const c = $('#ccset'); if (c && (code === 'ok' || code === 'no_consent')) c.hidden = false; }).catch(() => {}); } catch {} }
+  $('#ccopen')?.addEventListener('click', () => consentPop(true));
   const lv = { level: levelOf(), gender: p.gender === 'm' ? 'm' : 'f', lang: curL }; bindForm(lv, () => {});
   $('#wfb')?.addEventListener('click', () => { api.saveProfile({ weekly_fb: fbActive() ? 'off' : 'on' }); toast(T.saved); renderSettings(); });
   $('[data-seg="lang"]').addEventListener('pick', (e) => { api.saveProfile({ lang: e.detail }); applyLook(curG, e.detail); renderSettings(); toast(T.saved); });

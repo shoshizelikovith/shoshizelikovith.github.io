@@ -272,6 +272,13 @@ export const api = {
     return r || { ok: false };
   },
 
+  // 8.12 ערב: מצב המסלול (שבוע, שלב הבא) לרשימת המאשרות של המנהלת. השרת שומר רק במסלול (cohort>=2) או למי שאישרה. בהדגמה - רק מקומי
+  async trackReport(st) {
+    cache.profile = { ...cache.profile, track_status: { ...st, at: new Date().toISOString() } }; saveCache();
+    if (!LIVE) return { ok: true };
+    await ensureFresh();
+    return http('/rest/v1/rpc/track_report', { method: 'POST', body: { p_status: st } });
+  },
   saveProfile(patch) {
     cache.profile = { ...cache.profile, ...patch }; saveCache();
     if (LIVE) enqueue({ key: 'profile', kind: 'patch', table: 'profiles', filter: `id=eq.${session.user.id}`, row: { ...(queue.find((q) => q.key === 'profile') || {}).row, ...patch } });
@@ -375,6 +382,17 @@ export const api = {
       if (!LIVE) return demoChallenges(weeks);
       await ensureFresh();
       return http('/rest/v1/rpc/admin_challenges', { method: 'POST', body: { p_weeks: weeks } });
+    },
+    // 8.12 ערב: רשימת המאשרות של אוריה, ומי מסומנת למחיקה 30 יום אחרי סוף מנוי (בלי תוכן)
+    async approved() {
+      if (!LIVE) return [{ full_name: 'דוגמה (הדגמה)', email: 'demo@example.com', approved_at: new Date().toISOString(), type: 'מועדון', track_week: 3, next_step: 'ההוויות של האני העתידית', stuck: true, status_at: new Date().toISOString() }];
+      await ensureFresh();
+      return http('/rest/v1/rpc/admin_approved', { method: 'POST', body: {} });
+    },
+    async retention() {
+      if (!LIVE) return { settings: { purge_enabled: false }, marks: [] };
+      await ensureFresh();
+      return http('/rest/v1/rpc/admin_retention', { method: 'POST', body: {} });
     },
     async feedback() {
       if (!LIVE) { const f = LS.get('ls.demo.feedback', null); return f ? [{ full_name: 'את (הדגמה)', email: '', answers: f, created_at: new Date().toISOString() }] : []; }

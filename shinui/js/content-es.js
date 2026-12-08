@@ -1269,20 +1269,31 @@ export const TES = {
   img: { subBeings: 'Mis cuatro estados secundarios', needs: 'Qué tiene que pasar para que esto pase', sign: 'Mi señal de que estoy en mi estado', where: 'Dónde voy a necesitar mi estado', recover: 'Qué me va a ayudar a recuperarme', todayI: 'Hoy soy', myAction: 'Mi acción', keyAction: 'La acción clave', openLabel: 'La apertura de mi día', appName: 'Jugar el cambio', withSig: 'con Shoshi Zelikovich', giftLabel: 'Regalos de mi reflexión de hoy', stickerLabel: 'El descubrimiento de mi reflexión' },
   // Ciclo 2 (6.12) - borrador, mismas claves que T.c2
   // 8.12: ventana de aceptación de tu coach digital y recorrido del club a tu ritmo (borrador para la escritora)
-  cc: {
-    title: 'Antes de empezar',
-    club: 'Desde el momento en que aceptas, se abre tu recorrido con Oriya, semana tras semana, a tu ritmo. Cuando completas un paso, se abre el siguiente.',
+  cc: { // 8.12 ערב: נוסחי הכותבת (מאמנת/נוסחי-מסלול-מועדון-הכותבת-8.12.md), ממתינים לאישור שושי. מבנה תקנון: 6 סעיפים [פתיח מודגש, המשך]
+    title: 'Antes de empezar con Oriya',
+    club: 'Desde el momento en que aceptas, se abren para ti el portal de las clases y el recorrido con Oriya, tu coach digital.\nEmpiezas por el diagnóstico mental y avanzas a tu ritmo: cuando completas un paso, se abre el siguiente. Un paso que aún no completaste te espera.',
+    secsTitle: 'Lo que aceptas:',
+    secs: [['Como en un entrenamiento personal, todo se comparte.', 'Todo lo que escribes aquí, en el diagnóstico, en el recorrido, en la base, en el diario y en las conversaciones con Oriya, está abierto para Oriya y para Shoshi. No se puede ayudar con una imagen parcial.'], ['Oriya lee todo,', 'para responderte con precisión. Shoshi no se compromete a leerlo todo, pero está abierto para ella, con tu nombre. Más allá de eso, no pasa a nadie más, y ninguna otra participante ve nada tuyo.'], ['Oriya es una inteligencia artificial de la empresa Anthropic.', 'Para responderte, lo que escribiste se envía a procesar allí, en servidores en Estados Unidos. De tus datos personales solo se envía tu nombre de pila.'], ['Oriya está aquí para entrenar, no para hacer terapia.', 'No reemplaza a un profesional.'], ['Cuando termina tu suscripción,', 'todo lo que escribiste se guarda 30 días más y luego se borra.'], ['Es una elección.', 'Si no aceptas, sigues practicando en la aplicación exactamente como hoy.']],
+    agree: 'Lo leí y lo acepto',
     go: 'Acepto y empiezo con Oriya',
     later: 'Ahora no',
-    doneClub: 'Tu recorrido está abierto. Empiezas por la semana 1.',
+    laterNote: 'Puedes aceptar también más adelante.',
+    doneClub: 'Tu recorrido se abrió. Empiezas por el diagnóstico mental.',
     done: 'Puedes consultar con Oriya al final de la pantalla «Hoy».',
     err: 'No pudimos guardar ahora. Revisa tu conexión e intenta de nuevo.',
   },
-  c3s: {
-    weeksIntro: 'Cada semana se abre después de que ves su clase y completas lo de la semana anterior. No hay espera: terminas un paso y sigues con el siguiente.',
-    stNeed: 'Primero se completa lo anterior',
-    needLead: (n) => `Para abrir la semana ${n}, todavía falta:`,
+  c3s: { // נוסחי הכותבת 8.12 ערב
+    weeksIntro: 'Cada semana se abre después de ver su clase y completar la semana anterior. No hay que esperar una fecha: terminas un paso, y se abre el siguiente.',
+    stNeed: 'Esta semana se abre cuando completas lo anterior.',
+    needLead: (n) => `Para abrir la semana ${n}, falta todavía:`,
     needHint: 'En cuanto esté completo, la semana se abre.',
+  },
+  // 8.12 ערב: כרטיס ״איפה אני במסלול״ בראש ״השבועות שלי״ ו״היום״ (מחזור 2 ו-3). נוסחי הכותבת
+  c3p: {
+    title: 'Dónde estoy en el recorrido',
+    mid: (n, t, s) => `Estás en la semana ${n} de ${t}. El siguiente paso: ${s}.`,
+    start: 'Estás al comienzo del recorrido. El siguiente paso: el diagnóstico mental.',
+    stuck: (n, s) => `Estás en la semana ${n}. Para avanzar, falta completar: ${s}.`,
   },
   c2: {
     tabWeeks: 'Semanas',

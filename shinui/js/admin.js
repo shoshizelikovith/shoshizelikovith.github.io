@@ -110,6 +110,7 @@ export async function renderAdmin({ root, api, T, esc, shell, toast, mdLite, me 
           <section class="card"><div class="ct">צריכות מגע השבוע</div>
             ${needTouch.length ? needTouch.slice(0, 8).map((r) => `<p class="it">${esc(r.full_name || r.email)} <small style="display:inline;color:inherit;font-weight:600;font-size:16px">· ${esc(reason(r))}</small></p>`).join('') : '<p class="hint">כולן בתנועה.</p>'}
           </section>
+          <section class="card" id="appr"><div class="ct">אישרו את אוריה</div><p class="hint">טוען...</p></section>
           <section class="card"><div class="ct">לקבוצה השבוע, בלי שמות</div><pre class="copy" id="gm">${esc(groupMsg)}</pre><button class="btn2" id="cp">להעתיק</button></section>
           <section class="card"><div class="ct">נושא לזום</div><p class="it">${topLow ? `ל-${topLow[1]} מכן הוויית המשנה הכי נמוכה השבוע היא ״${esc(topLow[0])}״.` : 'יופיע כשיהיו מספיק סגירות השבוע.'}</p></section>
           <section class="card"><div class="ct">להוסיף מוזמנות</div>
@@ -129,6 +130,7 @@ export async function renderAdmin({ root, api, T, esc, shell, toast, mdLite, me 
       const open = () => showUser(tr.dataset.id);
       tr.addEventListener('click', open); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
     });
+    loadApproved();
     root.querySelector('#cp').addEventListener('click', async () => { try { await navigator.clipboard.writeText(groupMsg); toast('הועתק'); } catch { toast('לא הצלחתי להעתיק'); } });
     root.querySelector('#csv').addEventListener('click', () => exportCsv(view === 'ended' ? endedRows : rows));
     let kind = 'graduate';
@@ -145,6 +147,21 @@ export async function renderAdmin({ root, api, T, esc, shell, toast, mdLite, me 
   };
   // מה מאתגר אותן (1.12): רשימות מכל המתרגלות הפעילות שמשתפות את היומן, בלי שם ובלי תאריך, בסדר אקראי
   let chWeeks = 1; let chSeq = 0;
+  // 8.12 ערב: ״מי שאישרה, היא שמורה אצלך ברשימה מסודרת״ + מי מסומנת למחיקה (30 יום אחרי סוף מנוי)
+  async function loadApproved() {
+    const box = root.querySelector('#appr'); if (!box) return;
+    try {
+      const [list, ret] = await Promise.all([api.admin.approved(), api.admin.retention().catch(() => null)]);
+      const marks = ((ret && ret.marks) || []).filter((m) => !m.purged_at);
+      const dt = (v) => (v ? new Date(v).toLocaleDateString('he-IL') : '');
+      box.innerHTML = `<div class="ct">אישרו את אוריה (${list.length})</div>
+        ${list.length ? list.slice(0, 8).map((r) => `<p class="it">${esc(r.full_name || r.email)} <small style="display:inline;color:inherit;font-weight:600;font-size:16px">· ${esc(r.type)}${r.track_week != null ? ` · שבוע ${r.track_week}` : ''}${r.next_step ? ` · הבא: ${esc(r.next_step)}` : ''}</small></p>`).join('') : '<p class="hint">עוד אף אחת.</p>'}
+        ${list.length ? '<button class="btn2" id="apcsv">ייצוא המאשרות לאקסל</button>' : ''}
+        <p class="hint" style="margin-top:10px">מסומנות למחיקה (30 יום אחרי סוף המנוי): ${marks.length}${ret && ret.settings && !ret.settings.purge_enabled ? '. המחיקה האוטומטית עוד כבויה.' : ''}</p>
+        ${marks.slice(0, 8).map((m) => `<p class="it"><small style="display:inline;color:inherit;font-size:16px">${esc(m.name || m.email)} · תימחק ב-${dt(m.purge_at)}</small></p>`).join('')}`;
+      box.querySelector('#apcsv')?.addEventListener('click', () => exportApproved(list));
+    } catch (e) { box.innerHTML = `<div class="ct">אישרו את אוריה</div><p class="hint">${esc(e.message || 'לא נטען')}</p>`; }
+  }
   async function loadChal() {
     const box = root.querySelector('#chb'); if (!box) return; const seq = ++chSeq; box.innerHTML = '<p class="hint">טוען...</p>';
     let c; try { c = await api.admin.challenges(chWeeks); } catch { if (seq === chSeq) box.innerHTML = '<p class="hint">לא הצלחתי לטעון.</p>'; return; }
@@ -223,6 +240,15 @@ export async function renderAdmin({ root, api, T, esc, shell, toast, mdLite, me 
   draw();
 }
 
+function exportApproved(rows) {
+  const head = ['שם', 'מייל', 'תאריך אישור', 'סוג', 'השבוע במסלול', 'השלב הבא', 'נעצרה על שלב', 'עודכן'];
+  const q = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  const d = (v) => (v ? new Date(v).toLocaleDateString('he-IL') : '');
+  const lines = rows.map((r) => [r.full_name, r.email, d(r.approved_at), r.type, r.track_week, r.next_step, r.stuck == null ? '' : r.stuck ? 'כן' : 'לא', d(r.status_at)].map(q).join(','));
+  const blob = new Blob(['\ufeff' + [head.map(q).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `מאשרות-אוריה-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
 function exportCsv(rows) {
   const head = ['שם', 'מייל', 'סוג', 'מצטרפת', 'סוף התנסות', 'ימים שפתחה השבוע', 'ימים שסגרה השבוע', 'ימים מאז פתיחה אחרונה', 'פעולות מפתח שבוצעו', 'עמידה במילה השבוע %', 'עמידה במילה מההתחלה %', 'עומק %', 'הישג מפתח', 'חלקי בסיס מתוך 4', 'יומן משותף', 'רמת תרגול'];
   const q = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };

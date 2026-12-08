@@ -793,3 +793,16 @@ textarea.autog{field-sizing:content;min-height:72px;resize:none;overflow:hidden}
 .ubox textarea.ub{min-height:180px}
 /* מקום לתמונת הבוטית ליד כפתור ״להתייעץ עם המאמנת״. התמונה עוד לא עוצבה: כשתהיה, מציבים כאן את המשתנים (--coach-img-w, --coach-img-h, --coach-img-gap, --coach-img) והיא מופיעה בלי לגעת ב-coach.js */
 .coach-entry::before{content:"";display:inline-block;vertical-align:middle;width:var(--coach-img-w,0);height:var(--coach-img-h,0);margin-inline-end:var(--coach-img-gap,0);background:var(--coach-img,none) center/contain no-repeat}
+/* 8.12 ערב: ההודעה הקופצת של אוריה במבנה תקנון */
+.ccpop .ccintro{margin:0 0 8px}
+.ccpop .ccsec{margin:6px 0 10px;padding-inline-start:22px}
+.ccpop .ccsec li{font-size:16px;line-height:1.55;margin:0 0 10px}
+.ccpop .ccsec li::marker{font-weight:700;color:var(--plum)}
+.ccpop .ccag{margin-top:4px}
+.ccpop .cclnote{text-align:center;margin-top:6px}
+/* 8.12 ערב: כרטיס ״איפה אני במסלול״ */
+.c3p .c3pbar{height:10px;border-radius:99px;background:var(--fld2);overflow:hidden;margin:8px 0 12px}
+.c3p .c3pbar i{display:block;height:100%;border-radius:99px;background:var(--plum)}
+.c3p .c3pline{margin:0 0 4px}
+.c3p .c3pl{margin-top:10px}
+.c3p .btn{margin-top:12px}
