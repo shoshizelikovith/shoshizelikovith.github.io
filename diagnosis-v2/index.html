@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>אבחון סגנון המאמץ בזוגיות | שושי זליקוביץ׳</title>
+<meta name="description" content="אבחון אישי קצר במתנה שיעזור לך לזהות את סגנון המאמץ שנכנס לפעולה אצלך ולקבל סרטון מותאם.">
+<meta name="theme-color" content="#F2EEE3">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:site_name" content="שושי זליקוביץ׳">
+<meta property="og:url" content="https://shoshizelikovith.com/diagnosis/">
+<meta property="og:title" content="אבחון סגנון המאמץ בזוגיות | שושי זליקוביץ׳">
+<meta property="og:description" content="אבחון אישי קצר במתנה שיעזור לך לזהות את סגנון המאמץ שנכנס לפעולה אצלך ולקבל סרטון מותאם.">
+<meta property="og:image" content="https://shoshizelikovith.com/assets/img/og-diagnosis.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="אבחון סגנון המאמץ בזוגיות">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/assistant-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/diagnosis.css">
+<link rel="stylesheet" href="../assets/css/diagnosis-v2.css">
+</head>
+<body class="v2">
+<a class="skip" href="#main">דילוג לתוכן</a>
+
+<header class="site-header" id="site-header">
+  <a class="brand" href="./" aria-label="להיות אשה ללא מאמץ, שושי זליקוביץ׳">
+    <img src="../assets/img/brand-logo.webp" width="748" height="549" alt="להיות אשה ללא מאמץ, שושי זליקוביץ׳">
+  </a>
+</header>
+
+<main id="main">
+  <noscript><p class="noscript">כדי לעשות את האבחון צריך להפעיל JavaScript בדפדפן.</p></noscript>
+
+  <!-- ===== דף נחיתה ===== -->
+  <div id="screen-landing" data-screen="landing">
+    <section class="v2-open" aria-labelledby="v2-h">
+      <div class="wrap">
+        <div class="v2-media" data-intro-media>
+          <div data-mode="video" hidden></div>
+          <div class="vm" data-mode="voice" data-label="להשמיע הודעה קולית משושי" hidden>
+            <p class="vm-label">לפני שאת מתחילה, תקשיבי לי רגע :)</p>
+          </div>
+        </div>
+        <h1 class="v2-title" id="v2-h"><img src="../assets/img/title-hero-v3-460.webp" srcset="../assets/img/title-hero-v3-460.webp 460w, ../assets/img/title-hero-v3-700.webp 700w, ../assets/img/title-hero-v3-920.webp 920w, ../assets/img/title-hero-v3-1380.webp 1380w" sizes="(max-width: 800px) min(320px, calc(100vw - 40px)), 440px" width="460" height="240" alt="" fetchpriority="high" decoding="async"><span class="vh">את מתאמצת כל כך הרבה כדי שיהיה טוב</span></h1>
+        <p class="v2-sub">ומה אם יש דרך אחרת?</p>
+        <p class="v2-women">האבחון לנשים בלבד</p>
+        <div><button class="btn" type="button" data-start>להיכנס לאבחון <span class="arr" aria-hidden="true">←</span></button></div>
+        <ul class="v2-meta"><li>8 שאלות</li><li>כ-3 דקות</li><li>במתנה</li></ul>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== שאלה (ושאלת ההכרעה) ===== -->
+  <section id="screen-quiz" data-screen="quiz" class="panel" hidden aria-labelledby="q-title">
+    <img class="q-art" id="q-art" alt="" aria-hidden="true" width="440" height="440" hidden>
+    <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" aria-label="התקדמות באבחון"><span></span></div>
+    <div class="q-meta">
+      <button class="linkbtn back" type="button" id="q-back">→ חזרה</button>
+      <b id="q-count"></b>
+    </div>
+    <div class="q-intro" id="q-intro" hidden>
+      <div class="vm" data-voice="quiz" data-label="להשמיע הודעה קולית קצרה משושי"></div>
+      <div class="q-intro-copy">
+        <p class="q-intro-t">רגע קטן לעצמך</p>
+        <p>קחי נשימה. אין כאן תשובה נכונה. בחרי את מה <b>שהכי</b> מדבר אלייך <strong>עכשיו</strong>.</p>
+      </div>
+    </div>
+    <h2 id="q-title" class="q" tabindex="-1"></h2>
+    <p class="q-help" id="q-help"></p>
+    <div class="options" id="q-options" role="group" aria-labelledby="q-title"></div>
+  </section>
+
+  <!-- ===== הרשמה (אחרי השאלות) ===== -->
+  <section id="screen-signup" data-screen="signup" class="panel signup" hidden aria-labelledby="s-title">
+    <button class="linkbtn back" type="button" id="s-back">→ חזרה</button>
+    <div class="signup-grid">
+      <div class="signup-col">
+        <h2 id="s-title" tabindex="-1">סיימת, כל הכבוד :)<br><span>לאן לשלוח לך את התוצאה?</span></h2>
+        <p class="brave"><strong>עשית עכשיו צעד אמיץ ראשון, בדרך לנשיות ממגנטת ללא מאמץ.</strong></p>
+        <p class="intro">השאירי כאן את הפרטים שלך, ואשלח לך את התוצאה למייל. ומיד אחרי זה תראי אותה גם כאן.</p>
+        <form id="signup-form" novalidate>
+          <div class="field">
+            <label for="f-name">שם פרטי</label>
+            <input id="f-name" name="name" autocomplete="given-name" placeholder="השם הפרטי שלך" aria-describedby="f-name-err">
+            <small id="f-name-err" class="err" role="alert"></small>
+          </div>
+          <div class="field">
+            <label for="f-email">כתובת מייל</label>
+            <input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@example.com" aria-describedby="f-email-err">
+            <small id="f-email-err" class="err" role="alert"></small>
+          </div>
+          <div class="field">
+            <label for="f-phone">טלפון <span class="opt-note">(לא חובה)</span></label>
+            <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="לעדכונים מעניינים" aria-describedby="f-phone-err">
+            <small id="f-phone-err" class="err" role="alert"></small>
+          </div>
+          <div class="field consent">
+            <label class="check" for="f-consent">
+              <input id="f-consent" name="consent" type="checkbox" aria-describedby="f-consent-err">
+              <span>אני מאשרת לשלוח לי במייל גם תכנים ועדכונים משושי זליקוביץ׳. (אפשר להסיר את ההרשמה בכל עת.)</span>
+            </label>
+            <small id="f-consent-err" class="err" role="alert"></small>
+          </div>
+          <p class="form-err" id="form-err" role="alert" hidden></p>
+          <button class="btn wide" type="submit" id="s-submit">לראות את התוצאה שלי <span class="arr" aria-hidden="true">←</span></button>
+          <p class="privacy-note">הפרטים שלך נשמרים לפי <a href="https://shoshizelikovith.com/isha/terms/" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</p>
+        </form>
+      </div>
+      <div class="ready-card">
+        <div class="ready-img" aria-hidden="true"><img id="s-img" src="" width="880" height="880" alt=""></div>
+        <p class="ready-label">התוצאה שלך מוכנה</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== תוצאה + סרטון + הצעה ===== -->
+  <section id="screen-result" data-screen="result" class="result" hidden aria-labelledby="r-title">
+    <div class="wrap narrow r-wrap">
+     <div class="r-top">
+      <div class="r-main">
+      <div class="r-head">
+        <div class="r-head-copy">
+          <p class="kicker">התוצאה האישית שלך</p>
+          <div class="r-hello" id="r-hello" hidden></div>
+          <h1 id="r-title" tabindex="-1"><small>סגנון המאמץ שהכי בולט אצלך כרגע:</small><span id="r-name"></span></h1>
+        </div>
+        <figure class="style-art"><img id="r-img" src="" width="880" height="880" alt=""></figure>
+      </div>
+      <div class="r-mirror" id="r-mirror" hidden></div>
+      <div class="result-text" id="r-text"></div>
+      <div class="not-one">
+        <p class="not-one-t">ורגע, חשוב לי שתדעי:</p>
+        <p><strong>את לא דבר אחד בלבד.</strong><br>בכל אשה יש משהו מכל הסגנונות.</p>
+        <div class="r-mix" id="r-mix" hidden></div>
+        <p>(ולפעמים, בואי נודה באמת, הכל מגיע באותו יום, לפני ארוחת ערב :))</p>
+        <p>המטרה היא לא להכניס אותך לתבנית,<br>אלא לתת לך <strong>כיוון של מה שהכי מניע אותך כרגע</strong>.</p>
+      </div>
+      </div>
+
+      <div class="gift">
+        <h2>הכנתי לך סרטון מתנה</h2>
+        <p id="r-intro"></p>
+        <div class="video-shell" id="r-video"></div>
+      </div>
+     </div>
+
+      
+
+      <div class="offer" id="offer" aria-labelledby="o-title">
+        <p class="kicker">הצעד הבא שלך</p>
+        <h2 id="o-title">גילית את סגנון המאמץ שלך.<br><span style="font-size: 0.905em;"><span style="font-size: 0.895em;">עכשיו אפשר להתחיל</span> <br></span>להתאמן על דרך אחרת.</h2>
+        <div class="offer-copy" id="o-copy"></div>
+        <p class="made-for"><span style="font-size: 1.167em;">בדיוק בשביל זה יצרתי את&nbsp;-</span></p>
+        <img class="offer-logo" src="../assets/img/magnetit-logo.webp" width="640" height="320" alt="מגנטית" loading="lazy">
+        <ul class="gets">
+          <li><img src="../assets/img/icon-video.webp" width="260" height="260" alt="" loading="lazy"><span><strong>21 סרטונים קצרים וממוקדים</strong>כל סרטון אורך בערך שתי דקות, ונוגע ברגע אחד אמיתי מהזוגיות ומהחיים.</span></li>
+          <li><img src="../assets/img/icon-path.webp" width="260" height="260" alt="" loading="lazy"><span><strong>צעדים קטנים לתרגול נשיות ללא מאמץ</strong>לא רעיונות יפים שנשארים בראש, אלא כיוונים שאפשר לקחת לתוך רגעים אמיתיים.</span></li>
+          <li><img src="../assets/img/icon-summary.webp" width="260" height="260" alt="" loading="lazy"><span><strong>דפי סיכום מעוצבים</strong>כדי שתוכלי לחזור לרעיון שנגע בך גם כשאין לך זמן לצפות שוב.</span></li>
+          <li><img src="../assets/img/icon-diagnosis.webp" width="260" height="238" alt="" loading="lazy"><span><strong>קובץ אבחון והכוונת התחלה</strong>יישלח אלייך למייל, ויעזור לך להבין מאילו סרטונים הכי נכון להתחיל.</span></li>
+          <li><img src="../assets/img/icon-bot.webp" width="260" height="260" alt="" loading="lazy"><span><strong>חודש גישה לבוטית של מגנטית*</strong>כדי שתוכלי להעלות סיטואציות מהחיים ולקבל הכוונה לסרטון המתאים מתוך התוכנית.</span></li>
+          <li><img src="../assets/img/icon-access.webp" width="260" height="173" alt="" loading="lazy"><span><strong>גישה לתכנים ללא הגבלת זמן</strong>התכנים נשארים זמינים לך, ואת חוזרת אליהם בכל פעם שרגע אחר בחיים מבקש ממך צעד חדש.</span></li>
+        </ul>
+        
+        <div class="price">
+          <p class="price-top">ההשקעה שלך במגנטית עכשיו:</p>
+          <p class="price-now"><span class="num">87</span> <span class="cur">ש״ח</span></p>
+          <p class="price-was"><del>במקום 197 ש״ח</del></p>
+          <p class="trust-line">תשלום חד-פעמי | רכישה מאובטחת</p>
+          <a class="btn wide" id="cta" href="https://secure.cardcom.solutions/EA/EA5/wXHZUkGkSaKAJLrxO1kA/PaymentSP" target="_blank" rel="noopener noreferrer">כן, אני רוצה להצטרף למגנטית ב-87 ש״ח <span class="arr" aria-hidden="true">←</span></a>
+          <p class="after-pay">לאחר ההצטרפות תקבלי את הגישה לתכנים ואת קובץ האבחון למייל.</p>
+          <a class="more-link" href="../magnetit/" data-nav="magnetit">לכל הפרטים על מגנטית</a>
+          <p class="fine">*הבוטית של מגנטית היא שירות דיגיטלי, לא אדם. היא עשויה לטעות, ולא מחליפה ייעוץ אישי או טיפול. השימוש בה כפוף למכסת שימוש לכל אשה ולתנאי שימוש ופרטיות.</p>
+        </div>
+      </div>
+
+      <p class="restart"><button class="linkbtn" type="button" id="restart">להתחיל את האבחון מחדש</button></p>
+    </div>
+    <div class="sticky-cta" id="sticky-cta" aria-hidden="true">
+      <a class="btn wide" id="sticky-cta-link" href="https://secure.cardcom.solutions/EA/EA5/wXHZUkGkSaKAJLrxO1kA/PaymentSP" target="_blank" rel="noopener noreferrer" tabindex="-1">כן, אני רוצה להצטרף למגנטית ב-87 ש״ח <span class="arr" aria-hidden="true">←</span></a>
+    </div>
+  </section>
+</main>
+
+<p class="test-flag" id="test-flag" hidden>מצב בדיקה: התוצאה מוצגת מהכתובת, לא נשלח ולא נשמר כלום.</p>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav class="footer-links" aria-label="מידע משפטי"><a href="https://shoshizelikovith.com/isha/accessibility/" target="_blank" rel="noopener">הצהרת נגישות</a><a href="https://shoshizelikovith.com/isha/terms/" target="_blank" rel="noopener">תקנון ומדיניות פרטיות</a></nav>
+    <p class="copyright">© 2026 שושי זליקוביץ׳ | אשה ללא מאמץ. כל הזכויות שמורות.</p>
+  </div>
+</footer>
+
+<script src="../config.js"></script>
+<script src="../assets/js/track.js"></script>
+<script src="../assets/js/quiz-data.js"></script>
+<script src="../assets/js/diagnosis.js"></script>
+<script src="v2-config.js"></script>
+<script src="../assets/js/diagnosis-v2-media.js"></script>
+</body>
+</html>
