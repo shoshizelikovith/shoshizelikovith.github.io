@@ -24,41 +24,53 @@
   // TEXT PENDING SHOSHI-WRITER: כל הנוסחים (עברית וספרדית) הם טיוטה זמנית. הכותבת של שושי מחליפה אותם לפני פתיחה לתלמידות.
   const TXT = {
     he: {
-      entryButton: 'להתייעץ עם המאמנת',
-      title: 'המאמנת',
+      entryButton: 'להתייעץ עם אוריה',
+      title: 'אוריה',
+      subtitle: 'המאמנת הדיגיטלית שלך',
+      alt: 'אוריה',
       close: 'סגירה',
       newChat: 'שיחה חדשה',
       consentTitle: 'לפני שמתחילות',
-      consentText: 'השיחות עם המאמנת נשמרות, ושושי קוראת אותן באופן אישי. המאמנת עוזרת רק באימון שלך: הבסיס, התרגול והשאלות מהשיעורים.',
+      consentText: 'השיחות עם אוריה נשמרות, ושושי קוראת אותן באופן אישי. אוריה עוזרת רק באימון שלך: הבסיס, התרגול והשאלות מהשיעורים.',
       consentButton: 'הבנתי, אפשר להתחיל',
-      welcome: 'שלום, אני המאמנת. אפשר לשאול אותי על הבסיס, על התרגול ועל מה שעלה בשיעורים.',
-      inputLabel: 'ההודעה שלך למאמנת',
+      welcome: 'היי, אני כאן. על מה בא לך שנדבר?', // 8.12: שורה אחת. ההצגה המלאה מגיעה מהשרת בתשובה הראשונה. טיוטה לכותבת
+      inputLabel: 'ההודעה שלך לאוריה',
       inputPlaceholder: 'כתבי כאן',
       send: 'שליחה',
       deep: 'בואי נעמיק',
       deepOn: 'בואי נעמיק (פעיל)',
       deepHint: 'ההודעה הבאה שלך תיענה בעומק.',
-      typing: 'המאמנת כותבת',
-      typingLong: 'זה לוקח קצת יותר, המאמנת חושבת על זה. אפשר להמתין.',
+      typing: 'אוריה כותבת',
+      typingLong: 'זה לוקח קצת יותר, אוריה חושבת על זה. אפשר להמתין.',
       youSaid: 'את',
-      coachSaid: 'המאמנת',
+      coachSaid: 'אוריה',
       loading: 'טוענת את השיחה',
       // שגיאות. הודעות חסימה מהשרת (cap_reached, daily_limit וכו') מוצגות כפי שהשרת שולח, אלה רק גיבוי
       errNetwork: 'אין חיבור כרגע. ההודעה שלך נשארה בתיבה, אפשר לנסות שוב.',
       errTimeout: 'זה לקח יותר מדי זמן. ההודעה שלך נשארה בתיבה, אפשר לנסות שוב.',
       errServer: 'משהו השתבש אצלי. אפשר לנסות שוב בעוד רגע.',
-      errUnauthorized: 'ההתחברות פגה. צאי וחזרי לאפליקציה.',
-      errNotAllowed: 'המאמנת לא זמינה לך כרגע.',
-      errCap: 'ניצלת החודש את כל זמן ההתייעצות עם המאמנת. היא חוזרת אלייך בתחילת החודש הבא.',
-      errDaily: 'הגעת למספר ההודעות היומי למאמנת. מחר אפשר להמשיך.',
+      // 8.12: מיושר עם נוסחי השרת שאושרו (מאמנת/נוסחי-הודעות-השרת-הכותבת-8.12.md)
+      errUnauthorized: 'צריך להתחבר שוב. יוצאים מהאפליקציה ונכנסים מחדש.',
+      errNotAllowed: 'אוריה לא זמינה לך כרגע.',
+      errCap: 'ניצלת החודש את כל זמן ההתייעצות עם אוריה. היא חוזרת אלייך בתחילת החודש הבא. בינתיים אפשר להמשיך לתרגל באפליקציה, ולהעלות שאלה בקבוצה או בזום.',
+      errDaily: 'ההודעות לאוריה להיום נגמרו. מחר אפשר להמשיך.',
+      errNoProfile: 'לא מצאנו אותך באפליקציה. כתבי לנו, ונבדוק את זה.',
+      errNoAccess: 'הגישה שלך לאפליקציה הסתיימה, ואיתה גם הגישה לאוריה.',
+      errLogin: 'כדי להתייעץ עם אוריה, צריך קודם להתחבר לאפליקציה.',
+      errBadRequest: 'משהו לא נקלט כמו שצריך. אפשר לנסות שוב?',
+      errEmpty: 'כותבים משהו, ואז שולחים.',
+      errNoConv: 'לא מצאנו את השיחה הזו. אפשר לפתוח שיחה חדשה.',
+      errEmptyReply: 'לא הצלחתי לענות הפעם. אפשר לנסות שוב, או לכתוב את זה במילים אחרות?',
+      // 8.12: טיוטה לכותבת. גיבוי בלבד - השרת שולח הודעה משלו, והאפליקציה מציגה את ההודעה הקופצת של האישור
+      errNoConsent: 'כדי להתייעץ עם אוריה, קודם מאשרים את ההצטרפות אליה.',
       errTooLong: 'ההודעה ארוכה מדי. אפשר לקצר קצת?',
       // מחזור 2 (7.12): משוב לשלב ומכתב האבחון. הודעות stage_empty ו-need_own_letter מהשרת מוצגות כפי שהן, אלה גיבוי.
-      errStageEmpty: 'עוד לא נכתב כאן כלום. אחרי שכותבים, אפשר להתייעץ עם המאמנת.',
-      errNeedLetter: 'קודם כותבים את המכתב לעצמך, ואז המאמנת מצטרפת.',
-      errBadStage: 'על השלב הזה עוד אי אפשר להתייעץ עם המאמנת.',
-      letterBtn: 'לקבל מכתב מהמאמנת',
-      letterTitle: 'מכתב מהמאמנת',
-      letterMore: 'לדבר עם המאמנת על המכתב',
+      errStageEmpty: 'עוד לא נכתב כאן כלום. אחרי שכותבים, אפשר להתייעץ עם אוריה.',
+      errNeedLetter: 'קודם כותבים את המכתב לעצמך, ואז אוריה מצטרפת.',
+      errBadStage: 'על השלב הזה עוד אי אפשר להתייעץ עם אוריה.',
+      letterBtn: 'לקבל מכתב מאוריה',
+      letterTitle: 'מכתב מאוריה',
+      letterMore: 'לדבר עם אוריה על המכתב',
     },
     hem: {
       consentTitle: 'לפני שמתחילים',
@@ -66,46 +78,56 @@
       deep: 'בוא נעמיק',
       deepOn: 'בוא נעמיק (פעיל)',
       youSaid: 'אתה',
-      errUnauthorized: 'ההתחברות פגה. צא וחזור לאפליקציה.',
-      errCap: 'ניצלת החודש את כל זמן ההתייעצות עם המאמנת. היא חוזרת אליך בתחילת החודש הבא.',
-      errStageEmpty: 'עוד לא נכתב כאן כלום. אחרי שכותבים, אפשר להתייעץ עם המאמנת.',
-      errNeedLetter: 'קודם כותבים את המכתב לעצמך, ואז המאמנת מצטרפת.',
-      errBadStage: 'על השלב הזה עוד אי אפשר להתייעץ עם המאמנת.',
+      errCap: 'ניצלת החודש את כל זמן ההתייעצות עם אוריה. היא חוזרת אליך בתחילת החודש הבא. בינתיים אפשר להמשיך לתרגל באפליקציה, ולהעלות שאלה בקבוצה או בזום.',
+      errNoProfile: 'לא מצאנו אותך באפליקציה. כתוב לנו, ונבדוק את זה.',
+      errStageEmpty: 'עוד לא נכתב כאן כלום. אחרי שכותבים, אפשר להתייעץ עם אוריה.',
+      errNeedLetter: 'קודם כותבים את המכתב לעצמך, ואז אוריה מצטרפת.',
+      errBadStage: 'על השלב הזה עוד אי אפשר להתייעץ עם אוריה.',
     },
     es: {
-      entryButton: 'Consultar con tu coach',
-      title: 'Tu coach',
+      entryButton: 'Consultar con Oriya',
+      title: 'Oriya',
+      subtitle: 'Tu coach digital',
+      alt: 'Oriya',
       close: 'Cerrar',
       newChat: 'Nueva conversación',
       consentTitle: 'Antes de empezar',
-      consentText: 'Las conversaciones con tu coach digital se guardan, y Shoshi las lee personalmente. Tu coach te ayuda solo con tu entrenamiento: la base, la práctica y las preguntas de las clases.',
+      consentText: 'Las conversaciones con Oriya se guardan, y Shoshi las lee personalmente. Oriya te ayuda solo con tu entrenamiento: la base, la práctica y las preguntas de las clases.',
       consentButton: 'Entendido, podemos empezar',
-      welcome: 'Hola, soy tu coach digital. Puedes preguntarme sobre tu base, tu práctica y lo que surgió en las clases.',
-      inputLabel: 'Tu mensaje para tu coach',
+      welcome: 'Hola, aquí estoy. ¿De qué te gustaría que hablemos?',
+      inputLabel: 'Tu mensaje para Oriya',
       inputPlaceholder: 'Escribe aquí',
       send: 'Enviar',
       deep: 'Profundicemos',
       deepOn: 'Profundicemos (activo)',
       deepHint: 'Tu próximo mensaje se responderá con más profundidad.',
-      typing: 'Tu coach está escribiendo',
-      typingLong: 'Esto está tardando un poco, tu coach está pensando en ello. Puedes esperar.',
+      typing: 'Oriya está escribiendo',
+      typingLong: 'Esto está tardando un poco, Oriya está pensando en ello. Puedes esperar.',
       youSaid: 'Tú',
-      coachSaid: 'Tu coach',
+      coachSaid: 'Oriya',
       loading: 'Cargando la conversación',
       errNetwork: 'No hay conexión por ahora. Tu mensaje se quedó en el cuadro, puedes intentar de nuevo.',
       errTimeout: 'Tardó demasiado. Tu mensaje se quedó en el cuadro, puedes intentar de nuevo.',
       errServer: 'Algo salió mal de mi lado. ¿Puedes intentar de nuevo en un momento?',
       errUnauthorized: 'Tu sesión expiró. Sal y vuelve a entrar a la aplicación.',
-      errNotAllowed: 'Tu coach digital no está disponible para ti por ahora.',
-      errCap: 'Este mes ya usaste todo el tiempo de consulta con tu coach digital. Vuelve a estar contigo a comienzos del mes que viene.',
-      errDaily: 'Llegaste al número de mensajes de hoy con tu coach digital. Mañana puedes continuar.',
+      errNotAllowed: 'Oriya no está disponible para ti por ahora.',
+      errCap: 'Este mes ya usaste todo el tiempo de consulta con Oriya. Ella vuelve a estar contigo a comienzos del mes que viene. Mientras tanto puedes seguir practicando en la aplicación, y hacer una pregunta en el grupo o en el Zoom.',
+      errDaily: 'Por hoy se terminaron los mensajes con Oriya. Mañana puedes continuar.',
+      errNoProfile: 'No te encontramos en la aplicación. Escríbenos y lo revisamos.',
+      errNoAccess: 'Tu acceso a la aplicación terminó, y con él también el acceso a Oriya.',
+      errLogin: 'Para consultar con Oriya, primero inicia sesión en la aplicación.',
+      errBadRequest: 'Algo no se recibió bien. ¿Puedes intentar de nuevo?',
+      errEmpty: 'Escribe algo y luego envíalo.',
+      errNoConv: 'No encontramos esta conversación. Puedes empezar una nueva.',
+      errEmptyReply: 'Esta vez no logré responder. ¿Puedes intentar de nuevo, o escribirlo con otras palabras?',
+      errNoConsent: 'Para consultar con Oriya, primero confirma que te sumas.',
       errTooLong: 'El mensaje es demasiado largo. ¿Puedes acortarlo un poco?',
-      errStageEmpty: 'Todavía no hay nada escrito aquí. Cuando escribas, puedes consultar con tu coach.',
-      errNeedLetter: 'Primero escribe tu carta para ti, y luego tu coach se suma.',
-      errBadStage: 'Todavía no se puede consultar con tu coach sobre este paso.',
-      letterBtn: 'Recibir una carta de tu coach',
-      letterTitle: 'Carta de tu coach',
-      letterMore: 'Hablar con tu coach sobre la carta',
+      errStageEmpty: 'Todavía no hay nada escrito aquí. Cuando escribas, puedes consultar con Oriya.',
+      errNeedLetter: 'Primero escribe tu carta para ti, y luego Oriya se suma.',
+      errBadStage: 'Todavía no se puede consultar con Oriya sobre este paso.',
+      letterBtn: 'Recibir una carta de Oriya',
+      letterTitle: 'Carta de Oriya',
+      letterMore: 'Hablar con Oriya sobre la carta',
     },
   };
   // השפה והלשון הנוכחיות. נקראות בכל גישה לטקסט, כך שמעבר שפה באפליקציה נתפס מיד
@@ -144,7 +166,7 @@
   const doFetch = (u, o) => (cfg.fetchImpl || window.fetch.bind(window))(u, o);
 
   // קודי חסימה: האשה לא יכולה לשלוח, והשרת שולח את ההסבר
-  const BLOCK = { disabled: 1, not_in_pilot: 1, no_profile: 1, no_access: 1, daily_limit: 1, cap_reached: 1, unauthorized: 1 };
+  const BLOCK = { disabled: 1, not_in_pilot: 1, no_profile: 1, no_access: 1, daily_limit: 1, cap_reached: 1, unauthorized: 1, no_consent: 1 };
   // קודים שבהם הכפתור עדיין מוצג (היא זכאית, רק נגמרה לה המכסה, והמסך יסביר)
   const SHOW_ENTRY = { ok: 1, daily_limit: 1, cap_reached: 1 };
 
@@ -188,6 +210,7 @@
     try { j = await r.json(); } catch (e) { j = null; }
     if (r.ok && j && j.ok !== false) return { ok: true, data: j };
     const code = (j && j.code) || (r.status === 401 ? 'unauthorized' : r.status === 429 ? 'daily_limit' : 'server_error');
+    if (code === 'no_consent') { try { window.dispatchEvent(new CustomEvent('coach:no_consent')); } catch (e) { /* ignore */ } } // 8.12: האפליקציה מציגה את ההודעה הקופצת של האישור
     return { ok: false, code, message: j && j.message, data: j };
   }
 
@@ -197,23 +220,28 @@
     return ({
       network: COACH_T.errNetwork, timeout: COACH_T.errTimeout, server_error: COACH_T.errServer, unauthorized: COACH_T.errUnauthorized,
       cap_reached: COACH_T.errCap, daily_limit: COACH_T.errDaily, too_long: COACH_T.errTooLong,
-      disabled: COACH_T.errNotAllowed, not_in_pilot: COACH_T.errNotAllowed, no_profile: COACH_T.errNotAllowed, no_access: COACH_T.errNotAllowed,
+      disabled: COACH_T.errNotAllowed, not_in_pilot: COACH_T.errNotAllowed, no_profile: COACH_T.errNoProfile, no_access: COACH_T.errNoAccess,
+      login_needed: COACH_T.errLogin, bad_request: COACH_T.errBadRequest, empty: COACH_T.errEmpty, no_conversation: COACH_T.errNoConv, empty_reply: COACH_T.errEmptyReply, no_consent: COACH_T.errNoConsent,
       stage_empty: COACH_T.errStageEmpty, need_own_letter: COACH_T.errNeedLetter, bad_stage: COACH_T.errBadStage,
     })[code] || COACH_T.errServer;
   }
 
   // ===================== זכאות =====================
-  let availPromise = null, availAt = 0;
+  let availPromise = null, availAt = 0, availCode = '';
   function checkAvailable() {
     if (availPromise && Date.now() - availAt < 30000) return availPromise;
     availAt = Date.now();
     availPromise = (async () => {
       const r = await callApi(endpoint() + '?status=1');
+      availCode = r.ok ? 'ok' : r.code || '';
       if (r.ok) return true;
       return !!(r.data && SHOW_ENTRY[r.code] && r.code !== 'unauthorized');
-    })().catch(() => false);
+    })().catch(() => { availCode = ''; return false; });
     return availPromise;
   }
+  // 8.12: הקוד של בדיקת הזמינות (ok, no_consent, not_in_pilot...). refresh() מנקה את הזיכרון, למשל אחרי אישור
+  function status() { return checkAvailable().then(() => availCode); }
+  function refresh() { availPromise = null; availAt = 0; availCode = ''; }
 
   // ===================== עזרים =====================
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -223,6 +251,8 @@
     const pd = isEs() ? '<p dir="auto">' : '<p>';
     return safe.split(/\n{2,}/).map((p) => pd + p.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>') + '</p>').join('');
   }
+  // 8.12: התמונה של אוריה (שושי בחרה, גרסה ב). עיגול 40px על רקע קרם, בכפתור, בכותרת השיחה ובמכתב
+  const avatar = () => '<img class="coach-av" src="' + (cfg.avatar || 'img/coach/oriya-88.png') + '" srcset="' + (cfg.avatar2x || 'img/coach/oriya-176.png') + ' 2x" width="40" height="40" alt="' + esc(COACH_T.alt) + '">';
   let uid = 0;
   const nid = (p) => 'coach-' + p + '-' + (++uid);
 
@@ -241,7 +271,13 @@
 .modal.coach-modal{z-index:70;align-items:stretch;background:var(--cream,#F2EEE3)}
 .modal.coach-modal .coach-sheet{display:flex;flex-direction:column;width:100%;max-width:none;height:100%;max-height:none;border-radius:0;padding:0;overflow:hidden;background:var(--cream,#F2EEE3)}
 .coach-hd{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line,rgba(13,18,44,.1));flex:none}
-.coach-hd h2{flex:1;font-size:22px;line-height:1.2;margin:0}
+.coach-hd h2{font-size:22px;line-height:1.2;margin:0}
+.coach-hdt{flex:1;min-width:0}
+.coach-hdt small{display:block;font-size:14px;line-height:1.3;opacity:.75}
+.coach-av{width:40px;height:40px;flex:none;border-radius:50%;background:var(--cream,#F2EEE3);object-fit:cover;object-position:top;box-shadow:0 0 0 1px var(--line,rgba(13,18,44,.1))}
+.coach-entry{gap:10px}
+.coach-entry .coach-av{margin-block:-6px}
+.coach-letterbox .ct{display:flex;align-items:center;gap:10px}
 .modal.coach-modal .coach-hd .close{float:none;flex:none}
 .coach-hd .lnk{flex:none;font-size:15px}
 .coach-log{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
@@ -340,7 +376,7 @@
     root.className = 'modal coach-modal';
     const tid = nid('title');
     root.innerHTML = '<div class="sheet coach-sheet" role="dialog" aria-modal="true" aria-labelledby="' + tid + '" dir="' + dirOf() + '" lang="' + (isEs() ? 'es' : 'he') + '">' +
-      '<div class="coach-hd"><h2 id="' + tid + '">' + esc(COACH_T.title) + '</h2>' +
+      '<div class="coach-hd">' + avatar() + '<div class="coach-hdt"><h2 id="' + tid + '">' + esc(COACH_T.title) + '</h2><small>' + esc(COACH_T.subtitle) + '</small></div>' +
       '<button type="button" class="lnk coach-new" hidden>' + esc(COACH_T.newChat) + '</button>' +
       '<button type="button" class="close" aria-label="' + esc(COACH_T.close) + '">&times;</button></div>' +
       '<div class="coach-body" style="display:flex;flex-direction:column;flex:1 1 auto;min-height:0"></div></div>';
@@ -590,13 +626,13 @@
     const saved = isLetter && opts && opts.letter && opts.letter.text ? opts.letter.text : '';
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn2 coach-entry coach-stagebtn';
-    b.textContent = isLetter ? (saved ? COACH_T.letterMore : COACH_T.letterBtn) : COACH_T.entryButton;
+    b.innerHTML = avatar() + '<span>' + esc(isLetter ? (saved ? COACH_T.letterMore : COACH_T.letterBtn) : COACH_T.entryButton) + '</span>';
     b.addEventListener('click', () => { if (isLetter) diagLetter(); else stageFeedback({ stage }); });
     el.textContent = '';
     if (saved) {
       const box = document.createElement('div');
       box.className = 'coach-letterbox'; box.setAttribute('dir', dirOf());
-      box.innerHTML = '<div class="ct">' + esc(COACH_T.letterTitle) + '</div>' + renderText(saved);
+      box.innerHTML = '<div class="ct">' + avatar() + '<span>' + esc(COACH_T.letterTitle) + '</span></div>' + renderText(saved);
       el.appendChild(box);
     }
     el.appendChild(b);
@@ -610,7 +646,7 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn coach-entry';
-    b.textContent = COACH_T.entryButton;
+    b.innerHTML = avatar() + '<span>' + esc(COACH_T.entryButton) + '</span>';
     b.addEventListener('click', open);
     return b;
   }
@@ -627,5 +663,5 @@
   }
 
   function setNoConsent(v) { cfg.noConsent = !!v; }
-  window.Coach = { __v: 2, init, mount, open, close, button, checkAvailable, stageFeedback, diagLetter, mountStage, setNoConsent, T: COACH_T };
+  window.Coach = { __v: 2, init, mount, open, close, button, checkAvailable, status, refresh, stageFeedback, diagLetter, mountStage, setNoConsent, T: COACH_T };
 })();

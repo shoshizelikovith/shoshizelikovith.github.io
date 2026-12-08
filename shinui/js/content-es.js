@@ -30,10 +30,10 @@ export const TES = {
     'Lo que escribas en la retroalimentación al final de la prueba, Shoshi lo lee con tu nombre.',
   ],
   termsLinesC2: [
-    'Como en un entrenamiento personal: todo lo que escribes aquí, en el diagnóstico, en la base, en el diario y en las conversaciones con tu coach digital, está abierto para tu coach y para Shoshi. No se puede ayudar con una imagen parcial.',
-    'Tu coach lee todo, para responderte con precisión. Shoshi no se compromete a leerlo todo, pero está abierto para ella, con tu nombre.',
+    'Como en un entrenamiento personal: todo lo que escribes aquí, en el diagnóstico, en la base, en el diario y en las conversaciones con Oriya, tu coach digital, está abierto para Oriya y para Shoshi. No se puede ayudar con una imagen parcial.',
+    'Oriya lee todo, para responderte con precisión. Shoshi no se compromete a leerlo todo, pero está abierto para ella, con tu nombre.',
     'Más allá de eso, no pasa a nadie más. Ninguna otra participante ve nada tuyo.',
-    'Tu coach es una inteligencia artificial de la empresa Anthropic. Para responderte, lo que escribiste se envía a procesar allí, y de tus datos solo viaja tu nombre de pila. Está aquí para entrenar, no para hacer terapia.',
+    'Oriya es una coach digital, una inteligencia artificial de la empresa Anthropic. Para responderte, lo que escribiste se envía a procesar allí, y de tus datos solo viaja tu nombre de pila. Está aquí para entrenar, no para hacer terapia.',
   ],
   termsLinkC2: 'Ver la política de privacidad completa',
   nameLabel: '¿Cómo te llamamos?',
@@ -1268,6 +1268,22 @@ export const TES = {
   zoomWhen: 'Domingo · 10:15',
   img: { subBeings: 'Mis cuatro estados secundarios', needs: 'Qué tiene que pasar para que esto pase', sign: 'Mi señal de que estoy en mi estado', where: 'Dónde voy a necesitar mi estado', recover: 'Qué me va a ayudar a recuperarme', todayI: 'Hoy soy', myAction: 'Mi acción', keyAction: 'La acción clave', openLabel: 'La apertura de mi día', appName: 'Jugar el cambio', withSig: 'con Shoshi Zelikovich', giftLabel: 'Regalos de mi reflexión de hoy', stickerLabel: 'El descubrimiento de mi reflexión' },
   // Ciclo 2 (6.12) - borrador, mismas claves que T.c2
+  // 8.12: ventana de aceptación de tu coach digital y recorrido del club a tu ritmo (borrador para la escritora)
+  cc: {
+    title: 'Antes de empezar',
+    club: 'Desde el momento en que aceptas, se abre tu recorrido con Oriya, semana tras semana, a tu ritmo. Cuando completas un paso, se abre el siguiente.',
+    go: 'Acepto y empiezo con Oriya',
+    later: 'Ahora no',
+    doneClub: 'Tu recorrido está abierto. Empiezas por la semana 1.',
+    done: 'Puedes consultar con Oriya al final de la pantalla «Hoy».',
+    err: 'No pudimos guardar ahora. Revisa tu conexión e intenta de nuevo.',
+  },
+  c3s: {
+    weeksIntro: 'Cada semana se abre después de que ves su clase y completas lo de la semana anterior. No hay espera: terminas un paso y sigues con el siguiente.',
+    stNeed: 'Primero se completa lo anterior',
+    needLead: (n) => `Para abrir la semana ${n}, todavía falta:`,
+    needHint: 'En cuanto esté completo, la semana se abre.',
+  },
   c2: {
     tabWeeks: 'Semanas',
     weeksTitle: 'Mis semanas',

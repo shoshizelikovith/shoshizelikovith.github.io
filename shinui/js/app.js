@@ -97,14 +97,14 @@ const chkOpts = () => (goalsMode() ? { ...T.chk, na: T.chkNa } : T.chk);
 const channelsDone = () => ['physical', 'cognitive', 'spiritual', 'emotional'].every((k) => (F().channels || {})[k] && filled(F().channels[k].score));
 const futureDone = () => filled(F().future_general) || filled(F().future_specific);
 const firstName = () => (P().full_name || '').split(' ')[0];
-const weekNumber = (ws) => { if (c2()) { let n = 1; for (let i = 1; i <= 25; i++) { const u = CW()[i]; if (u && iso(new Date(u)) <= addDays(ws, 6)) n = i; } return n; } const start = weekStart(iso(new Date(P().created_at || Date.now()))); return Math.max(1, Math.floor(daysBetween(start, ws) / 7) + 1); };
+const weekNumber = (ws) => { if (c2() && !c3()) { let n = 1; for (let i = 1; i <= 25; i++) { const u = CW()[i]; if (u && iso(new Date(u)) <= addDays(ws, 6)) n = i; } return n; } const start = weekStart(iso(new Date(P().created_at || Date.now()))); return Math.max(1, Math.floor(daysBetween(start, ws) / 7) + 1); };
 const kindOf = () => (P().kind && P().kind !== 'other' ? P().kind : P().self_kind || 'other');
 
 // ===== פעולת מפתח מדידה (6.12) =====
 // בתחילת השבוע (פתק המטרות) בוחרים פעולה + מדד אחד: ״שעה״ (יעד עד שעה) או ״כמות״ (יעד + יחידה) + ימים. המדד קבוע לכל השבוע ונשמר ב-weeks.key_week.measure.
 // כל יום שומר צילום של המדד ב-days.key_m ואיתו הדיווח בפועל (v, או z = לא נעשה). key_status נגזר מהדיווח, כדי שכל מה שכבר נשען עליו (תחקיר, עמידה במילה, דשבורד) ימשיך לעבוד.
 // ערכים ישנים בטקסט חופשי (key_amount, key_when) לא נמחקים, ונשארים מוצגים. מחזור 2: רק משבוע 15 (תרגול מלא).
-const measureOn = () => (fullMode() || goalsMode()) && (!c2() || wkOpen(15));
+const measureOn = () => (fullMode() || goalsMode()) && (!c2() || c3() || wkOpen(15));
 const measureOf = (w) => { const mm = ((w || {}).key_week || {}).measure; return mm && (mm.t === 'time' || mm.t === 'count') && filled(mm.tg) ? mm : null; };
 const mmSum = (mm) => (mm.t === 'time' ? T.km.sumTime(normTime(mm.tg)) : T.km.sumCount(mm.tg, mm.u || ''));
 function dayKey(day) { // המדד של יום: הצילום שנשמר ביום, או המדד החי של השבוע. null = אין מדידה
@@ -369,6 +369,7 @@ async function render() {
       : null;
     if (g) return renderLocked(g, r1 === 'base' ? 'base' : r1 === 'week' ? 'week' : 'today');
   }
+  if (r1 === 'today' || !r1) setTimeout(consentCheck, 600); // 8.12: ההודעה הקופצת של אוריה
   switch (r1) {
     case 'weeks': return c2() ? (r2 ? renderWeekC2(+r2) : renderWeeks()) : go('#/today');
     case 'coach': return renderCoachRoute();
@@ -678,10 +679,53 @@ function mountCoach() {
   } catch {}
 }
 
+// ===== ההודעה הקופצת ״מאשרת ומתחילה עם המאמנת״ (8.12, החלטת שושי: ״רק מי שמאשרת״) =====
+// מוצגת רק כשהשרת אומר שהמאמנת זמינה לה (ok) או שחסר רק האישור (no_consent). כל עוד הפיילוט דלוק - רק למי שבפיילוט.
+// לחברת מועדון ולמחזור 1, שעוד לא אישרו, לא במחזור 2 ולא למנהלת. ״לא עכשיו״ - חוזרת אחרי 3 ימים.
+// האישור (coach_consent בשרת): coach_consent_at, שיתוף היומן, ולחברת מועדון גם cohort=3 - המסלול בקצב עצמי.
+const needsConsent = () => !!D && api.live && !c2() && !P().coach_consent_at && !P().is_admin && ['club', 'graduate'].includes(kindOf());
+function consentCheck() { // בכל כניסה ל״היום״. הבדיקה מול השרת נשמרת 30 שניות (Coach.status)
+  try { if (!needsConsent() || !window.Coach || !coachInit()) return; window.Coach.status().then((code) => { if (code === 'ok' || code === 'no_consent') consentPop(); }).catch(() => {}); } catch {}
+}
+function consentPop() {
+  if (!needsConsent() || document.querySelector('.modal.ccpop')) return;
+  let later = null; try { later = localStorage.getItem('ls-cc-later'); } catch {}
+  if (later && later > addDays(today(), -3)) return;
+  const club = kindOf() === 'club';
+  const opener = document.activeElement;
+  const m = document.createElement('div'); m.className = 'modal ccpop';
+  m.innerHTML = `<div class="sheet help-card" role="dialog" aria-modal="true" aria-labelledby="cct">
+    <button class="close" type="button" aria-label="${esc(T.cc.later)}">×</button>
+    <h2 id="cct">${esc(T.cc.title)}</h2>
+    ${club ? `<p>${esc(T.cc.club)}</p>` : ''}
+    <ul class="lstx" style="padding-inline-start:20px">${T.termsLinesC2.map((l) => `<li class="it" style="margin-bottom:8px">${esc(l)}</li>`).join('')}</ul>
+    ${CONFIG.PRIVACY_LINK ? `<p><a class="lnk" href="${esc(CONFIG.PRIVACY_LINK)}" target="_blank" rel="noopener">${esc(T.termsLinkC2)}</a></p>` : ''}
+    <button class="btn" type="button" id="ccgo">${esc(T.cc.go)}</button>
+    <button class="btn2" type="button" id="cclater">${esc(T.cc.later)}</button></div>`;
+  const close = () => { document.removeEventListener('keydown', onKey); m.remove(); opener?.focus?.({ preventScroll: true }); };
+  const snooze = () => { try { localStorage.setItem('ls-cc-later', today()); } catch {} close(); };
+  const onKey = (e) => { if (e.key === 'Escape') snooze(); };
+  document.addEventListener('keydown', onKey);
+  m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('.close') || e.target.id === 'cclater') snooze(); });
+  $('#ccgo', m).addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try {
+      const r = await api.coachConsent();
+      if (!r || !r.ok) { toast(T.cc.err); b.disabled = false; return; }
+      try { localStorage.removeItem('ls-cc-later'); window.Coach?.refresh?.(); } catch {}
+      coachNoAt = 0; close();
+      const c3now = (r.cohort || 0) >= 3; D = null;
+      if (c3now) { go('#/weeks'); setTimeout(() => toast(T.cc.doneClub), 400); } else { await render(); toast(T.cc.done); }
+    } catch { toast(T.cc.err); b.disabled = false; }
+  });
+  document.body.appendChild(m); $('#ccgo', m).focus();
+}
+window.addEventListener('coach:no_consent', () => { try { window.Coach?.close?.(); } catch {} try { localStorage.removeItem('ls-cc-later'); } catch {} consentPop(); });
+
 function coachInit() {
   const C = window.Coach; const uid = (api.user() || {}).id;
   if (!C || !uid || !api.live) return false;
-  C.setNoConsent(c2()); // מחזור 2: בלי מסך אישור, האישור הוא החתימה על מדיניות הפרטיות במייל (6.12 לילה)
+  C.setNoConsent(c2() || !!P().coach_consent_at); // מחזור 2: בלי מסך אישור, האישור הוא החתימה על מדיניות הפרטיות במייל (6.12 לילה). מי שאישרה בהודעה הקופצת (8.12) - גם בלי
   if (uid !== coachUid) { C.init({ getToken: () => api.token(), supabaseUrl: CONFIG.SUPABASE_URL, anonKey: CONFIG.SUPABASE_ANON_KEY, userId: uid }); coachUid = uid; coachNoAt = 0; }
   return true;
 }
@@ -714,12 +758,16 @@ function renderCoachRoute() {
 // שבוע נפתח בשרת (cohort_week_unlock): אחרי צפייה בשיעור (הפורטל מודד, או ״צפיתי בשיעור״), ולפחות שבוע אחרי שנפתח הקודם.
 // החסימות: טבלה ג ב-מאמנת/החלטות-לפני-השקת-מחזור-2.md. כל הנוסחים ב-T.c2 הם טיוטה עד הכותבת ואישור שושי.
 function c2() { return !!D && (P().cohort || 0) >= 2; }
+// מחזור 3 = מסלול המועדון בקצב עצמי (8.12): נכנסות רק בלחיצה על ״מאשרת ומתחילה עם המאמנת״. התרגול המלא פתוח מהשבוע הראשון (לפי הבסיס שכבר כתבו),
+// ושבוע במסלול נפתח כשכל השלבים של השבועות שלפניו הושלמו (trackRows), בלי המתנה של שבוע. מחזור 2 לא משתנה
+function c3() { return c2() && (P().cohort || 0) >= 3; }
+const C3_FREE = ['future', 'practice', 'achievement', 'plan', 'channels', 'goals', 'full']; // בבסיס וברמות: במחזור 3 רק הבסיס החסר עוצר, לא השבוע
 const CW = () => (D && D.cw) || {};
 const LP = () => (D && D.lp) || {};
 const wkOpen = (n) => !!CW()[n];
 const curWeek = () => { let n = 0; for (let i = 1; i <= 25; i++) { if (CW()[i]) n = i; else break; } return n; };
 const opensOn = (n) => (n <= 1 ? today() : CW()[n - 1] ? addDays(iso(new Date(CW()[n - 1])), 7) : null);
-const weekState = (n) => { if (wkOpen(n)) return 'open'; if (n > curWeek() + 1) return 'locked'; const o = opensOn(n); return o && o > today() && !D.tester ? 'soon' : 'ready'; };
+const weekState = (n) => { if (wkOpen(n)) return 'open'; if (n > curWeek() + 1) return 'locked'; if (c3()) return c3Missing(n).length ? 'need' : 'ready'; const o = opensOn(n); return o && o > today() && !D.tester ? 'soon' : 'ready'; };
 const WEEK_OF = { diag: 1, vis: 2, future: 2, beings: 3, morning: 3, deep: 5, peak: 5, letter: 5, practice: 6, achievement: 8, plan: 10, channels: 11, goals: 12, full: 15 };
 const NEED_HREF = { future_general: '#/base/future', future_area: '#/base/future', future_specific: '#/base/future', achievement: '#/base/achievement', plan: '#/base/plan', key: '#/base/plan', note: '#/week/open' };
 function needList(k) {
@@ -733,7 +781,7 @@ function needList(k) {
   return n;
 }
 // null = פתוח. { week } = השבוע עוד לא נפתח. { k, need } = חסר הבסיס שהחלק נבנה עליו
-function gate(k) { if (!c2()) return null; const w = WEEK_OF[k]; if (w && !wkOpen(w)) return { week: w }; const need = needList(k); return need.length ? { k, need } : null; }
+function gate(k) { if (!c2()) return null; const w = WEEK_OF[k]; if (w && !wkOpen(w) && !(c3() && C3_FREE.includes(k))) return { week: w }; const need = needList(k); return need.length ? { k, need } : null; }
 const fbSlot = (stage) => (c2() ? `<div class="coach-fb" data-stage="${stage}" hidden></div>` : ''); // מקום לכפתור ״להתייעץ עם המאמנת״ (משוב לשלב). מוסתר עד ש-wireCoachSlots מאשרת שהמאמנת זמינה (7.12)
 const lessonUrl = (n) => `lessons/#/l/${n}`;
 const DO_HREF = { diag: '#/diag', vis: '#/vis', beings: '#/beings', morning: '#/morning', area: '#/base/future', deep: '#/deep', peak: '#/peak', letter: '#/letter', wplan: '#/wplan', wsum: '#/wsum', gap: '#/gap', gapm: '#/gapm', achRe: '#/base/achievement', keyc: '#/base/plan', future: '#/base/future', guide: '#/being-guide', open: '#/open', close: '#/close', refine: '#/refine/open', achievement: '#/base/achievement', plan: '#/base/plan', channels: '#/base/channels', level: '#/settings', note: '#/week/open', debrief: '#/week/close', collection: '#/collection/insight' };
@@ -753,12 +801,12 @@ function renderLocked(g, tab = 'today') {
       + `<a class="btn" href="${NEED_HREF[g.need[0]]}">${esc(T.c2.need[g.need[0]])}</a>`;
   shell(`${hd('', g.week ? T.c2.lockTitle : T.c2.lockNeedTitle, 'week')}${body}<a class="btn2" href="#/weeks">${esc(T.c2.toWeeks)}</a>`, tab);
 }
-const stLabel = (n, st) => (st === 'open' ? T.c2.stOpen : st === 'ready' ? T.c2.stReady : st === 'soon' ? T.c2.stSoon(shortDate(opensOn(n))) : T.c2.stLocked);
+const stLabel = (n, st) => (st === 'open' ? T.c2.stOpen : st === 'ready' ? T.c2.stReady : st === 'need' ? T.c3s.stNeed : st === 'soon' ? T.c2.stSoon(shortDate(opensOn(n))) : T.c2.stLocked);
 function renderWeeks(tab = 'week') {
   const cur = curWeek(); const last = Math.min(25, cur + 1);
   const row = (n) => { const st = weekState(n); return `<a class="c2w s-${st}${n === cur ? ' cur' : ''}" href="#/weeks/${n}"><b class="c2n">${n}</b><span class="c2tx">${esc(T.c2.titles[n - 1])}<small>${esc(stLabel(n, st))}</small></span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`; };
   shell(`${hd(cur ? T.c2.youAreIn(cur) : T.c2.notStarted, T.c2.weeksTitle, 'week')}
-    <p class="hint">${esc(T.c2.weeksIntro)}</p>
+    <p class="hint">${esc(c3() ? T.c3s.weeksIntro : T.c2.weeksIntro)}</p>
     ${cur >= 3 && cur <= 5 && !wkOpen(6) ? `<a class="btn" href="#/morning">${esc(T.c3.mCta)}</a>` : ''}
     ${levelOf() !== 'being' ? `<a class="btn2" href="#/week">${esc(T.c2.do.note)}</a>` : ''}
     ${card(Array.from({ length: last }, (_, i) => row(last - i)).join(''), 'c2list')}
@@ -775,6 +823,10 @@ function renderWeekC2(n) {
   } else if (st === 'ready') {
     body += card(`<p class="it">${esc(T.c2.notWatched)}</p>`, 'flat') + `<a class="btn" href="${lessonUrl(n)}">${esc(T.c2.watchLesson)}</a>
       <p class="hint" style="text-align:center">${esc(T.c2.watchedNote)}</p><button type="button" class="btn2" id="c2watched">${esc(T.c2.watchedBtn)}</button>`;
+  } else if (st === 'need') {
+    const miss = c3Missing(n);
+    body += card(`<p class="it">${esc(T.c3s.needLead(n))}</p><ul class="c2need">${miss.map(([k, , , h]) => `<li><a class="lnk" href="${h}">${esc(T.c2.stages[k])}</a></li>`).join('')}</ul><p class="hint">${esc(T.c3s.needHint)}</p>`, 'flat')
+      + `<a class="btn" href="${miss[0][3]}">${esc(T.c2.stages[miss[0][0]])}</a>`;
   } else body += card(`<p class="it">${esc(st === 'soon' ? T.c2.tooSoon(shortDate(opensOn(n))) : T.c2.prevFirst)}</p>`, 'flat');
   shell(`${hd(T.weekNum(n), T.c2.titles[n - 1], 'week')}${body}<a class="btn2" href="#/weeks">${esc(T.c2.toWeeks)}</a>`, 'week');
   $('#c2watched')?.addEventListener('click', async (e) => {
@@ -787,14 +839,19 @@ function renderWeekC2(n) {
   });
 }
 // המסלול שלי (מסך ההתקדמות): מה הושלם, ומה ״לא הושלם״ בסימון עדין. שלב של שבוע שעוד לא נפתח - ״בשבוע N״
-function trackHtml() {
+function trackRows() {
   const f = F(); const wk = Object.values(D.weeks);
-  const rows = [['diag', 1, diagDone(), '#/diag'], ['vis', 2, visDone(), '#/vis'], ['future', 2, filled(f.future_general), '#/base/future'], ['beings', 3, beingsDone(), '#/beings'], ['area', 4, filled(f.future_area) && filled(f.future_specific), '#/base/future'],
+  return [['diag', 1, diagDone(), '#/diag'], ['vis', 2, visDone(), '#/vis'], ['future', 2, filled(f.future_general), '#/base/future'], ['beings', 3, beingsDone(), '#/beings'], ['area', 4, filled(f.future_area) && filled(f.future_specific), '#/base/future'],
     ['deep', 5, deepDone(), '#/deep'], ['peak', 5, peakDone(), '#/peak'], ['letter', 5, letterDone(), '#/letter'],
     ['firstDay', 6, Object.values(D.days).some((d) => d.opened_at && d.closed_at), '#/open'], ['wsum', 6, wsumDone(), '#/wsum'], ['achDir', 8, achDirDone(), '#/base/achievement'], ['achievement', 8, hasAchievement(), '#/base/achievement'], ['achFine', 9, achFineDone(), '#/base/achievement'],
     ['plan', 10, hasPlan(), '#/base/plan'], ['channels', 11, channelsDone(), '#/base/channels'], ['note', 12, wk.some((w) => w.opened_at), '#/week/open'],
     ['debrief', 13, wk.some((w) => w.closed_at), '#/week'], ['key', 15, filled(f.key_action_base), '#/base/plan'],
     ['achRe', 15, achReDone(), '#/base/achievement'], ['gap', 16, gapDone(), '#/gap'], ['story', 20, storyDone(), '#/gap'], ['gapm', 25, gapmDone(), '#/gapm']];
+}
+// מחזור 3: מה עוד חסר כדי לפתוח את שבוע n - כל שלב במסלול משבוע שלפניו שלא הושלם. ״סיכום שבוע״ נדרש רק בתרגול הוויה (רק שם הוא מוצג)
+const c3Missing = (n) => trackRows().filter(([k, w, ok]) => w < n && !ok && !(k === 'wsum' && levelOf() !== 'being'));
+function trackHtml() {
+  const rows = trackRows();
   return card(`<div class="ct">${esc(T.c2.trackTitle)}</div><p class="hint">${esc(T.c2.trackHint)}</p>
     ${rows.map(([k, w, ok, h]) => { const op = wkOpen(w); const lab = !op ? T.c2.trackLater(w) : ok ? T.c2.trackDone : T.c2.trackNot;
       return `<a class="c2w c2t ${!op ? 's-locked' : ok ? 'done' : 'not'}" href="${op ? h : '#/weeks/' + w}"><span class="c2tx">${esc(T.c2.stages[k])}<small>${esc(lab)}</small></span><i class="c2dot" aria-hidden="true"></i></a>`; }).join('')}`, 'c2list');
@@ -1043,7 +1100,7 @@ function areaCard(m) {
   const G = T.c3; const a = m.c2a;
   const top = `<div class="ct">${T.futureArea}</div>${inp('future_area', m.future_area, T.futureAreaPh)}
     <p class="q">${esc(G.areaWhy)}</p>${ta('c2a.why', a.why, T.writeHere, 3)}<p class="hint">${esc(G.areaNote)}</p>${fbSlot('st5')}`;
-  if (!wkOpen(4)) return card(top + `<p class="hint c3later">${esc(G.specLater(4))}</p>`);
+  if (!wkOpen(4) && !(c3() && filled(m.future_specific))) return card(top + `<p class="hint c3later">${esc(G.specLater(4))}</p>`); // מחזור 3: מי שכבר כתבה תמונה ספציפית רואה אותה
   const fld = (k) => { const [t, sub, qs] = G.spec[k]; return `<p class="q c3sp">${esc(t)}</p>${sub ? `<p class="hint">${esc(sub)}</p>` : ''}${qList(qs)}${ta('c2a.' + k, a[k], T.writeHere, k === 'sign' ? 2 : 5)}`; };
   return card(top) + card(`<div class="ct">${T.futureSpecific}</div><p class="hint">${esc(G.specIntro)}</p>
     <p class="q c3sp">${esc(G.month)}</p>${inp('c2a.month', a.month, G.monthPh)}
@@ -1709,7 +1766,7 @@ function renderClose(day) {
       <p class="q">${gm ? T.gStepsReflectQ : T.stepsReflectQ}</p>${ta('steps_reflect', m.steps_reflect, T.writeHere, 2)}`) : ''}
     ${full ? `<details class="card deepbox"${T.deep2.some((g) => g.qs.some(([k]) => filled(m.deep[k]))) ? ' open' : ''}><summary><span><img class="ct-ico" src="img/icons/channels.png" width="34" height="34" alt="" aria-hidden="true">${T.deep2Btn}<small class="dsub">${T.deep2BtnSub}</small></span></summary>
       <p class="hint">${T.deep2Intro} ${helpBtn('deep')}</p>
-      ${T.deep2.map((g, gi) => { const has = g.qs.some(([k]) => filled(m.deep[k])); const lw = c2() && gi >= 2 && gi <= 5 && !has && !wkOpen(14 + gi) ? 14 + gi : 0; // מחזור 2 (שלב 4): ערוץ שעוד לא נלמד - רק ״הרחבה בשבוע N״
+      ${T.deep2.map((g, gi) => { const has = g.qs.some(([k]) => filled(m.deep[k])); const lw = c2() && !c3() && gi >= 2 && gi <= 5 && !has && !wkOpen(14 + gi) ? 14 + gi : 0; // מחזור 2 (שלב 4): ערוץ שעוד לא נלמד - רק ״הרחבה בשבוע N״
         if (lw) return `${g.before ? `<p class="q dhead">${g.before}</p>` : ''}<div class="card c5lk"><b>${esc(g.h)}</b><small>${esc(fmt(T.c5.deepLater, { n: lw }))}</small></div>`;
         return `${g.before ? `<p class="q dhead">${g.before}</p>` : ''}<details class="card chcard"${has ? ' open' : ''}><summary>${esc(g.h)}</summary>
         ${g.sub ? `<p class="hint">${esc(g.sub)}</p>` : ''}
@@ -2425,7 +2482,7 @@ const lessonLinks = (part) => {
 };
 function renderBase() {
   const parts = [['future', futureDone()], ['achievement', hasAchievement()], ['plan', hasPlan()], ['channels', channelsDone()]];
-  const lockW = (k) => (c2() && WEEK_OF[k] && !wkOpen(WEEK_OF[k]) ? WEEK_OF[k] : 0); // מחזור 2: חלק שהשבוע שלו עוד לא נפתח
+  const lockW = (k) => (c2() && WEEK_OF[k] && !wkOpen(WEEK_OF[k]) && !(c3() && C3_FREE.includes(k)) ? WEEK_OF[k] : 0); // מחזור 2: חלק שהשבוע שלו עוד לא נפתח (במחזור 3 הבסיס פתוח)
   const missing = parts.filter(([k, ok]) => !ok && !lockW(k));
   const f = F();
   const habits = (f.plan_habits || []).filter((h) => filled(h.text)); const once = (f.plan_once || []).filter((h) => filled(h.text));
@@ -2553,7 +2610,7 @@ function renderSettings() {
   const p = P();
   shell(`${hd('', T.settingsTitle, 'settings')}
     ${card(`<label class="q" for="nm">${T.myName}</label><input id="nm" type="text" value="${esc(p.full_name)}">`)}
-    ${c2() ? '' : card(`<div class="ct">${p.share_journal ? T.shareStatusOn : T.shareStatusOff}</div><button class="btn2" id="sh">${p.share_journal ? T.shareToggleOn : T.shareToggleOff}</button>`)}
+    ${c2() || p.coach_consent_at ? '' : card(`<div class="ct">${p.share_journal ? T.shareStatusOn : T.shareStatusOff}</div><button class="btn2" id="sh">${p.share_journal ? T.shareToggleOn : T.shareToggleOff}</button>`)}
     ${card(`<div class="ct">${T.levelSettingsTitle}</div>${levelPick(levelOf())}<p class="hint">${T.levelSettingsHint}</p>`)}
     ${WFB_ON ? card(`<div class="ct">${T.fbSettingsTitle}</div><p class="hint">${fbActive() ? T.fbOnStatus : T.fbOffStatus}</p><div class="btnrow"><button class="btn2" id="wfb">${fbActive() ? T.fbTurnOff : T.fbTurnOn}</button>${WFB().length ? `<a class="btn2" href="#/reflect">${T.fbNav}</a>` : ''}</div>`) : ''}
     ${card(`<div class="ct">${T.langTitle}</div>${seg('lang', curL, [['he', 'עברית'], ['es', 'Español']])}`)}

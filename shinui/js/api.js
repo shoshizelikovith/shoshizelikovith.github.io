@@ -263,6 +263,15 @@ export const api = {
     return r || { ok: false };
   },
 
+  // ״מאשרת ומתחילה עם המאמנת״ (8.12): השרת שומר את תאריך האישור, פותח שיתוף, ולחברת מועדון מסמן cohort=3 (מסלול בקצב עצמי). מחזיר { ok, cohort }
+  async coachConsent() {
+    if (!LIVE) { const p = cache.profile || {}; const club = p.kind === 'club' || ((p.kind || 'other') === 'other' && p.self_kind === 'club'); const cohort = club && (p.cohort || 0) < 2 ? 3 : p.cohort; cache.profile = { ...p, coach_consent_at: new Date().toISOString(), share_journal: true, cohort }; saveCache(); return { ok: true, cohort }; }
+    await ensureFresh();
+    const r = await http('/rest/v1/rpc/coach_consent', { method: 'POST', body: {} });
+    if (r && r.ok) { cache.profile = { ...cache.profile, coach_consent_at: r.at || new Date().toISOString(), share_journal: true, cohort: r.cohort == null ? cache.profile.cohort : r.cohort }; saveCache(); }
+    return r || { ok: false };
+  },
+
   saveProfile(patch) {
     cache.profile = { ...cache.profile, ...patch }; saveCache();
     if (LIVE) enqueue({ key: 'profile', kind: 'patch', table: 'profiles', filter: `id=eq.${session.user.id}`, row: { ...(queue.find((q) => q.key === 'profile') || {}).row, ...patch } });
