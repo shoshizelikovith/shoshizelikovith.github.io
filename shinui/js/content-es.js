@@ -1288,6 +1288,30 @@ export const TES = {
     needLead: (n) => `Para abrir la semana ${n}, falta todavía:`,
     needHint: 'En cuanto esté completo, la semana se abre.',
   },
+  // 8.12: el yo futuro completo en la semana 2 del recorrido (cuaderno 2, págs. 16-19 y 21)
+  fut: {
+    title: 'Mi yo futura completa',
+    intro: 'La construimos en tres dimensiones. En esta etapa no hace falta analizar a fondo. No hace falta ordenar todo. No hace falta convertirlo en un plan. Solo recoger con suavidad lo que surgió.',
+    dims: {
+      res: ['Los resultados: ¿qué se creó en su vida?', '¿Qué éxitos vi? ¿Qué logros? ¿Qué imagen de vida? ¿Qué cambió en su realidad exterior? ¿Qué había allí que ya existía, construido, vivo o funcionando?', 'Hasta el detalle más pequeño: qué sandalias les compró a los chicos. De qué taza toma. Cómo es su cocina. Qué hace en el trabajo. Cuantos más detalles recogemos, más viva está ella, y más influye en el presente.'],
+      who: ['La persona: ¿quién era ella allí?', '¿Qué mujer era? ¿Qué fuerzas sentí que se construyeron en ella? ¿Qué herramientas o habilidades tenía? ¿Qué creencias tenía? ¿Qué sabía ya? ¿Qué sabe ella que yo no sé? ¿Qué ya no la manejaba como antes? ¿Qué la ayudó en el camino? ¿Qué estado de ser tenía?', 'Cuando entienda quién es la persona, sabré entrenarme para ser esa persona. Y cuando me entrene para ser esa persona, lograré los resultados.'],
+      imp: ['El impacto: ¿qué genera su vida en el mundo?', '¿En quién influye? ¿Qué bien sale de ella? ¿Qué persona encuentra el mundo en ella? ¿Qué cambia en el mundo cuando ella vive así? ¿Qué claridad, alegría, inspiración, abundancia, sanación o movimiento crea a su alrededor?', ''],
+    },
+    short: { res: 'Los resultados', who: 'La persona', imp: 'El impacto' },
+    need: 'Esta etapa se completa cuando escribiste en las tres dimensiones: los resultados, la persona y el impacto.',
+    copied: 'Lo que escribiste antes en la imagen general te espera aquí, en los resultados. Puedes editarlo, pasar partes a la persona y al impacto, y agregar.',
+    areaCopied: 'Lo que escribiste antes en la imagen específica te espera aquí, en el resultado. Puedes editarlo y completar la persona y el impacto.',
+    wantTitle: 'Práctica de la semana: tengo ganas',
+    wantHint: 'Escuchar los deseos. No todo deseo hay que cumplirlo. Pero lo escuchamos y le damos lugar.',
+    wantPh: '¿De qué tengo ganas?',
+    takeTitle: 'Qué llevarme conmigo, con suavidad',
+    takeHint: 'No hace falta responder a la fuerza. Solo escuchar y escribir lo que surge.',
+    takeQs: ['¿Qué palabra queda conmigo de la visualización?', '¿Qué frase quiero recordar de ella?', '¿Qué hay en esta figura que extraño?', '¿Qué sabe ella que yo todavía olvido?', '¿Qué quiero llevarme conmigo, con suavidad, hasta la próxima clase?'],
+    lockTitle: 'Primero la visualización',
+    lockText: 'Tu yo futura se construye con lo que surge en la visualización. Primero escuchas la visualización, y después escribes aquí.',
+    toVis: 'A la visualización',
+    heardBtn: 'Ya escuché la visualización',
+  },
   // 8.12 ערב: כרטיס ״איפה אני במסלול״ בראש ״השבועות שלי״ ו״היום״ (מחזור 2 ו-3). נוסחי הכותבת
   c3p: {
     title: 'Dónde estoy en el recorrido',

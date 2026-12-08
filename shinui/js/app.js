@@ -846,7 +846,7 @@ function renderWeekC2(n) {
 // המסלול שלי (מסך ההתקדמות): מה הושלם, ומה ״לא הושלם״ בסימון עדין. שלב של שבוע שעוד לא נפתח - ״בשבוע N״
 function trackRows() {
   const f = F(); const wk = Object.values(D.weeks);
-  return [['diag', 1, diagDone(), '#/diag'], ['vis', 2, visDone(), '#/vis'], ['future', 2, filled(f.future_general), '#/base/future'], ['beings', 3, beingsDone(), '#/beings'], ['area', 4, filled(f.future_area) && filled(f.future_specific), '#/base/future'],
+  return [['diag', 1, diagDone(), '#/diag'], ['vis', 2, visDone(), '#/vis'], ['future', 2, futDone(), '#/base/future'], ['beings', 3, beingsDone(), '#/beings'], ['area', 4, areaDone(), '#/base/future'],
     ['deep', 5, deepDone(), '#/deep'], ['peak', 5, peakDone(), '#/peak'], ['letter', 5, letterDone(), '#/letter'],
     ['firstDay', 6, Object.values(D.days).some((d) => d.opened_at && d.closed_at), '#/open'], ['wsum', 6, wsumDone(), '#/wsum'], ['achDir', 8, achDirDone(), '#/base/achievement'], ['achievement', 8, hasAchievement(), '#/base/achievement'], ['achFine', 9, achFineDone(), '#/base/achievement'],
     ['plan', 10, hasPlan(), '#/base/plan'], ['channels', 11, channelsDone(), '#/base/channels'], ['note', 12, wk.some((w) => w.opened_at), '#/week/open'],
@@ -916,6 +916,11 @@ const dgLive = (d) => { const out = []; dgQs().forEach(({ n }) => dgSent((d.a ||
 // ״הושלם״ (ברירת מחדל, ממתין להחלטת שושי - פתוח 8): תשובה בכל אחד מחמשת החלקים, ומכתב שהתחיל. בהדמיה: הקשיבה כמעט עד הסוף, או כתבה משהו אחרי ההדמיה
 const diagDone = () => { const d = ST('diag'); return [0, 1, 2, 3, 4].every((p) => dgPartN(d, p) > 0) && Object.values(d.letter || {}).some(filled); };
 const visDone = () => { const v = ST('vis'); return !!v.heard_at || Object.values(v.after || {}).some(filled); };
+// 8.12 (שושי: ״זה ממש לפי חוברת העבודה... הן יכולות להוסיף שלבים״): במסלול, ״הושלם״ לפי המבנה החדש ולא לפי השדה הישן בלבד.
+// שבוע 2: האני העתידי השלם בשלושה ממדים (חוברת 2 עמ׳ 16-18), נשמר ב-c2_steps.fut. שבוע 4: התחום, ״למה דווקא״, והתוצאה, האדם וההשפעה (חוברת 4 עמ׳ 4-7)
+const FUT_KEYS = ['res', 'who', 'imp'];
+const futDone = () => { const u = ST('fut'); return FUT_KEYS.every((k) => filled(u[k])); };
+const areaDone = () => { const a = ST('area'); return filled(F().future_area) && filled(a.why) && ['result', 'who', 'impact'].every((k) => filled(a[k])); };
 const dgModel = () => { const d = JSON.parse(JSON.stringify(ST('diag'))); d.a = d.a || {}; d.marks = d.marks || {}; d.table = d.table || {}; d.disc = d.disc || ['', '', '']; d.letter = d.letter || {}; d.next = d.next || ['', '', '']; return d; };
 const hlStyle = (cats) => { const c = DG_CATS.filter((x) => (cats || []).includes(x)); if (!c.length) return ''; if (c.length === 1) return `background:var(--hl-${c[0]})`;
   const w = 100 / c.length; return `background:linear-gradient(to bottom,${c.map((x, i) => `var(--hl-${x}) ${(i * w).toFixed(1)}% ${((i + 1) * w).toFixed(1)}%`).join(',')})`; };
@@ -1140,13 +1145,31 @@ function specCompose(a) {
   const parts = [filled(a.month) ? `${T.c3.month}: ${a.month.trim()}` : '', ...SPEC_KEYS.map((k) => (filled(a[k]) ? `${T.c3.spec[k][0]}\n${a[k].trim()}` : ''))].filter(Boolean);
   return parts.join('\n\n');
 }
+// --- שבוע 2 במסלול (8.12): האני העתידי השלם - התוצאות, האדם וההשפעה (חוברת 2 עמ׳ 16-18), ״בא לי״ (עמ׳ 19) ו״מה לקחת איתי בעדינות״ (עמ׳ 21) ---
+function futCompose(u) { return FUT_KEYS.map((k) => (filled(u[k]) ? `${T.fut.short[k]}\n${u[k].trim()}` : '')).filter(Boolean).join('\n\n'); }
+function futCard(m) {
+  const G = T.fut; const u = m.c2u;
+  const dim = (k) => { const [t, q, note] = G.dims[k]; return `<p class="q c3sp">${esc(t)}</p><p class="hint">${esc(q)}</p>${note ? `<p class="hint">${esc(note)}</p>` : ''}${ta('c2u.' + k, u[k], T.writeHere, 5)}`; };
+  return card(`<div class="ct">${esc(G.title)} ${helpBtn('future')}</div><p class="hint">${esc(G.intro)}</p>
+      ${u.from_old ? `<p class="hint c3later">${esc(G.copied)}</p>` : ''}${futDone() ? '' : `<p class="hint">${esc(G.need)}</p>`}
+      ${FUT_KEYS.map(dim).join('')}`, '', 'futall')
+    + card(`<div class="ct">${esc(G.wantTitle)} ${tag(0)}</div><p class="hint">${esc(G.wantHint)}</p>${ta('c2u.want', u.want, G.wantPh, 3)}`)
+    + `<details class="card dgside"><summary>${esc(G.takeTitle)}</summary><p class="hint">${esc(G.takeHint)}</p>${qList(G.takeQs)}${ta('c2u.take', u.take, T.writeHere, 4)}</details>`;
+}
+// במסלול, לפני שההדמיה הושלמה: מסך עדין שמפנה להדמיה. מי שהקשיבה במקום אחר (למשל בפורטל) מסמנת ״כבר הקשבתי״
+function renderVisFirst() {
+  const G = T.fut;
+  shell(`${hd(T.weekNum(2), G.lockTitle, 'future')}${card(`<p class="it">${esc(G.lockText)}</p>`, 'flat')}
+    <a class="btn" href="#/vis">${esc(G.toVis)}</a><button type="button" class="btn2" id="heard">${esc(G.heardBtn)}</button><a class="btn2" href="#/weeks/2">${esc(T.c2.toWeek(2))}</a>`, 'base');
+  $('#heard').addEventListener('click', () => { const v = JSON.parse(JSON.stringify(ST('vis'))); v.heard_at = v.heard_at || new Date().toISOString(); v.heard_self = true; api.saveStep('vis', v); render(); });
+}
 function areaCard(m) {
   const G = T.c3; const a = m.c2a;
   const top = `<div class="ct">${T.futureArea}</div>${inp('future_area', m.future_area, T.futureAreaPh)}
     <p class="q">${esc(G.areaWhy)}</p>${ta('c2a.why', a.why, T.writeHere, 3)}<p class="hint">${esc(G.areaNote)}</p>${fbSlot('st5')}`;
   if (!wkOpen(4) && !(c3() && filled(m.future_specific))) return card(top + `<p class="hint c3later">${esc(G.specLater(4))}</p>`); // מחזור 3: מי שכבר כתבה תמונה ספציפית רואה אותה
   const fld = (k) => { const [t, sub, qs] = G.spec[k]; return `<p class="q c3sp">${esc(t)}</p>${sub ? `<p class="hint">${esc(sub)}</p>` : ''}${qList(qs)}${ta('c2a.' + k, a[k], T.writeHere, k === 'sign' ? 2 : 5)}`; };
-  return card(top) + card(`<div class="ct">${T.futureSpecific}</div><p class="hint">${esc(G.specIntro)}</p>
+  return card(top) + card(`<div class="ct">${T.futureSpecific}</div><p class="hint">${esc(G.specIntro)}</p>${a.from_old ? `<p class="hint c3later">${esc(T.fut.areaCopied)}</p>` : ''}
     <p class="q c3sp">${esc(G.month)}</p>${inp('c2a.month', a.month, G.monthPh)}
     ${SPEC_KEYS.map(fld).join('')}
     <details class="dgside"><summary>${esc(G.moreTitle)}</summary><p class="hint">${esc(G.moreHint)}</p>${qList(G.moreQs)}</details>
@@ -2525,7 +2548,7 @@ const lessonLinks = (part) => {
     ${L.workbook ? `<a class="clip" href="${esc(L.workbook)}" target="_blank" rel="noopener"><i></i>${T.workbookLink}</a>` : ''}</div>`;
 };
 function renderBase() {
-  const parts = [['future', futureDone()], ['achievement', hasAchievement()], ['plan', hasPlan()], ['channels', channelsDone()]];
+  const parts = [['future', c2() ? futDone() && (!wkOpen(4) || areaDone()) : futureDone()], ['achievement', hasAchievement()], ['plan', hasPlan()], ['channels', channelsDone()]];
   const lockW = (k) => (c2() && WEEK_OF[k] && !wkOpen(WEEK_OF[k]) && !(c3() && C3_FREE.includes(k)) ? WEEK_OF[k] : 0); // מחזור 2: חלק שהשבוע שלו עוד לא נפתח (במחזור 3 הבסיס פתוח)
   const missing = parts.filter(([k, ok]) => !ok && !lockW(k));
   const f = F();
@@ -2549,7 +2572,11 @@ function renderBasePart(part) {
   m.channels = m.channels || {}; m.achievement_checks = m.achievement_checks || {};
   // מחזור 2 (שלב 2, 6.12): ״למה דווקא״ והתמונה הספציפית ב-5 שדות נשמרים ב-c2_steps.area. התמונה מתחברת גם ל-future_specific
   const c2f = c2() && part === 'future';
-  if (c2f) { m.c2a = JSON.parse(JSON.stringify(ST('area'))); if (!SPEC_KEYS.some((k) => filled(m.c2a[k])) && !filled(m.c2a.month) && filled(m.future_specific)) m.c2a.result = m.future_specific; }
+  if (c2f && !visDone()) return renderVisFirst(); // 8.12: במסלול, האני העתידית נפתחת אחרי ההדמיה
+  if (c2f) { m.c2a = JSON.parse(JSON.stringify(ST('area'))); if (!SPEC_KEYS.some((k) => filled(m.c2a[k])) && !filled(m.c2a.month) && filled(m.future_specific)) { m.c2a.result = m.future_specific; m.c2a.from_old = true; } }
+  // 8.12: האני העתידי השלם (שבוע 2) בשלושה ממדים, ב-c2_steps.fut. מה שכתבה קודם בשדה האחד נכנס לתוצאות, כדי שלא תתחיל מדף ריק. הישן לא נמחק:
+  // future_general מתעדכן רק כשיש משהו בממדים, ומורכב מהם (עם הכותרות)
+  if (c2f) { m.c2u = JSON.parse(JSON.stringify(ST('fut'))); if (!FUT_KEYS.some((k) => filled(m.c2u[k])) && filled(m.future_general)) { m.c2u.res = m.future_general; m.c2u.from_old = true; } }
   // מחזור 2 (שלב 3, 6.12): הכיוון (שבוע 8) והדיוק (שבוע 9) של ההישג, ושלוש השאלות אחרי ארבעת הערוצים (שבוע 11) - ב-c2_steps (ach, chan)
   const c2h = c2() && part === 'achievement'; const c2ch = c2() && part === 'channels';
   if (c2h) { m.c2h = JSON.parse(JSON.stringify(ST('ach'))); m.c2h.opts = [...(m.c2h.opts || []), {}, {}, {}, {}].slice(0, 4); }
@@ -2559,12 +2586,12 @@ function renderBasePart(part) {
   if (c2r) { m.c2r = JSON.parse(JSON.stringify(ST('achre'))); m.c2r.a = [...(m.c2r.a || []), '', '', ''].slice(0, 3); }
   if (c2p) { m.c2k = JSON.parse(JSON.stringify(ST('keyc'))); m.c2k.checks = m.c2k.checks || {}; }
   const save = (x) => { if (c2h || c2ch || c2p) { const { c2h: h, c2c: c, c2r: r, c2k: kk, ...rest } = x; if (c2h) api.saveStep('ach', h); if (c2r) api.saveStep('achre', r); if (c2ch) api.saveStep('chan', c); if (c2p) api.saveStep('keyc', kk); return api.saveFoundation(rest); }
-    if (!c2f) return api.saveFoundation(x); const { c2a, ...rest } = x; api.saveStep('area', c2a);
-    if (SPEC_KEYS.some((k) => filled(c2a[k])) || filled(c2a.month)) rest.future_specific = specCompose(c2a); api.saveFoundation(rest); };
+    if (!c2f) return api.saveFoundation(x); const { c2a, c2u, ...rest } = x; api.saveStep('area', c2a); api.saveStep('fut', c2u);
+    if (SPEC_KEYS.some((k) => filled(c2a[k])) || filled(c2a.month)) rest.future_specific = specCompose(c2a);
+    if (FUT_KEYS.some((k) => filled(c2u[k]))) rest.future_general = futCompose(c2u); api.saveFoundation(rest); };
   const draw = () => {
     let body = '';
-    if (c2f) body = visBeside() + card(`<div class="ct">${T.futureGeneral} ${helpBtn('future')}</div><p class="hint">${T.futureGeneralHint}</p>${ta('future_general', m.future_general, T.writeHere, 6)}`)
-      + areaCard(m) + lessonLinks('future');
+    if (c2f) body = visBeside() + futCard(m) + areaCard(m) + lessonLinks('future');
     else if (part === 'future') body = (c2() ? visBeside() : '') + card(`<div class="ct">${T.futureGeneral} ${helpBtn('future')}</div><p class="hint">${T.futureGeneralHint}</p>${ta('future_general', m.future_general, T.writeHere, 6)}`)
       + card(`<div class="ct">${T.futureArea}</div>${inp('future_area', m.future_area, T.futureAreaPh)}
         <div class="ct" style="margin-top:14px">${T.futureSpecific}</div><p class="hint">${T.futureSpecificHint}</p>${ta('future_specific', m.future_specific, T.writeHere, 6)}`) + lessonLinks('future');

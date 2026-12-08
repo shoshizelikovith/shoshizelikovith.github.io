@@ -1,5 +1,5 @@
 // שומר את קבצי האפליקציה במכשיר, כדי שתיפתח מהר וגם בלי חיבור. הנתונים עצמם לא עוברים כאן.
-const V = 'ls-v79';
+const V = 'ls-v80';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/api.js', 'js/admin.js', 'js/config.js', 'js/content.js', 'js/content-m.js', 'js/content-es.js', 'js/img.js', 'js/coach.js',
   'img/aro-wide.png', 'img/aro-wide-neg.png', 'img/note/art-book.png', 'img/note/art-morning-window.png', 'img/note/art-morning-sun.png', 'img/note/art-rays.png', 'img/icons/future.png', 'img/icons/reflect.png', 'img/icon-192.png', 'img/coach/oriya-88.png', 'img/coach/oriya-176.png', 'fonts/assistant-4d5300d9.woff2', 'fonts/assistant-27157e4c.woff2', 'fonts/assistant-188705ea.woff2'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(FILES))); self.skipWaiting(); });
