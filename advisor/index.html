@@ -120,13 +120,16 @@ function render(D){
   const flowRow=(a,b)=>{const f=flow(a,b);return f?[`${esc(N[a])} ← ${esc(N[b])}`,fmt(f.of),fmt(f.n),pct(f.n,f.of),ils(f.revenue_to)]:null};
   const flowTbl=pairs=>tbl(['קנתה קודם ← ואחר כך','קנו את הראשון','המשיכו','אחוז','הכסף מההמשך'],pairs.map(p=>flowRow(...p)).filter(Boolean));
   const trend=D.prev12?Math.round((D.last12-D.prev12)/D.prev12*100):null;
-  const nav=[['access','גישה לחומרים'],['sum','תמונה כללית'],['products','המוצרים היום'],['mental','אימון מנטלי והמועדון'],['couple','זוגיות'],['practice','תרגול והמשך'],['magnetit','מגנטית'],['school','בית הספר למאמנות'],['academy','אתר הקורסים'],['clips','סרטונים קצרים'],['camp','קמפיינים'],['free','תוכן חינמי וקהלים'],['now','השקה נוכחית'],['assets','נכסים'],['web','ברשת']];
+  const nav=[['funnel','המשפך'],['access','גישה לחומרים'],['sum','תמונה כללית'],['products','המוצרים היום'],['mental','אימון מנטלי והמועדון'],['couple','זוגיות'],['practice','תרגול והמשך'],['magnetit','מגנטית'],['school','בית הספר למאמנות'],['academy','אתר הקורסים'],['clips','סרטונים קצרים'],['camp','קמפיינים'],['free','תוכן חינמי וקהלים'],['now','השקה נוכחית'],['assets','נכסים'],['web','ברשת']];
   let o=`<header><h1>תמונת מצב - <span>העסק של שושי זליקוביץ</span></h1>
   <div class="upd">עודכן ${esc(D.built)}. מתעדכן כל שבוע. כל המספרים נמדדו מהמערכות עצמן (קארדקום מ-${esc(D.coverage&&D.coverage.from)}, רב מסר, סקולר, אתר הקורסים, ווטסאפ, יוטיוב ו-Meta). מה שלא נמדד כתוב כך.</div></header>
   <nav>${nav.map(([a,b])=>`<a href="#${a}">${b}</a>`).join('')}</nav>`;
 
   // ===== תמונה כללית
   const Y=D.years||[];
+  // ===== המשפך
+  const FN=D.funnel||[];
+  if(FN.length)o+=`<section id="funnel"><h2>המשפך - איך זה בנוי היום</h2><p class="lead-in">עודכן 8.12.2026. מה קיים ומה חסר בכל מעבר. לחיצה על התמונה פותחת אותה בגודל מלא.</p><div class="grid g2">`+FN.map((f,i)=>`<div class="card"><h3>${esc(f.title)}</h3><img src="${f.img}" alt="${esc(f.title)}" data-fi="${i}" style="width:100%;height:auto;border-radius:12px;cursor:zoom-in;display:block"></div>`).join('')+`</div></section>`;
   // ===== גישה ישירה
   const AC=D.access||{groups:[]};
   o+=`<section id="access"><h2>גישה ישירה לכל החומרים</h2><p class="lead-in">כל קורס, תיקייה ודף במקום אחד. לחיצה פותחת בחלון חדש.</p>`+AC.groups.map(g=>`<h3 style="margin-top:20px">${esc(g.title)}</h3>${g.lead?`<p class="note" style="margin:-6px 0 10px">${esc(g.lead)}</p>`:''}<div class="grid g3">`+g.items.map(a=>{
@@ -303,6 +306,7 @@ function render(D){
 
   o+=`<p class="note" style="margin-top:40px">איך נספר: הכנסה = קארדקום (מסופים 35061 ו-44196): עסקאות אשראי, וחשבוניות שהופקו על העברות, שיקים ומזומן. נטו אחרי ביטולים, כולל מע״מ. ״לקוחה״ = מייל או טלפון, מאוחדים כשהם מופיעים יחד ברב מסר. ״קנתה X ואחר כך Y״ = התאריך הראשון של Y אחרי התאריך הראשון של X, לפי קארדקום ולפי רשימות הרוכשות. תשלום שלא הופקה עליו חשבונית לא כלול. בדף אין שמות, טלפונים או מיילים.</p>`;
   $('#app').innerHTML=o;
+  document.querySelectorAll('img[data-fi]').forEach(im=>im.onclick=async()=>{const b=await (await fetch(im.src)).blob();window.open(URL.createObjectURL(b),'_blank')});
   hook('chY',Y,y=>`<b>${y.y}: ${ils(y.net)}</b>אשראי: ${ils(y.credit)}<br>העברות, שיקים ומזומן: ${ils(y.other)}<br>${fmt(y.buyers)} רוכשות באשראי`);
   hook('chM',M,x=>`<b>${ml(x.m)}: ${ils(x.net)}</b>${fmt(x.n)} עסקאות<br>`+Object.entries(x.cats).sort((a,c)=>c[1]-a[1]).map(([k,v])=>esc(k)+': '+fmt(v)).join('<br>'));
 }
