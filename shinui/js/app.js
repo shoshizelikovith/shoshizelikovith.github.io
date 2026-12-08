@@ -110,10 +110,13 @@ const mmSum = (mm) => (mm.t === 'time' ? T.km.sumTime(normTime(mm.tg)) : T.km.su
 function dayKey(day) { // המדד של יום: הצילום שנשמר ביום, או המדד החי של השבוע. null = אין מדידה
   if (!measureOn()) return null;
   const d = D.days[day] || {};
-  if (d.key_m && d.key_m.t) return d.key_m;
-  const mm = measureOf(D.weeks[weekStart(day)]); if (!mm) return null;
+  const sn = d.key_m && d.key_m.t ? d.key_m : null;
+  if (sn && kmReported(sn)) return sn; // מה שכבר דווח נשמר כמו שהוא (8.12)
+  const mm = measureOf(D.weeks[weekStart(day)]); if (!mm) return sn;
   const ds = Array.isArray(mm.days) && mm.days.length ? mm.days : [0, 1, 2, 3, 4, 5, 6];
-  return { t: mm.t, tg: mm.tg, u: mm.u || '', night: !!mm.night, on: ds.includes(parse(day).getDay()) };
+  const live = { t: mm.t, tg: mm.tg, u: mm.u || '', night: !!mm.night, on: ds.includes(parse(day).getDay()) };
+  // צילום שעוד לא דווח לא קפוא: הוא מתעדכן מהמדד החי. רק היעד היומי שבחרה (c) נשמר
+  return sn && sn.c && sn.t === live.t && filled(sn.tg) ? { ...live, tg: sn.tg, c: 1 } : live;
 }
 const kmAdj = (vm, tm) => (tm >= 1080 && vm < 360 ? vm + 1440 : tm < 360 && vm >= 1080 ? vm - 1440 : vm); // שינה סביב חצות
 const kmReported = (k) => !!k && (!!k.z || (k.v != null && k.v !== ''));
@@ -131,41 +134,42 @@ const kmIdx = (k) => { if (!k) return -1; if (k.z) return 0; if (k.v == null || 
 const kmDefIdx = (k) => { if (k.t === 'count') return Math.max(1, Math.min(100, Math.round(+k.tg) || 1)); const m = tmin(normTime(k.tg)); return m == null ? 1 : Math.min(288, Math.round(m / 5) + 1); };
 const kmSet = (k, i) => { const n = { ...k }; if (i === 0) { n.z = true; n.v = null; } else { n.z = false; n.v = k.t === 'count' ? i : `${Math.floor((i - 1) / 12)}:${String(((i - 1) % 12) * 5).padStart(2, '0')}`; } return n; };
 const kmRead = (k) => { const i = kmIdx(k); return i < 0 ? T.km.notPicked : i === 0 ? T.km.none : k.t === 'time' ? normTime(k.v) : `${k.v} ${k.u || ''}`.trim(); };
+// tgm = גלגלת בחירת היעד של היום (בלי ״לא נעשה״): k.v הוא היעד
 const kmWheel = (id, k, label) => `<div class="km-box" data-km="${id}"><p class="km-read" aria-live="polite"></p>
-  <div class="km-wrap"><div class="km-wheel" tabindex="0" role="listbox" aria-label="${esc(label)}"><div class="km-pad"></div>${kmLabels(k).map((l, i) => `<div class="km-it${i ? '' : ' km-none'}" role="option" data-i="${i}">${esc(l)}</div>`).join('')}<div class="km-pad"></div></div><div class="km-band" aria-hidden="true"></div></div>
-  <p class="hint km-hint">${esc(T.km.wheelHint)}</p></div>`;
+  <div class="km-wrap"><div class="km-wheel" tabindex="0" role="listbox" aria-label="${esc(label)}"><div class="km-pad"></div>${kmLabels(k).map((l, i) => (k.tgm && !i ? '' : `<div class="km-it${i ? '' : ' km-none'}" role="option" data-i="${i}">${esc(l)}</div>`)).join('')}<div class="km-pad"></div></div><div class="km-band" aria-hidden="true"></div></div>
+  ${k.tgm ? '' : `<p class="hint km-hint">${esc(T.km.wheelHint)}</p>`}</div>`;
 function kmWire(id, k, onPick) {
   const box = $(`[data-km="${id}"]`); if (!box) return;
   const w = $('.km-wheel', box); const rd = $('.km-read', box); const n = kmLabels(k).length;
-  let cur = k, armed = false, t;
+  let cur = k, armed = false, t; const o = k.tgm ? 1 : 0; // בגלגלת יעד אין פריט 0
   const show = (kk) => { rd.textContent = kmRead(kk); rd.classList.toggle('set', kmIdx(kk) >= 0); $$('.km-it', w).forEach((el) => el.classList.toggle('on', +el.dataset.i === kmIdx(kk))); };
   const start = kmIdx(cur) >= 0 ? kmIdx(cur) : kmDefIdx(cur);
-  w.scrollTop = start * KM_H; requestAnimationFrame(() => { if (!armed) w.scrollTop = start * KM_H; });
+  w.scrollTop = (start - o) * KM_H; requestAnimationFrame(() => { if (!armed) w.scrollTop = (start - o) * KM_H; });
   show(cur);
-  const pick = (i) => { i = Math.max(0, Math.min(n - 1, i)); cur = kmSet(cur, i); show(cur); onPick(cur); };
+  const pick = (i) => { i = Math.max(o, Math.min(n - 1, i)); cur = kmSet(cur, i); show(cur); onPick(cur); };
   ['pointerdown', 'touchstart', 'wheel'].forEach((ev) => w.addEventListener(ev, () => { armed = true; }, { passive: true }));
-  w.addEventListener('scroll', () => { if (!armed) return; clearTimeout(t); t = setTimeout(() => { const i = Math.round(w.scrollTop / KM_H); if (i !== kmIdx(cur)) pick(i); }, 130); }, { passive: true });
-  w.addEventListener('click', (e) => { const el = e.target.closest('.km-it'); if (!el) return; armed = true; const i = +el.dataset.i; w.scrollTo({ top: i * KM_H, behavior: 'smooth' }); if (i !== kmIdx(cur)) pick(i); });
-  w.addEventListener('keydown', (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); armed = true; const i = Math.max(0, Math.min(n - 1, (kmIdx(cur) >= 0 ? kmIdx(cur) : start) + (e.key === 'ArrowDown' ? 1 : -1))); w.scrollTo({ top: i * KM_H, behavior: 'smooth' }); pick(i); });
+  w.addEventListener('scroll', () => { if (!armed) return; clearTimeout(t); t = setTimeout(() => { const i = Math.round(w.scrollTop / KM_H) + o; if (i !== kmIdx(cur)) pick(i); }, 130); }, { passive: true });
+  w.addEventListener('click', (e) => { const el = e.target.closest('.km-it'); if (!el) return; armed = true; const i = +el.dataset.i; w.scrollTo({ top: (i - o) * KM_H, behavior: 'smooth' }); if (i !== kmIdx(cur)) pick(i); });
+  w.addEventListener('keydown', (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); armed = true; const i = Math.max(o, Math.min(n - 1, (kmIdx(cur) >= 0 ? kmIdx(cur) : start) + (e.key === 'ArrowDown' ? 1 : -1))); w.scrollTo({ top: (i - o) * KM_H, behavior: 'smooth' }); pick(i); });
 }
 // ===== כרטיס ההתקדמות: יעד מול בפועל לכל יום שסומן =====
 function kmWeekRows(ws) {
   const rows = [];
   [0, 1, 2, 3, 4, 5, 6].forEach((i) => {
     const day = addDays(ws, i); const d = D.days[day]; if (!d || !d.opened_at) return;
-    const k = dayKey(day); if (!k || !k.on) return;
+    const k = dayKey(day); if (!k || (!k.on && !kmReported(d.key_m))) return; // יום שלא סומן נכנס רק אם דיווחה בו בכל זאת (8.12)
     rows.push({ day, k, rep: kmReported(d.key_m), act: d.key_m });
   });
   return rows;
 }
 function kmWeekSummary(rows) {
-  const K = T.km; const rep = rows.filter((r) => r.rep); if (!rows.length) return null;
-  const k0 = rows[0].k; const real = rep.filter((r) => !r.act.z);
+  const K = T.km; rows = rows.filter((r) => r.k.on); if (!rows.length) return null;
+  const rep = rows.filter((r) => r.rep); const k0 = rows[0].k; const real = rep.filter((r) => !r.act.z);
   const done = real.length; // ימים שבהם הפעולה בוצעה (גם אם לא בדיוק ביעד). הפער נראה בממוצע
   const lines = [K.pDays(done, rows.length)];
-  if (k0.t === 'count' && rep.length) lines.push(K.pAvgCount(Math.round(10 * rep.reduce((a, r) => a + (r.act.z ? 0 : +r.act.v), 0) / rep.length) / 10, k0.tg, k0.u || ''));
+  if (k0.t === 'count' && rep.length) lines.push(K.pAvgCount(Math.round(10 * rep.reduce((a, r) => a + (r.act.z ? 0 : +r.act.v), 0) / rep.length) / 10, Math.round(10 * rep.reduce((a, r) => a + (+r.k.tg || 0), 0) / rep.length) / 10, k0.u || '')); // היעד: ממוצע היעדים היומיים
   if (k0.t === 'time' && real.length) {
-    const tm = tmin(normTime(k0.tg)); const diff = Math.round(real.reduce((a, r) => a + (kmAdj(tmin(normTime(r.act.v)), tm) - tm), 0) / real.length);
+    const tm = tmin(normTime(k0.tg)); const diff = Math.round(real.reduce((a, r) => { const t1 = tmin(normTime(r.k.tg)); return a + (kmAdj(tmin(normTime(r.act.v)), t1) - t1); }, 0) / real.length);
     lines.push(diff > 0 ? K.pAfter(diff, normTime(k0.tg)) : diff < 0 ? K.pBefore(-diff, normTime(k0.tg)) : K.pOn(normTime(k0.tg)));
   }
   const none = rep.filter((r) => r.act.z).length; if (none) lines.push(K.pNone(none));
@@ -1518,14 +1522,16 @@ function renderOpen(day, isToday = false) {
     .forEach((o) => { const t = String(o.text || '').trim(); if (t && !seen.has(t)) { seen.add(t); gOpts.push({ ...o, text: t }); } });
   const dk0 = measureOn() ? dayKey(day) : null; // פעולת מפתח מדידה (6.12): המדד של היום, אם נבחר בפתק השבועי
   if ((base || (gm && dk0)) && !m.opened_at && !filled(m.key_action) && filled(kw.text)) { m.key_action = kw.text; if (!filled(m.key_amount)) m.key_amount = kw.amount || ''; if (!filled(m.key_when)) m.key_when = kw.when || ''; if (dk0) { m.key_amount = dk0.t === 'count' ? mmSum(dk0) : ''; m.key_when = dk0.t === 'time' ? mmSum(dk0) : ''; } }
-  let kmEdit = false;
+  let kmEdit = false; let dtg = null; // dtg: היעד של היום, אם בחרה (8.12)
+  const tgK = dk0 && !dk0.night && !kmReported(dk0) ? { t: dk0.t, u: dk0.u || '', tg: dk0.tg, tgm: 1, v: dk0.tg, z: false } : null; // גלגלת יעד יומי: רק לפני דיווח, גם ביום שלא סומן (אופציונלי)
   // הלילה שעבר: אם אתמול היה יום מסומן לפעולה שקשורה ללילה, מדווחים עליה כאן, בבוקר שאחרי
   const pday = addDays(day, -1); const nkAll = dk0 ? dayKey(pday) : null; const npd = D.days[pday] || {};
-  const nightK = nkAll && nkAll.night && nkAll.on && npd.opened_at && filled(npd.key_action) ? { ...nkAll, ...(npd.key_m && npd.key_m.t ? npd.key_m : {}) } : null;
+  const nightK = nkAll && nkAll.night && nkAll.on && npd.opened_at && filled(npd.key_action) ? nkAll : null;
   const kmShow = (reqKey, title) => card(`<div class="ct">${title} ${tag(1)}</div>
     <p class="km-line"><b>${esc(m.key_action)}</b>${dk0.on ? ` · <i>${esc(mmSum(dk0))}</i>` : ''}</p>
     ${base && filled(kw.where) && !dk0.night ? `<p class="kw-src">${T.wkWhere}: ${esc(kw.where)}</p>` : ''}
     ${!dk0.on ? `<p class="hint">${esc(T.km.offDay)}</p>` : dk0.night ? `<p class="hint">${esc(T.km.nightToday)}</p>` : ''}
+    ${tgK ? `<p class="q">${esc(dk0.t === 'time' ? T.km.todayQTime : T.km.todayQCount(dk0.u || ''))}</p>${kmWheel('tg', tgK, T.km.todayQ)}` : ''}
     <button type="button" class="more" id="kmedit">${esc(T.km.editToday)}</button>`, '', reqKey);
   const kmBack = () => `<button type="button" class="more" id="kmback">${esc(T.km.backToWeek)}</button>`;
   // מחזור 2 (שלב 3): ההוויה שבחרה בתכנון השבועי מוצעת בכל פתיחת יום של אותו שבוע, ואפשר להחליף
@@ -1599,6 +1605,12 @@ function renderOpen(day, isToday = false) {
       const y = window.scrollY, ry = root.scrollTop; save(m); draw(); window.scrollTo(0, y); root.scrollTop = ry;
     });
     $('#lastsub')?.addEventListener('click', () => { m.sub_beings = [...pd.sub_beings]; save(m); draw(); });
+    if (tgK && $('[data-km="tg"]')) kmWire('tg', tgK, (nk) => { // בחירת היעד של היום: נשמר ב-key_m.tg, היעד השבועי לא משתנה
+      dtg = nk.v; const cur = { ...dk0, tg: dtg };
+      if (m.opened_at || D.days[day].opened_at) api.saveDay(day, { key_m: { ...cur, c: 1 } });
+      if (dk0.t === 'count') m.key_amount = mmSum(cur); else m.key_when = mmSum(cur);
+      save(m); const li = $('.km-line i'); if (li) li.textContent = mmSum(cur);
+    });
     $('#kmedit')?.addEventListener('click', () => { flushNow(); kmEdit = true; draw(); $('[data-k="key_action"]')?.focus({ preventScroll: true }); });
     $('#kmback')?.addEventListener('click', () => { flushNow(); kmEdit = false; if (filled(kw.text)) { m.key_action = kw.text; m.key_amount = dk0.t === 'count' ? mmSum(dk0) : ''; m.key_when = dk0.t === 'time' ? mmSum(dk0) : ''; save(m); } draw(); });
     if (nightK) {
@@ -1613,7 +1625,7 @@ function renderOpen(day, isToday = false) {
       const miss = openMissing(m);
       if (miss.length) { const er = $('#er'); er.textContent = T.missingRequired + ' ' + miss.map((k) => T.reqNames[k]).join(', '); er.hidden = false; return markMissing(miss); }
       const first = !D.days[day].opened_at;
-      api.saveDay(day, { opened_at: D.days[day].opened_at || new Date().toISOString(), ...(dk0 && !(D.days[day].key_m && D.days[day].key_m.t) ? { key_m: { ...dk0 } } : {}) }); // צילום המדד של היום, כדי שהיעד לא ישתנה אם המדד של השבוע ישתנה
+      api.saveDay(day, { opened_at: D.days[day].opened_at || new Date().toISOString(), ...(dk0 && !kmReported(D.days[day].key_m) ? { key_m: { ...dk0, ...(dtg != null ? { tg: dtg, c: 1 } : {}) } } : {}) }); // צילום המדד של היום. עד הדיווח הוא מתעדכן מהמדד החי של השבוע, חוץ מהיעד היומי שבחרה
       // הוויה שכתבה בעצמה נשמרת אצלה, כדי שתופיע ככפתור בפעם הבאה
       const own = [m.being, ...m.sub_beings].filter((b) => filled(b) && !T.beingsAll.includes(b.trim())).map((b) => b.trim());
       const bs = [...new Set([...own, ...(P().beings || [])])].slice(0, 12);
@@ -1667,7 +1679,7 @@ function renderClose(day) {
   const act = full || goalsMode(); // בשלב פתק המטרות: סימון הפעולה הכי חשובה, בלי ההתבוננות העמוקה (30.11)
   const gm = !full && goalsMode();
   const dkc = act && filled(d.key_action) ? dayKey(day) : null; // פעולת מפתח מדידה (6.12): גלגלת במקום ״עשיתי / חלקית / לא״
-  const kmk = dkc ? { ...dkc, ...(d.key_m && d.key_m.t ? d.key_m : {}) } : null;
+  const kmk = dkc || null; // dayKey כבר מחזיר את הדיווח אם קיים
   shell(`${hd(dayLabel(day) + ' · ' + T.closeDayLabel, T.goodEvening(firstName()), 'close')}
     ${card(`<div class="ct">${T.helloQ} ${tag(1)}</div><p class="hint">${T.helloHint}</p>${duringView(d)}${ta('day_how', m.day_how, T.writeHere, 2)}`, '', 'hello')}
     ${card(`<div class="ct">${hb(T.presenceQ2, d.being)} ${tag(1)} ${helpBtn('presence')}</div>${scale('presence', m.presence, T.presenceQ2(d.being))}`, '', 'presence')}
@@ -1685,8 +1697,8 @@ function renderClose(day) {
     ${act && (filled(d.key_action) || steps.length) ? `<p class="sech">${gm ? T.gActTitle : T.actTitle}</p>` : ''}
     ${act && filled(d.key_action) ? card(`<div class="ct">${gm ? T.gActKeyTitle : T.actKeyTitle} ${tag(dkc && (!dkc.on || dkc.night) ? 0 : 1)}</div>
       ${dkc ? `<p class="km-line"><b>${esc(d.key_action)}</b>${dkc.on ? ` · <i>${esc(mmSum(dkc))}</i>` : ''}</p>
-      ${!dkc.on ? `<p class="hint">${esc(T.km.closeOff)}</p>` : dkc.night ? `<p class="hint">${esc(T.km.closeNight)}</p>`
-        : `<p class="q">${esc(dkc.t === 'time' ? T.km.closeQTime : T.km.closeQCount(dkc.u || ''))}</p>${kmWheel('day', kmk, T.km.closeQ)}
+      ${dkc.night ? `<p class="hint">${esc(T.km.closeNight)}</p>`
+        : `${!dkc.on ? `<p class="hint">${esc(T.km.closeOff)}</p>` : ''}<p class="q">${esc(dkc.t === 'time' ? T.km.closeQTime : T.km.closeQCount(dkc.u || ''))}</p>${kmWheel('day', kmk, T.km.closeQ)}
       <p class="q">${T.actKeyReflectQ} ${tag(0)}</p>${ta('key_reflect', m.key_reflect, T.writeHere, 2)}`}`
       : `<p class="it">${esc([d.key_action, d.key_amount].filter(Boolean).join(' · '))}</p>
       <p class="q">${T.actKeyMark}</p>${seg('key_status', m.key_status, Object.entries(T.actKeyStatus))}
@@ -1717,7 +1729,7 @@ function renderClose(day) {
   const save = (x) => api.saveDay(day, { presence: x.presence, sub_presence: x.sub_presence, key_status: x.key_status, key_of: x.key_of, key_reflect: x.key_reflect, steps: x.steps, steps_reflect: x.steps_reflect, ...(x.key_m ? { key_m: x.key_m } : {}), day_how: x.day_how, sign_status: x.sign_status || null, insight: x.insight, gap_moment: x.gap_moment, out_situation: x.out_situation, out_inner: x.out_inner, out_thought: x.out_thought, back_help: x.back_help, thanks: x.thanks, extra_close: x.extra_close, open_tomorrow: x.open_tomorrow, deep: x.deep, being_found: x.being_found, hug_find: x.hug_find, strength_find: x.strength_find });
   const flushNow = bindForm(m, save);
   $('[data-seg="key_status"]')?.addEventListener('pick', (e) => { const k = $('#kof'); if (k) k.hidden = e.detail !== 'partial'; }); // ״כמה מתוך״ רק אחרי ״חלקית״
-  if (dkc && dkc.on && !dkc.night) kmWire('day', kmk, (nk) => { const st = kmDerive(nk); m.key_m = nk; m.key_status = st.s; m.key_of = st.of; api.saveDay(day, { key_m: nk, key_status: st.s, key_of: st.of }); $('[data-req="keys"]')?.classList.remove('miss'); });
+  if (dkc && !dkc.night) kmWire('day', kmk, (nk) => { const st = kmDerive(nk); m.key_m = nk; m.key_status = st.s; m.key_of = st.of; api.saveDay(day, { key_m: nk, key_status: st.s, key_of: st.of }); $('[data-req="keys"]')?.classList.remove('miss'); });
   // עוד רגע להתבונן עליו: בלוק חדש, בלי הגבלה (שושי 1.12)
   const redrawClose = (focusSel) => { const y = window.scrollY; renderClose(day); window.scrollTo(0, y); if (focusSel) $(focusSel)?.focus({ preventScroll: true }); };
   $('#addout').addEventListener('click', () => { flushNow(); m.deep.outs = [...m.deep.outs, { sit: '', inner: '', thought: '', help: '' }]; save(m); redrawClose(`[data-k="deep.outs.${m.deep.outs.length - 1}.sit"]`); });
