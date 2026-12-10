@@ -840,7 +840,7 @@ function renderWeekC2(n) {
     const items = weekDo(n);
     if (items.length) body += `<p class="q">${esc(T.c2.inWeek)}</p>` + card(items.map((k) => `<a class="c2w s-open" href="${DO_HREF[k]}"><span class="c2tx">${esc(T.c2.do[k])}</span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`).join(''), 'c2list');
     if (WB_WEEKS.includes(n) || !items.length) body += card(`<p class="it">${esc(items.length ? T.c2.inWorkbook : T.c2.inWorkbookAll)}</p>`, 'flat');
-    const wbOpen = trackRows().filter(([k, w, ok]) => w === n && !ok && !(k === 'wsum' && levelOf() !== 'being')); // 10.12: ״השלמתי בחוברת״ לכל שלב של השבוע שעוד לא הושלם
+    const wbOpen = trackRows().filter(([k, w, ok]) => w === n && !ok && wbOk(k) && !(k === 'wsum' && levelOf() !== 'being')); // 10.12: ״השלמתי בחוברת״ לכל שלב של השבוע שעוד לא הושלם
     if (wbOpen.length) body += card(wbOpen.map(([k]) => `<a class="c2w s-open wbrow" href="#/wb/${k}"><span class="c2tx">${esc(T.wb.btn)}<small>${esc(T.c2.stages[k])}</small></span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`).join(''), 'c2list');
     body += `<a class="btn2" href="${lessonUrl(n)}">${esc(T.c2.watchLesson)}</a>`;
   } else if (st === 'ready') {
@@ -876,10 +876,15 @@ function trackRows() {
 // ממלאים באפליקציה. מי שכותבת ביד בחוברת לוחצת ״השלמתי בחוברת״ וכותבת תמצית קצרה. תמצית לא ריקה = השלב הושלם (המסלול, פתיחת שבוע במחזור 3, ״איפה אני במסלול״).
 // נשמר ב-c2_steps.wb: { <מפתח השלב כמו ב-T.c2.stages>: { text, at } } (המפתח בטבלה מוגבל לאותיות קטנות, ולכן שורה אחת לכל השלבים). המאמנת קוראת משם.
 // הכפתור מוצג רק בשלב שעוד לא הושלם באפליקציה: בשבוע הפתוח, ב״נשאר עוד״ ובכרטיס ״איפה אני במסלול״.
-const wbDone = (k) => filled((ST('wb')[k] || {}).text);
-const wbBtn = (k, cls = 'btn2') => `<a class="${cls} wbbtn" href="#/wb/${k}">${esc(T.wb.btn)}</a>`;
+// 10.12 ערב (שושי): ״כדי לתרגל, היא חייבת להביא מהדפים את הבסיס״. פתק המטרות, ההישג, תוכנית הפעולה ופעולת המפתח - רק באפליקציה, כי מהם בנוי התרגול
+// (פתק, פתיחת יום ברמה המלאה ותחקיר קוראים אותם; ראו needList). כיוון, דיוק וחידוד ההישג (ach, achre) לא נקראים בתרגול, ולכן נשארים עם ״השלמתי בחוברת״.
+const WB_NO = ['note', 'achievement', 'plan', 'key'];
+const wbOk = (k) => !WB_NO.includes(k);
+const wbDone = (k) => wbOk(k) && filled((ST('wb')[k] || {}).text);
+const wbBtn = (k, cls = 'btn2') => (wbOk(k) ? `<a class="${cls} wbbtn" href="#/wb/${k}">${esc(T.wb.btn)}</a>` : '');
 function renderWb(k) {
   const row = trackRows().find(([x]) => x === k); if (!row) return go('#/weeks');
+  if (!wbOk(k)) return go(row[3]); // שלב בסיס: ממלאים באפליקציה
   if (!wkOpen(row[1])) return renderLocked({ week: row[1] }, 'week');
   const cur = (ST('wb')[k] || {}).text || '';
   shell(`${hd(T.wb.btn, T.c2.stages[k], 'week')}
