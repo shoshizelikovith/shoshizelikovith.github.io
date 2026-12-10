@@ -806,3 +806,13 @@ textarea.autog{field-sizing:content;min-height:72px;resize:none;overflow:hidden}
 .c3p .c3pline{margin:0 0 4px}
 .c3p .c3pl{margin-top:10px}
 .c3p .btn{margin-top:12px}
+/* 10.12: מכתב הבשורה (שני מסכים), ״השלמתי בחוברת״, מסך ״אין מנוי פעיל״ */
+.ccpop .ccsub{font-size:15px;color:var(--plum);font-weight:700;margin:-6px 0 12px}
+.ccpop .ccletter p{margin:0 0 12px}
+.ccpop .ccletter h3{font-size:18px;line-height:1.35;color:var(--plum);margin:18px 0 4px}
+.ccpop .ccsig{font-weight:700;margin-top:4px}
+.ccpop .ccs[hidden]{display:none}
+.ccpop .ccs2 h2:focus{outline:none}
+.offerct{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.offerct .btn,.offerct .btn2{margin:0}
+.c3p .wbbtn{margin-top:10px}

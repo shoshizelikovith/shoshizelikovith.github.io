@@ -372,6 +372,7 @@ async function render() {
   if (r1 === 'today' || !r1) setTimeout(consentCheck, 600); // 8.12: ההודעה הקופצת של אוריה
   switch (r1) {
     case 'weeks': return c2() ? (r2 ? renderWeekC2(+r2) : renderWeeks()) : go('#/today');
+    case 'wb': return c2() ? renderWb(r2 || '') : go('#/today');
     case 'coach': return renderCoachRoute();
     case 'diag': return c2() ? renderDiag(r2 || '') : go('#/today');
     case 'vis': return c2() ? renderVis(r2 || '') : go('#/today');
@@ -694,22 +695,36 @@ function consentPop(force) { // force: נפתחה ביוזמתה (מההגדרו
   const club = kindOf() === 'club';
   const opener = document.activeElement;
   const m = document.createElement('div'); m.className = 'modal ccpop';
-  m.innerHTML = `<div class="sheet help-card" role="dialog" aria-modal="true" aria-labelledby="cct">
+  // 10.12 (שושי אישרה): לחברת מועדון - שני מסכים. מסך 1 מכתב הבשורה, מסך 2 הפרטיות והאישור. לבוגרת שאינה במועדון - רק מסך 2.
+  // ״לא עכשיו״ בשני המסכים (וגם × ו-Esc) - כמו קודם: חוזרת אחרי 3 ימים
+  const para = (t) => esc(t).replace(/\n/g, '<br>');
+  const letter = `<div class="ccs ccs1"${club ? '' : ' hidden'}>
     <button class="close" type="button" aria-label="${esc(T.cc.later)}">×</button>
-    <h2 id="cct">${esc(T.cc.title)}</h2>
-    ${club ? T.cc.club.split('\n').map((l) => `<p class="ccintro">${esc(l)}</p>`).join('') : ''}
-    <p class="hq">${esc(T.cc.secsTitle)}</p>
+    <h2 id="cct">${esc(T.cc.title)}</h2><p class="ccsub">${esc(T.cc.sub)}</p>
+    <div class="ccletter">${T.cc.letter.map(([k, t, lead]) => k === 'h' ? `<h3>${esc(t)}</h3>` : k === 'b' ? `<p>${lead ? esc(lead) + ' ' : ''}<b>${para(t)}</b></p>` : `<p>${para(t)}</p>`).join('')}
+      <p class="ccsig">${esc(T.cc.sig)}</p></div>
+    <button class="btn" type="button" id="ccnext">${esc(T.cc.start)}</button>
+    <button class="btn2 cclater" type="button">${esc(T.cc.later)}</button></div>`;
+  const priv = `<div class="ccs ccs2"${club ? ' hidden' : ''}>
+    <button class="close" type="button" aria-label="${esc(T.cc.later)}">×</button>
+    <h2 id="cct2">${esc(T.cc.privTitle)}</h2>
+    <p class="ccintro">${esc(T.cc.privIntro)}</p>
     <ol class="ccsec">${T.cc.secs.map(([b, t]) => `<li><b>${esc(b)}</b> ${esc(t)}</li>`).join('')}</ol>
     <label class="agree ccag"><input type="checkbox" id="ccag"> ${esc(T.cc.agree)}</label>
     <button class="btn" type="button" id="ccgo" disabled>${esc(T.cc.go)}</button>
-    <button class="btn2" type="button" id="cclater">${esc(T.cc.later)}</button>
+    <button class="btn2 cclater" type="button" id="cclater">${esc(T.cc.later)}</button>
     <p class="hint cclnote">${esc(T.cc.laterNote)}</p>
-    ${CONFIG.PRIVACY_LINK ? `<p class="cclnote"><a class="lnk" href="${esc(CONFIG.PRIVACY_LINK)}" target="_blank" rel="noopener">${esc(T.termsLinkC2)}</a></p>` : ''}</div>`;
+    ${CONFIG.PRIVACY_LINK ? `<p class="cclnote"><a class="lnk" href="${esc(CONFIG.PRIVACY_LINK)}" target="_blank" rel="noopener">${esc(T.cc.privLink)}</a></p>` : ''}</div>`;
+  m.innerHTML = `<div class="sheet help-card" role="dialog" aria-modal="true" aria-labelledby="${club ? 'cct' : 'cct2'}">${letter}${priv}</div>`;
   const close = () => { document.removeEventListener('keydown', onKey); m.remove(); opener?.focus?.({ preventScroll: true }); };
   const snooze = () => { try { localStorage.setItem('ls-cc-later', today()); } catch {} close(); };
   const onKey = (e) => { if (e.key === 'Escape') snooze(); };
   document.addEventListener('keydown', onKey);
-  m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('.close') || e.target.id === 'cclater') snooze(); });
+  m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('.close') || e.target.closest('.cclater')) snooze(); });
+  $('#ccnext', m).addEventListener('click', () => { // מסך 1 ← מסך 2
+    $('.ccs1', m).hidden = true; $('.ccs2', m).hidden = false;
+    const sh = $('.sheet', m); sh.setAttribute('aria-labelledby', 'cct2'); sh.scrollTop = 0; $('#cct2', m).setAttribute('tabindex', '-1'); $('#cct2', m).focus({ preventScroll: true });
+  });
   $('#ccag', m).addEventListener('change', (e) => { $('#ccgo', m).disabled = !e.currentTarget.checked; }); // כמו אישור תקנון: בלי הסימון הכפתור לא פעיל
   $('#ccgo', m).addEventListener('click', async (e) => {
     const b = e.currentTarget; if (!$('#ccag', m).checked) return; b.disabled = true;
@@ -722,7 +737,8 @@ function consentPop(force) { // force: נפתחה ביוזמתה (מההגדרו
       if (c3now) { go('#/weeks'); setTimeout(() => toast(T.cc.doneClub), 400); } else { await render(); toast(T.cc.done); }
     } catch { toast(T.cc.err); b.disabled = !$('#ccag', m).checked; }
   });
-  document.body.appendChild(m); $('#ccag', m).focus({ preventScroll: true });
+  document.body.appendChild(m); (club ? $('#ccnext', m) : $('#ccag', m)).focus({ preventScroll: true });
+  if (club) $('.sheet', m).scrollTop = 0;
 }
 window.addEventListener('coach:no_consent', () => { try { window.Coach?.close?.(); } catch {} try { localStorage.removeItem('ls-cc-later'); } catch {} consentPop(); });
 
@@ -824,6 +840,8 @@ function renderWeekC2(n) {
     const items = weekDo(n);
     if (items.length) body += `<p class="q">${esc(T.c2.inWeek)}</p>` + card(items.map((k) => `<a class="c2w s-open" href="${DO_HREF[k]}"><span class="c2tx">${esc(T.c2.do[k])}</span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`).join(''), 'c2list');
     if (WB_WEEKS.includes(n) || !items.length) body += card(`<p class="it">${esc(items.length ? T.c2.inWorkbook : T.c2.inWorkbookAll)}</p>`, 'flat');
+    const wbOpen = trackRows().filter(([k, w, ok]) => w === n && !ok && !(k === 'wsum' && levelOf() !== 'being')); // 10.12: ״השלמתי בחוברת״ לכל שלב של השבוע שעוד לא הושלם
+    if (wbOpen.length) body += card(wbOpen.map(([k]) => `<a class="c2w s-open wbrow" href="#/wb/${k}"><span class="c2tx">${esc(T.wb.btn)}<small>${esc(T.c2.stages[k])}</small></span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`).join(''), 'c2list');
     body += `<a class="btn2" href="${lessonUrl(n)}">${esc(T.c2.watchLesson)}</a>`;
   } else if (st === 'ready') {
     body += card(`<p class="it">${esc(T.c2.notWatched)}</p>`, 'flat') + `<a class="btn" href="${lessonUrl(n)}">${esc(T.c2.watchLesson)}</a>
@@ -831,7 +849,7 @@ function renderWeekC2(n) {
   } else if (st === 'need') {
     const miss = c3Missing(n);
     body += card(`<p class="it">${esc(T.c3s.needLead(n))}</p><ul class="c2need">${miss.map(([k, , , h]) => `<li><a class="lnk" href="${h}">${esc(T.c2.stages[k])}</a></li>`).join('')}</ul><p class="hint">${esc(T.c3s.needHint)}</p>`, 'flat')
-      + `<a class="btn" href="${miss[0][3]}">${esc(T.c2.stages[miss[0][0]])}</a>`;
+      + `<a class="btn" href="${miss[0][3]}">${esc(T.c2.stages[miss[0][0]])}</a>` + wbBtn(miss[0][0]);
   } else body += card(`<p class="it">${esc(st === 'soon' ? T.c2.tooSoon(shortDate(opensOn(n))) : T.c2.prevFirst)}</p>`, 'flat');
   shell(`${hd(T.weekNum(n), T.c2.titles[n - 1], 'week')}${body}<a class="btn2" href="#/weeks">${esc(T.c2.toWeeks)}</a>`, 'week');
   $('#c2watched')?.addEventListener('click', async (e) => {
@@ -851,7 +869,32 @@ function trackRows() {
     ['firstDay', 6, Object.values(D.days).some((d) => d.opened_at && d.closed_at), '#/open'], ['wsum', 6, wsumDone(), '#/wsum'], ['achDir', 8, achDirDone(), '#/base/achievement'], ['achievement', 8, hasAchievement(), '#/base/achievement'], ['achFine', 9, achFineDone(), '#/base/achievement'],
     ['plan', 10, hasPlan(), '#/base/plan'], ['channels', 11, channelsDone(), '#/base/channels'], ['note', 12, wk.some((w) => w.opened_at), '#/week/open'],
     ['debrief', 13, wk.some((w) => w.closed_at), '#/week'], ['key', 15, filled(f.key_action_base), '#/base/plan'],
-    ['achRe', 15, achReDone(), '#/base/achievement'], ['gap', 16, gapDone(), '#/gap'], ['story', 20, storyDone(), '#/gap'], ['gapm', 25, gapmDone(), '#/gapm']];
+    ['achRe', 15, achReDone(), '#/base/achievement'], ['gap', 16, gapDone(), '#/gap'], ['story', 20, storyDone(), '#/gap'], ['gapm', 25, gapmDone(), '#/gapm']]
+    .map((r) => (r[2] ? r : [r[0], r[1], wbDone(r[0]), r[3]])); // 10.12: ״השלמתי בחוברת״ עם תמצית לא ריקה = השלב הושלם
+}
+// ===== ״השלמתי בחוברת״ (10.12, שושי - ״דרך ב׳״) =====
+// ממלאים באפליקציה. מי שכותבת ביד בחוברת לוחצת ״השלמתי בחוברת״ וכותבת תמצית קצרה. תמצית לא ריקה = השלב הושלם (המסלול, פתיחת שבוע במחזור 3, ״איפה אני במסלול״).
+// נשמר ב-c2_steps.wb: { <מפתח השלב כמו ב-T.c2.stages>: { text, at } } (המפתח בטבלה מוגבל לאותיות קטנות, ולכן שורה אחת לכל השלבים). המאמנת קוראת משם.
+// הכפתור מוצג רק בשלב שעוד לא הושלם באפליקציה: בשבוע הפתוח, ב״נשאר עוד״ ובכרטיס ״איפה אני במסלול״.
+const wbDone = (k) => filled((ST('wb')[k] || {}).text);
+const wbBtn = (k, cls = 'btn2') => `<a class="${cls} wbbtn" href="#/wb/${k}">${esc(T.wb.btn)}</a>`;
+function renderWb(k) {
+  const row = trackRows().find(([x]) => x === k); if (!row) return go('#/weeks');
+  if (!wkOpen(row[1])) return renderLocked({ week: row[1] }, 'week');
+  const cur = (ST('wb')[k] || {}).text || '';
+  shell(`${hd(T.wb.btn, T.c2.stages[k], 'week')}
+    ${card(`<label class="q" for="wbt">${esc(T.wb.title)}</label><p class="hint">${esc(T.wb.hint)}</p>
+      <textarea id="wbt" class="autog" rows="4">${esc(cur)}</textarea>
+      <p class="err" id="wbe" role="alert" hidden>${esc(T.wb.empty)}</p>`)}
+    <button class="btn" type="button" id="wbsave">${esc(T.wb.save)}</button>
+    <a class="btn2" href="#/weeks/${row[1]}">${esc(T.c2.toWeeks)}</a>`, 'week');
+  $('#wbt').addEventListener('input', () => { if (filled($('#wbt').value)) $('#wbe').hidden = true; });
+  $('#wbsave').addEventListener('click', () => {
+    const v = $('#wbt').value.trim();
+    if (!v) { $('#wbe').hidden = false; $('#wbt').focus(); return; }
+    api.saveStep('wb', { ...ST('wb'), [k]: { text: v, at: new Date().toISOString() } });
+    go('#/weeks');
+  });
 }
 // מחזור 3: מה עוד חסר כדי לפתוח את שבוע n - כל שלב במסלול משבוע שלפניו שלא הושלם. ״סיכום שבוע״ נדרש רק בתרגול הוויה (רק שם הוא מוצג)
 const c3Missing = (n) => trackRows().filter(([k, w, ok]) => w < n && !ok && !(k === 'wsum' && levelOf() !== 'being'));
@@ -865,7 +908,7 @@ function trackNow() {
   const pend = rows.find(([, w, ok]) => w <= cur && !ok) || null;
   const later = rows.find(([, w, ok]) => w > cur && !ok) || null;
   const st = cur < TRACK_N ? weekState(n) : 'done';
-  return { cur, n, pend, later, st, start: !cur || !diagDone(), miss: c3() && cur < TRACK_N ? c3Missing(n) : [] };
+  return { cur, n, pend, later, st, start: !cur || !(diagDone() || wbDone('diag')), miss: c3() && cur < TRACK_N ? c3Missing(n) : [] };
 }
 // מחזור 2 ו-3: שומר בשרת שורת מצב קטנה (שבוע, שלב הבא) לרשימת המאשרות אצל המנהלת. נשלח רק כשמשהו השתנה
 let trackSent = null;
@@ -887,12 +930,13 @@ function trackCard() {
   else if (t.pend) { line = c3() ? G.stuck(t.cur, S[t.pend[0]]) : G.mid(t.cur, TRACK_N, S[t.pend[0]]); lab = S[t.pend[0]]; href = t.pend[3]; }
   else if (t.cur < TRACK_N) { const nm = t.later ? S[t.later[0]] : T.c2.titles[t.n - 1]; line = G.mid(t.cur, TRACK_N, nm); lab = T.c2.toWeek(t.n); href = '#/weeks/' + t.n; }
   else { line = T.c2.youAreIn(t.cur); lab = ''; href = ''; } // סוף המסלול: אין שלב הבא
+  const wbK = t.start ? (wkOpen(1) && !diagDone() && !wbDone('diag') ? 'diag' : '') : t.pend ? t.pend[0] : ''; // 10.12: ״השלמתי בחוברת״ לשלב שמחכה
   const miss = !t.start && t.miss.length > 1 ? `<p class="hint c3pl">${esc(T.c3s.needLead(t.n))}</p><ul class="c2need">${t.miss.map(([k, , , h]) => `<li><a class="lnk" href="${h}">${esc(S[k])}</a></li>`).join('')}</ul><p class="hint">${esc(T.c3s.needHint)}</p>`
     : !t.start && !t.pend && t.st === 'soon' ? `<p class="hint">${esc(T.c2.stSoon(shortDate(opensOn(t.n))))}</p>` : '';
   return `<section class="card c3p" aria-labelledby="c3pt"><div class="ct" id="c3pt">${esc(G.title)}</div>
     <div class="c3pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${TRACK_N}" aria-valuenow="${t.cur}" aria-label="${esc(G.title)}"><i style="width:${Math.max(pct, 3)}%"></i></div>
     <p class="it c3pline">${esc(line)}</p>${miss}
-    ${lab ? `<a class="btn" href="${href}">${esc(lab)}</a>` : ''}</section>`;
+    ${lab ? `<a class="btn" href="${href}">${esc(lab)}</a>` : ''}${wbK ? wbBtn(wbK) : ''}</section>`;
 }
 function trackHtml() {
   const rows = trackRows();
@@ -1305,7 +1349,7 @@ function recBox(l, save) {
 }
 // בבסיס, תחת ״האני העתידית שלי״: ההוויות, ההשפעה, תמונת השיא והמכתב
 function c3BaseCard() {
-  const rows = [['beings', 3, beingsDone()], ['deep', 5, deepDone()], ['peak', 5, peakDone()], ['letter', 5, letterDone()]];
+  const rows = [['beings', 3, beingsDone()], ['deep', 5, deepDone()], ['peak', 5, peakDone()], ['letter', 5, letterDone()]].map(([k, w, ok]) => [k, w, ok || wbDone(k)]); // 10.12: גם ״השלמתי בחוברת״
   return card(`<div class="ct">${esc(T.c3.baseMore)}</div>${rows.map(([k, w, ok]) => { const op = wkOpen(w); const lab = !op ? T.c2.trackLater(w) : ok ? T.c2.trackDone : T.c2.trackNot;
     return `<a class="c2w c2t ${!op ? 's-locked' : ok ? 'done' : 'not'}" href="${op ? '#/' + k : '#/weeks/' + w}"><span class="c2tx">${esc(T.c2.do[k])}<small>${esc(lab)}</small></span><i class="c2dot" aria-hidden="true"></i></a>`; }).join('')}`, 'c2list');
 }
@@ -2572,7 +2616,7 @@ function renderBasePart(part) {
   m.channels = m.channels || {}; m.achievement_checks = m.achievement_checks || {};
   // מחזור 2 (שלב 2, 6.12): ״למה דווקא״ והתמונה הספציפית ב-5 שדות נשמרים ב-c2_steps.area. התמונה מתחברת גם ל-future_specific
   const c2f = c2() && part === 'future';
-  if (c2f && !visDone()) return renderVisFirst(); // 8.12: במסלול, האני העתידית נפתחת אחרי ההדמיה
+  if (c2f && !visDone() && !wbDone('vis')) return renderVisFirst(); // 8.12: במסלול, האני העתידית נפתחת אחרי ההדמיה
   if (c2f) { m.c2a = JSON.parse(JSON.stringify(ST('area'))); if (!SPEC_KEYS.some((k) => filled(m.c2a[k])) && !filled(m.c2a.month) && filled(m.future_specific)) { m.c2a.result = m.future_specific; m.c2a.from_old = true; } }
   // 8.12: האני העתידי השלם (שבוע 2) בשלושה ממדים, ב-c2_steps.fut. מה שכתבה קודם בשדה האחד נכנס לתוצאות, כדי שלא תתחיל מדף ריק. הישן לא נמחק:
   // future_general מתעדכן רק כשיש משהו בממדים, ומורכב מהם (עם הכותרות)
@@ -2723,21 +2767,20 @@ function renderFeedback() {
   $('#later').addEventListener('click', () => { api.setFeedbackState('later:' + today()); go('#/today'); });
 }
 
-// ===== הצעה בסוף ההתנסות =====
-// אחרי ההתנסות: הודעה עם קישור לדף ההצעה. בלי שעון אישי, התאריך למחיר המוזל אחד לכולן (CONFIG.OFFER_DEADLINE)
+// ===== מסך ״אין מנוי פעיל״ (10.12, שושי) =====
+// למי שאין לה גישה (offerActive). בלי מחיר, תאריכים וספירה. שני כפתורי קשר (CONFIG.CONTACT_WA / CONTACT_MAIL), ו״כבר הצטרפת?״ עם הבדיקה האוטומטית.
+// מי שיש לה גישה לא מגיעה לכאן (קישור ישיר #/offer מחזיר ל״היום״)
 function renderOffer() {
+  if (!offerActive()) return go('#/today');
   sessionStorage.setItem('offerSeen', today());
-  const link = offerLink();
-  const dl = CONFIG.OFFER_DEADLINE && CONFIG.OFFER_DEADLINE >= today() ? `${T.dayNames[parse(CONFIG.OFFER_DEADLINE).getDay()]} ${shortDate(CONFIG.OFFER_DEADLINE)}` : '';
   shell(`${hd('', T.offerTitle, 'club')}
     ${card(`<p class="ins">${T.offerSub}</p>
-      ${dl ? `<p class="q" style="margin-top:12px">${T.offerDeadline(dl)}</p>` : ''}
-      ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">${T.offerCta}</a>` : ''}
-      ${offerPdfLink()}`)}
-    ${offerActive() ? card(`<p class="q">${T.offerPaidQ}</p><p class="hint">${esc(T.offerPaidHint(P().email || ''))}</p>
-      <button class="btn2" id="paidChk" type="button">${T.offerPaidBtn}</button><p class="hint" id="paidMsg" role="status" aria-live="polite"></p>`) : ''}
+      <div class="offerct">${CONFIG.CONTACT_WA ? `<a class="btn" href="${esc(CONFIG.CONTACT_WA)}" target="_blank" rel="noopener">${esc(T.offerWa)}</a>` : ''}
+      ${CONFIG.CONTACT_MAIL ? `<a class="btn2" href="${esc(CONFIG.CONTACT_MAIL)}">${esc(T.offerMail)}</a>` : ''}</div>`)}
+    ${card(`<p class="q">${T.offerPaidQ}</p><p class="hint">${esc(T.offerPaidHint(P().email || ''))}</p>
+      <button class="btn2" id="paidChk" type="button">${T.offerPaidBtn}</button><p class="hint" id="paidMsg" role="status" aria-live="polite"></p>`)}
     <a class="btn2" href="#/summary">${T.journalPdf}</a>
-    ${offerActive() ? `<a class="btn2" href="#/settings">${T.settingsTitle}</a>` : `<a class="btn2" href="#/today">${T.backToday}</a>`}`, offerActive() ? 'locked' : '');
+    <a class="btn2" href="#/settings">${T.settingsTitle}</a>`, 'locked');
   if (!offerActive()) return;
   // מי ששילמה: בודקים מול השרת אם הגישה כבר נפתחה - בלחיצה, וגם לבד כל דקה כל עוד המסך פתוח (23.11)
   const b = $('#paidChk');
@@ -2832,7 +2875,7 @@ async function journalPdfBlob() {
 function renderSummary() {
   shell(`${journalHtml()}
     <button class="btn" type="button" id="jpdf">${T.journalPdf}</button>
-    <a class="btn2" href="${offerActive() ? '#/offer' : '#/today'}">${offerActive() ? T.offerCta : T.backToday}</a>`, offerActive() ? 'locked' : '');
+    <a class="btn2" href="${offerActive() ? '#/offer' : '#/today'}">${offerActive() ? T.back : T.backToday}</a>`, offerActive() ? 'locked' : '');
   $('#jpdf').addEventListener('click', async (e) => {
     const b = e.currentTarget; const label = b.textContent; b.disabled = true; b.textContent = T.journalSaving;
     try {

@@ -10,6 +10,9 @@ export const CONFIG = {
   RECORDINGS_LINK: '',    // תיקיית ההקלטות
   TERMS_LINK: '',
   PRIVACY_LINK: '',       // מדיניות הפרטיות המלאה (מחזור 2, מסך ״לפני שנכנסים״). ריק = בלי קישור, עד שיש כתובת (7.12)
+  // מסך ״אין מנוי פעיל״ (10.12, שושי): ווטסאפ ביזנס 050-4244200 ומייל. לא 050-9844000 של המשרד (ישן)
+  CONTACT_WA: 'https://wa.me/972504244200',
+  CONTACT_MAIL: 'mailto:shoshi@shoshizelikovith.com',
   OFFER_DEADLINE: '2026-11-27',  // המחיר המיוחד עד שישי 27.11 בשעה 12:00 (שושי 12.11)
   OFFER_LINK: { graduate: 'https://shoshizelikovith.com/moadon/#offer', club: 'https://shoshizelikovith.com/moadon/haverot/#offer', other: 'https://shoshizelikovith.com/moadon/#offer' },  // 21.11: ישר לאזור ההצטרפות בדף
   // הדפים כקובץ, למי שהדף לא נפתח לה (שושי 21.11). נוצרו מהדפים החיים ב-21.11 - לעדכן אם הדף משתנה

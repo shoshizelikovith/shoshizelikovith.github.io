@@ -456,18 +456,19 @@ export const TES = {
   feedbackSend: 'Enviar a Shoshi',
   feedbackThanks: '¡Muchas gracias! Shoshi lee cada respuesta.',
   feedbackLater: 'Más tarde',
-  offerTitle: 'Tu semana de prueba terminó, ven al programa de continuación',
-  offerSub: 'Tu acceso a la app se cerró. Si te unes al programa de continuación, sigues exactamente desde donde te quedaste, y todo lo que escribiste se queda contigo. Si no, lo que escribiste se va a borrar después del 2/12 a las 12:00. El programa de continuación te da un marco y una estructura para afinar cada vez más tu práctica. Dentro de ese marco podemos ayudarte a que la reflexión diaria se vuelva algo agradable, que te abraza, te fortalece y te impulsa, sin esfuerzo, hacia tus sueños y hacia tu yo futura.',
+  offerTitle: 'Por ahora no tienes una suscripción activa',  // 10.12: מסך ״אין מנוי פעיל״, נוסח הכותבת שאושר
+  offerSub: 'La app está abierta para las miembros del club, y estás invitada a unirte. Para unirte o para cualquier pregunta, escríbele a la oficina ♥',  // 10.12: מסך ״אין מנוי פעיל״, נוסח הכותבת שאושר
   offerDeadline: (d) => `Precio con descuento hasta el ${d} a las 12:00`,  // שושי 12.11: עד שישי 27.11 בשעה 12:00
   offerCountdown: 'La oferta vence en',
   offerCta: 'Unirme al programa de continuación',
   // מי ששילמה רואה את מסך ההצעה עד שהתשלום מגיע (עד רבע שעה). המסך בודק לבד כל דקה (23.11)
+  offerWa: 'Escribir por WhatsApp', offerMail: 'Enviar un correo',  // 10.12: pantalla sin suscripción activa
   offerPaidQ: '¿Ya te uniste?',
-  offerPaidHint: (email) => `El acceso se abre solo unos minutos después del pago, y esta pantalla lo revisa sola cada minuto. Es importante que pagues con el mismo correo con el que entras a la app: ${email}`,
+  offerPaidHint: (email) => `El acceso se abre solo unos minutos después del pago, y esta pantalla lo revisa sola. Es importante pagar con el mismo correo con el que entras a la app: ${email}`,  // 10.12: מסך ״אין מנוי פעיל״, נוסח הכותבת שאושר
   offerPaidBtn: 'Ya me uní, revisar ahora',
   offerPaidChecking: 'Revisando...',
-  offerPaidNotYet: 'El pago todavía no nos llegó. Puede tardar hasta 15 minutos. Si ya pasó más tiempo, escríbenos y lo resolvemos.',
-  offerPaidOpen: 'Tu acceso ya está abierto. Bienvenida al programa de continuación ♥',
+  offerPaidNotYet: 'El pago todavía no nos llegó. Puede tardar hasta 15 minutos. Si ya pasó más tiempo, escríbele a la oficina y lo resolvemos.',  // 10.12: מסך ״אין מנוי פעיל״, נוסח הכותבת שאושר
+  offerPaidOpen: 'Tu acceso ya está abierto. ¡Bienvenida! ♥',  // 10.12: מסך ״אין מנוי פעיל״, נוסח הכותבת שאושר
   offerDays: 'días', offerHours: 'horas', offerMinutes: 'minutos',
 
   demoBanner: 'Versión de demostración: los datos se guardan solo en este dispositivo.',
@@ -1269,18 +1270,39 @@ export const TES = {
   img: { subBeings: 'Mis cuatro estados secundarios', needs: 'Qué tiene que pasar para que esto pase', sign: 'Mi señal de que estoy en mi estado', where: 'Dónde voy a necesitar mi estado', recover: 'Qué me va a ayudar a recuperarme', todayI: 'Hoy soy', myAction: 'Mi acción', keyAction: 'La acción clave', openLabel: 'La apertura de mi día', appName: 'Jugar el cambio', withSig: 'con Shoshi Zelikovich', giftLabel: 'Regalos de mi reflexión de hoy', stickerLabel: 'El descubrimiento de mi reflexión' },
   // Ciclo 2 (6.12) - borrador, mismas claves que T.c2
   // 8.12: ventana de aceptación de tu coach digital y recorrido del club a tu ritmo (borrador para la escritora)
-  cc: { // 8.12 ערב: נוסחי הכותבת (מאמנת/נוסחי-מסלול-מועדון-הכותבת-8.12.md), ממתינים לאישור שושי. מבנה תקנון: 6 סעיפים [פתיח מודגש, המשך]
-    title: 'Antes de empezar con Oriya',
-    club: 'Desde el momento en que aceptas, se abren para ti el portal de las clases y el recorrido con Oriya, tu coach digital.\nEmpiezas por el diagnóstico mental y avanzas a tu ritmo: cuando completas un paso, se abre el siguiente. Un paso que aún no completaste te espera.',
-    secsTitle: 'Lo que aceptas:',
-    secs: [['Como en un entrenamiento personal, todo se comparte.', 'Todo lo que escribes aquí, en el diagnóstico, en el recorrido, en la base, en el diario y en las conversaciones con Oriya, está abierto para Oriya y para Shoshi. No se puede ayudar con una imagen parcial.'], ['Oriya lee todo,', 'para responderte con precisión. Shoshi no se compromete a leerlo todo, pero está abierto para ella, con tu nombre. Más allá de eso, no pasa a nadie más, y ninguna otra participante ve nada tuyo.'], ['Oriya es una inteligencia artificial de la empresa Anthropic.', 'Para responderte, lo que escribiste se envía a procesar allí, en servidores en Estados Unidos. De tus datos personales solo se envía tu nombre de pila.'], ['Oriya está aquí para entrenar, no para hacer terapia.', 'No reemplaza a un profesional.'], ['Cuando termina tu suscripción,', 'todo lo que escribiste se guarda 30 días más y luego se borra.'], ['Es una elección.', 'Si no aceptas, sigues practicando en la aplicación exactamente como hoy.']],
+  cc: { // 10.12: מכתב הבשורה, אושר על ידי שושי (מאמנת/מכתב-בשורה-מועדון-הכותבת-10.12.md, סעיף ״אושר״). letter: [סוג, טקסט, פתיח] - h כותרת, p פסקה, b פסקה מודגשת. secs: [פתיח מודגש, המשך]
+    title: '¡Te abrimos algo nuevo!',
+    sub: 'Novedades para todas las miembros del club',
+    letter: [['p', 'Hola, querida:\nUn momento antes de que sigas practicando, tengo una buena noticia :)'], ['p', 'Hoy se abrieron para ti tres cosas nuevas:'],
+      ['h', 'El portal de las clases'], ['p', 'El nuevo sitio de Isha Rotzá Osá, de nuestro proceso de coaching. Allí están todas las clases grabadas del curso, editadas de nuevo y ajustadas a tu proceso. Entras desde aquí, y allí tienes un botón para volver a la aplicación.'],
+      ['h', 'Mis semanas - pasos nuevos en la aplicación'], ['p', 'Cuando lo decidas, puedes empezar a recorrer el curso otra vez, paso a paso. Pero esta vez puedes completar todas las respuestas y los datos dentro del sistema digital de la aplicación, exactamente como en los cuadernos de trabajo (con las pequeñas novedades y ajustes que agregamos).'],
+      ['p', '¿Te gusta escribir a mano? Puedes practicar en el cuaderno, como ya lo conoces (todos los cuadernos te esperan en el portal), y escribir aquí solo el resumen de cada paso: lo que te dejó, en dos o tres líneas.'],
+      ['p', 'Trabajas a tu ritmo, completas un paso, y se te abre el siguiente. Todo lo que escribiste aquí antes está guardado y ya te espera adentro. Así todo tu proceso está en un solo lugar ordenado.'],
+      ['h', 'Oriya, tu coach digital mental'], ['p', 'Puedes consultar con ella sobre cada paso que completas en el proceso de coaching, con el botón al final de la pantalla Hoy. Ella lee todo lo que escribiste, sabe de ti todo lo que compartiste, y te responde con precisión: según el paso en el que estás, y según tus datos personales y tu práctica.'],
+      ['b', 'cuanto más detalles tu proceso, y cuanto más completes en el formato digital, más podrá ayudarte Oriya en tu proceso, de forma más personal, específica y precisa.', 'Así que:'],
+      ['h', 'La práctica diaria'], ['p', 'Sigue exactamente igual.'],
+      ['p', 'En resumen: todo el proceso mental de Isha Rotzá Osá en un solo lugar, incluidas tus respuestas a cada paso y tu escritura personal, el acompañamiento personal que te da Oriya, tu coach digital mental, y la práctica diaria.'],
+      ['p', 'Amén, que sea para bien.\nCon ganas de ver a dónde te lleva esto, con la ayuda de Dios, y de escuchar cómo lo vives.']],
+    sig: 'Shoshi',
+    start: '¿Cómo empiezo?',
+    privTitle: 'Antes de entrar - unas palabras sobre tu privacidad',
+    privIntro: 'Para que Oriya y yo podamos ayudarte de verdad, esto funciona como en un entrenamiento personal:',
+    secs: [['Todo se comparte.', 'Lo que escribes en el diagnóstico, en el recorrido, en la base, en el diario y en las conversaciones con Oriya está abierto para Oriya y para mí. No me comprometo a leerlo todo, pero está abierto para mí. Ninguna otra participante ve nada tuyo.'], ['Oriya es una inteligencia artificial de la empresa Anthropic.', 'Para responderte, lo que escribiste se envía a procesar en servidores en Estados Unidos. De tus datos personales solo se envía tu nombre de pila.'], ['Entrenamiento, no terapia.', 'Oriya no reemplaza a un profesional.'], ['Cuando termina tu suscripción,', 'lo que escribiste se guarda 30 días más, y luego se borra.'], ['Es tu elección.', '¿No aceptas? Sigues practicando exactamente como hoy, sin el portal, sin Mis semanas y sin Oriya.']],
     agree: 'Lo leí y lo acepto',
-    go: 'Acepto y empiezo con Oriya',
+    go: 'Acepto y entro',
     later: 'Ahora no',
-    laterNote: 'Puedes aceptar también más adelante.',
-    doneClub: 'Tu recorrido se abrió. Empiezas por el diagnóstico mental.',
+    laterNote: 'Te lo recordaré en 3 días. También puedes aceptar en cualquier momento desde los ajustes.',
+    privLink: 'Política de privacidad completa',
+    doneClub: '¡Sí! Tu recorrido se abrió. Empiezas por el diagnóstico mental.',
     done: 'Puedes consultar con Oriya al final de la pantalla «Hoy».',
     err: 'No pudimos guardar ahora. Revisa tu conexión e intenta de nuevo.',
+  },
+  wb: { // 10.12: ״השלמתי בחוברת״, נוסחי הכותבת סעיף ״10.12 ב״
+    btn: 'Lo completé en el cuaderno',
+    title: 'Lo que me dejó este paso',
+    hint: 'El resumen de lo que escribiste en el cuaderno, en dos o tres líneas. Cuanto más detalles, más personal y precisa podrá ser la ayuda de Oriya.',
+    save: 'Guardar y seguir',
+    empty: 'Un momento, el cuadro todavía está vacío. Escribe unas palabras sobre lo que te dejó este paso, y se te abrirá el siguiente.',
   },
   c3s: { // נוסחי הכותבת 8.12 ערב
     weeksIntro: 'Cada semana se abre después de ver su clase y completar la semana anterior. No hay que esperar una fecha: terminas un paso, y se abre el siguiente.',
