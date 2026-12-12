@@ -365,7 +365,7 @@ async function render() {
       : (r1 === 'open' || r1 === 'close' || C4_ROUTES.includes(r1)) ? gate('practice')
       : r1 === 'diag' || r1 === 'vis' || C3_ROUTES.includes(r1) ? gate(r1)
       : r1 === 'base' && r2 ? gate(r2)
-      : r1 === 'week' && r2 !== 'mirror' ? (gate('goals') || (r2 === 'close' && !(D.weeks[wsFromHash()] || {}).opened_at ? { k: 'debrief', need: ['note'] } : null))
+      : r1 === 'week' && r2 !== 'mirror' && !c3() ? (gate('goals') || (r2 === 'close' && !(D.weeks[wsFromHash()] || {}).opened_at ? { k: 'debrief', need: ['note'] } : null))
       : null;
     if (g) return renderLocked(g, r1 === 'base' ? 'base' : r1 === 'week' ? 'week' : 'today');
   }
@@ -542,7 +542,7 @@ function banners() {
     out.push(`<div class="banner">${T.closeYesterday(yn)} <a class="lnk" href="#/close/${y}">${T.closeYesterdayCta(yn)}</a></div>`); }
   if (hasAchievement() && F().achievement_date && F().achievement_date < t) out.push(`<div class="banner">${T.achievementPassedBanner} <a class="lnk" href="#/base/achievement">${T.achievementPassedCta}</a></div>`);
   if (c2()) { const n = curWeek() + 1; out.push(n <= 25 && weekState(n) === 'ready' ? `<a class="banner soft c2ban" href="#/weeks/${n}">${esc(T.c2.nextReady(n))}</a>` : `<a class="banner soft c2ban" href="#/weeks"><b>${esc(curWeek() ? T.c2.youAreIn(curWeek()) : T.c2.notStarted)}</b></a>`); }
-  if (c2() && levelOf() === 'being' && !gate('practice')) out.push(c4Banners());
+  if (c2() && levelOf() === 'being' && (c3() ? wkOpen(6) : !gate('practice'))) out.push(c4Banners()); // מחזור 3: תזכורות התכנון השבועי רק כשהגיעה לשבוע 6 במסלול
   if (levelOf() === 'being') { if (hasBase() && !(c2() && gate('goals'))) out.push(`<div class="banner soft">${T.levelUpBanner} <a class="lnk" href="#/settings">${T.levelUpCta}</a></div>`); }
   else if (!goalsMode() && !hasBase()) out.push(`<div class="banner"><b>${T.baseTitle}</b>${T.needBaseBanner} <a class="lnk" href="#/base">${T.baseGo}</a></div>`);
   else {
@@ -801,7 +801,8 @@ function needList(k) {
   return n;
 }
 // null = פתוח. { week } = השבוע עוד לא נפתח. { k, need } = חסר הבסיס שהחלק נבנה עליו
-function gate(k) { if (!c2()) return null; const w = WEEK_OF[k]; if (w && !wkOpen(w) && !(c3() && C3_FREE.includes(k))) return { week: w }; const need = needList(k); return need.length ? { k, need } : null; }
+function gate(k) { if (!c2()) return null; if (c3() && C3_FREE.includes(k)) return null; // 12.12 (שושי): במחזור 3 התרגול, הרמות והבסיס פתוחים כמו לפני האישור - לא לפי שבוע ולא לפי בסיס חסר. מבטל את ״רק בסיס חסר עוצר״ מ-8.12
+  const w = WEEK_OF[k]; if (w && !wkOpen(w)) return { week: w }; const need = needList(k); return need.length ? { k, need } : null; }
 const fbSlot = (stage) => (c2() ? `<div class="coach-fb" data-stage="${stage}" hidden></div>` : ''); // מקום לכפתור ״להתייעץ עם המאמנת״ (משוב לשלב). מוסתר עד ש-wireCoachSlots מאשרת שהמאמנת זמינה (7.12)
 const lessonUrl = (n) => `lessons/#/l/${n}`;
 const DO_HREF = { diag: '#/diag', vis: '#/vis', beings: '#/beings', morning: '#/morning', area: '#/base/future', deep: '#/deep', peak: '#/peak', letter: '#/letter', wplan: '#/wplan', wsum: '#/wsum', gap: '#/gap', gapm: '#/gapm', achRe: '#/base/achievement', keyc: '#/base/plan', future: '#/base/future', guide: '#/being-guide', open: '#/open', close: '#/close', refine: '#/refine/open', achievement: '#/base/achievement', plan: '#/base/plan', channels: '#/base/channels', level: '#/settings', note: '#/week/open', debrief: '#/week/close', collection: '#/collection/insight' };
@@ -2388,7 +2389,7 @@ function renderProgress() {
       ${lastNum ? achPath(D.weeks[lastNum].progress_at, D.weeks[lastNum].progress_goal) : ''}
       ${words.length ? `<p class="q">${T.achWordsTitle}</p>${words.map((k) => `<p class="it"><b>${esc(T.weekNum(weekNumber(k)))}:</b> ${esc(D.weeks[k].progress)}</p>`).join('')}` : ''}
       ${ad ? `<p class="hint">${T.daysLeft(daysBetween(t, ad))}</p>` : ''}`)
-      : c2() ? '' : `<div class="banner">${T.needBaseBanner} <a class="lnk" href="#/base">${T.baseGo}</a></div>`}
+      : c2() && !c3() ? '' : `<div class="banner">${T.needBaseBanner} <a class="lnk" href="#/base">${T.baseGo}</a></div>`}
     <div class="cols">
       ${card(`<p class="mini">${s.keyTotal ? `${s.keyDone}/${s.keyTotal}` : '-'}</p><span class="lbl">${T.keyDoneLbl}</span>`)}
       ${card(`<p class="mini">${s.depth != null ? s.depth + '%' : '-'}</p><span class="lbl">${T.depthLbl}</span>`)}
@@ -2621,7 +2622,7 @@ function renderBasePart(part) {
   m.channels = m.channels || {}; m.achievement_checks = m.achievement_checks || {};
   // מחזור 2 (שלב 2, 6.12): ״למה דווקא״ והתמונה הספציפית ב-5 שדות נשמרים ב-c2_steps.area. התמונה מתחברת גם ל-future_specific
   const c2f = c2() && part === 'future';
-  if (c2f && !visDone() && !wbDone('vis')) return renderVisFirst(); // 8.12: במסלול, האני העתידית נפתחת אחרי ההדמיה
+  if (c2f && !visDone() && !wbDone('vis') && !(c3() && futureDone())) return renderVisFirst(); // 12.12: במחזור 3 מי שכבר כתבה אני עתידית נכנסת אליה גם לפני ההדמיה // 8.12: במסלול, האני העתידית נפתחת אחרי ההדמיה
   if (c2f) { m.c2a = JSON.parse(JSON.stringify(ST('area'))); if (!SPEC_KEYS.some((k) => filled(m.c2a[k])) && !filled(m.c2a.month) && filled(m.future_specific)) { m.c2a.result = m.future_specific; m.c2a.from_old = true; } }
   // 8.12: האני העתידי השלם (שבוע 2) בשלושה ממדים, ב-c2_steps.fut. מה שכתבה קודם בשדה האחד נכנס לתוצאות, כדי שלא תתחיל מדף ריק. הישן לא נמחק:
   // future_general מתעדכן רק כשיש משהו בממדים, ומורכב מהם (עם הכותרות)
