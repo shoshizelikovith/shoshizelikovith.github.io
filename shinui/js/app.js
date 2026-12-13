@@ -364,6 +364,7 @@ async function render() {
   if (!offerActive() && r1 !== 'summary') maybeTrialPop();
   if (c2()) {
     c2AutoUnlock();
+    try { trackReport(trackNow()); } catch {} // 13.12: מצב המסלול נשמר בשרת אחרי כל מסך, כדי שהפורטל יידע מה חסר
     const g = C5_ROUTES.includes(r1) ? (wkOpen(r1 === 'gap' ? 16 : 25) ? null : { week: r1 === 'gap' ? 16 : 25 }) // מחזור 2 (שלב 4): מטפלת בפער משבוע 16, רגע של פער משבוע 25
       : (r1 === 'open' || r1 === 'close' || C4_ROUTES.includes(r1)) ? gate('practice')
       : r1 === 'diag' || r1 === 'vis' || C3_ROUTES.includes(r1) ? (haveRoute('#/' + r1) ? null : gate(r1)) // 13.12: מה שכבר יש לה נפתח גם לפני השבוע שלו
@@ -839,7 +840,7 @@ const LP = () => (D && D.lp) || {};
 const wkOpen = (n) => !!CW()[n];
 const curWeek = () => { let n = 0; for (let i = 1; i <= 25; i++) { if (CW()[i]) n = i; else break; } return n; };
 const opensOn = (n) => (n <= 1 ? today() : CW()[n - 1] ? addDays(iso(new Date(CW()[n - 1])), 7) : null);
-const weekState = (n) => { if (wkOpen(n)) return 'open'; if (n > curWeek() + 1) return 'locked'; if (c3()) return c3Missing(n).length ? 'need' : 'ready'; const o = opensOn(n); return o && o > today() && !D.tester ? 'soon' : 'ready'; };
+const weekState = (n) => { if (wkOpen(n)) return 'open'; if (n > curWeek() + 1) return 'locked'; if (c3Missing(n).length) return 'need'; if (c3()) return 'ready'; const o = opensOn(n); return o && o > today() && !D.tester ? 'soon' : 'ready'; }; // 13.12 (שושי): גם במחזור 2 שבוע נפתח רק אחרי שהמשימות שלפניו הושלמו (באפליקציה או ״השלמתי בחוברת״), כמו בפורטל
 const WEEK_OF = { diag: 1, vis: 2, future: 2, beings: 3, morning: 3, deep: 5, peak: 5, letter: 5, practice: 6, achievement: 8, plan: 10, channels: 11, goals: 12, full: 15 };
 const NEED_HREF = { future_general: '#/base/future', future_area: '#/base/future', future_specific: '#/base/future', achievement: '#/base/achievement', plan: '#/base/plan', key: '#/base/plan', note: '#/week/open' };
 function needList(k) {
@@ -955,15 +956,17 @@ function trackNow() {
   const pend = rows.find(([, w, ok]) => w <= cur && !ok) || null;
   const later = rows.find(([, w, ok]) => w > cur && !ok) || null;
   const st = cur < TRACK_N ? weekState(n) : 'done';
-  return { cur, n, pend, later, st, start: !cur || !(diagDone() || wbDone('diag')), miss: c3() && cur < TRACK_N ? c3Missing(n) : [] };
+  return { cur, n, pend, later, st, start: !cur || !(diagDone() || wbDone('diag')), miss: cur < TRACK_N ? c3Missing(n) : [] };
 }
 // מחזור 2 ו-3: שומר בשרת שורת מצב קטנה (שבוע, שלב הבא) לרשימת המאשרות אצל המנהלת. נשלח רק כשמשהו השתנה
 let trackSent = null;
 function trackReport(t) {
   try {
     if (!api.live || !api.trackReport) return;
-    const s = JSON.stringify({ w: t.cur, next: t.start ? 'diag' : t.pend ? t.pend[0] : t.later ? t.later[0] : '', stuck: !!(c3() && t.pend), miss: t.miss.map(([k]) => k) });
-    if (trackSent === null) { const o = P().track_status; trackSent = o ? JSON.stringify({ w: o.w, next: o.next, stuck: o.stuck, miss: o.miss }) : ''; }
+    // 13.12: todo = כל השלבים שעוד לא הושלמו, עם השבוע שלהם (״diag:1״). הפורטל קורא משם מה חסר לפני כל שיעור, בלי לחשב בעצמו
+    const todo = stageRows().filter(([, , ok]) => !ok).map(([k, w]) => k + ':' + w);
+    const s = JSON.stringify({ w: t.cur, next: t.start ? 'diag' : t.pend ? t.pend[0] : t.later ? t.later[0] : '', stuck: !!(c3() && t.pend), miss: t.miss.map(([k]) => k), todo });
+    if (trackSent === null) { const o = P().track_status; trackSent = o ? JSON.stringify({ w: o.w, next: o.next, stuck: o.stuck, miss: o.miss, todo: o.todo }) : ''; }
     if (s === trackSent) return;
     trackSent = s; api.trackReport(JSON.parse(s)).catch(() => {});
   } catch {}
