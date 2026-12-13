@@ -1,8 +1,8 @@
 // פורטל השיעורים של אשה רוצה עושה. שני מסכים: כל השיעורים (#/) ושיעור (#/l/9).
-import { PCONFIG } from './config.js?v=fc4897ee11';
-import { T } from './content.js?v=fc4897ee11';
-import { LESSONS, STAGES, stageOf, lesson, AFTER } from './lessons.js?v=fc4897ee11';
-import { store } from './store.js?v=fc4897ee11';
+import { PCONFIG } from './config.js?v=8adfc580fc';
+import { T, TES } from './content.js?v=8adfc580fc';
+import { LESSONS, STAGES, stageOf, lesson, AFTER, DO_HREF, STEP } from './lessons.js?v=8adfc580fc';
+import { store } from './store.js?v=8adfc580fc';
 
 const root = document.getElementById('portal');
 const qs = new URLSearchParams(location.search);
@@ -12,6 +12,54 @@ document.body.classList.add('st-' + STYLE);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dm = (iso) => { const [, m, d] = iso.split('-'); return `${+d}.${+m}`; };
 const $ = (s) => root.querySelector(s);
+let AT = null; // הטקסטים של האפליקציה (שמות השלבים והמסכים), נטענים אחרי הכניסה
+
+// ===== שפה (13.12): ספרדית למי שבחרה ספרדית באפליקציה =====
+const HE = { ...T };
+const HE_TITLES = LESSONS.map((l) => l.title);
+const HE_STAGES = STAGES.map((s) => s.name);
+function applyLang(l) {
+  Object.keys(T).forEach((k) => { T[k] = HE[k]; });
+  if (l === 'es') Object.assign(T, TES);
+  document.documentElement.lang = l === 'es' ? 'es' : 'he';
+  document.documentElement.dir = l === 'es' ? 'ltr' : 'rtl';
+  document.body.classList.toggle('es', l === 'es');
+  LESSONS.forEach((x, i) => { x.title = l === 'es' && AT && AT.c2 && AT.c2.titles ? AT.c2.titles[i] : HE_TITLES[i]; });
+  STAGES.forEach((x, i) => { x.name = l === 'es' ? TES.stageNames[i] : HE_STAGES[i]; });
+}
+applyLang(store.lang());
+
+// ===== סנכרון עם המסלול באפליקציה (13.12, מחזור 2 ו-3) =====
+// הפורטל לא מחשב מה הושלם. האפליקציה שומרת בשרת (track_status.todo) אילו שלבים עוד לא הושלמו ובאיזה שבוע כל אחד,
+// ואילו שבועות נפתחו (cohort_weeks). שיעור n נפתח בפורטל כמו שבוע n באפליקציה: אחרי השבוע שלפניו, וכשהשלבים של השבועות הקודמים הושלמו.
+const curW = (cw) => { let n = 0; for (let i = 1; i <= 25; i++) { if (cw[i]) n = i; else break; } return n; };
+function missFor(n) { // מפתחות השלבים שחסרים לפני שיעור n. null = אין מידע מהאפליקציה (ואז לא נועלים)
+  const t = store.track(); const ts = (t && t.ts) || {};
+  if (Array.isArray(ts.todo)) return ts.todo.map((x) => String(x).split(':')).filter(([k, w]) => STEP[k] && +w < n).map(([k]) => k);
+  if (t && +ts.w === curW(t.cw) && n === curW(t.cw) + 1 && Array.isArray(ts.miss)) return ts.miss.filter((k) => STEP[k]);
+  return null;
+}
+// null = פתוח. { kind: 'need' | 'order' | 'wait', n, b, miss, date }
+function lockOf(n) {
+  const t = store.track(); if (!t) return null;
+  const cur = curW(t.cw); const b = cur + 1;
+  if (n <= cur) return null;
+  const miss = missFor(b);
+  if (n === b) return miss && miss.length && !store.isWatched(n) ? { kind: 'need', n, b, miss } : null;
+  if (!store.isWatched(b)) return { kind: 'order', n, b };
+  if (miss && miss.length) return { kind: 'need', n, b, miss };
+  return { kind: 'wait', n, b, date: store.opensOn(cur) };
+}
+const locked = (n) => !!lockOf(n) && !(store.me() && store.me().is_admin);
+// צפתה בשיעור, והמשימות שלפניו הושלמו: פותחים את השבוע באפליקציה (אותה פונקציה בשרת, אותם כללים: שבוע קודם, המתנה במחזור 2)
+async function autoUnlock() {
+  const t = store.track(); if (!t) return;
+  for (let i = 0; i < 25; i++) {
+    const b = curW(t.cw) + 1; const miss = missFor(b);
+    if (b > 25 || !store.isWatched(b) || !miss || miss.length) return;
+    if ((await store.unlock(b)) !== true) return;
+  }
+}
 
 // אייקונים: סימן אחד מלא, בלי קווים דקים
 const IC = {
@@ -21,6 +69,7 @@ const IC = {
   slides: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="40" height="27" rx="5" fill="currentColor"/><rect x="21" y="34" width="6" height="7" fill="currentColor" opacity=".72"/><rect x="13" y="40" width="22" height="4" rx="2" fill="currentColor" opacity=".72"/></svg>',
   summary: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 4h20l10 10v26a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="currentColor"/><path d="M30 4v8a2 2 0 0 0 2 2h8z" fill="var(--cream)" opacity=".55"/></svg>',
   arrowR: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V8a3 3 0 0 0-6 0z" fill="currentColor"/></svg>',
   arrowL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
@@ -41,10 +90,10 @@ function header(on) {
 const nextLesson = () => LESSONS.find((l) => !store.isWatched(l.n));
 
 function card(l, cur) {
-  const w = store.isWatched(l.n);
-  return `<a class="lc${w ? ' w' : ''}${cur ? ' cur' : ''}" href="#/l/${l.n}">
+  const w = store.isWatched(l.n); const lk = !w && locked(l.n);
+  return `<a class="lc${w ? ' w' : ''}${cur ? ' cur' : ''}${lk ? ' lk' : ''}" href="#/l/${l.n}">
     <span class="num">${l.n}</span>
-    <span class="lt"><b>${esc(l.title)}</b></span>
+    <span class="lt"><b>${esc(l.title)}</b>${lk ? `<small class="lk-tag">${IC.lock}${esc(T.lock.tag)}</small>` : ''}</span>
     <span class="chk" ${w ? '' : 'hidden'} title="${esc(T.watched)}">${IC.check}<i>${esc(T.watched)}</i></span>
   </a>`;
 }
@@ -117,45 +166,56 @@ function dlCard(kind, href) {
   return has ? `<a class="dl" data-kind="${kind}" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="dl off" aria-disabled="true">${inner}</div>`;
 }
 
-function practice(l) {
-  if (!l.level) return `<section class="practice muted"><span class="over">${esc(T.practiceOver)}</span><p>${esc(T.practiceLater)}</p></section>`;
-  // המקום השמור לסרטון ההסבר מוצג רק לשושי, עד שיש סרטון (בדיקת דף 16.11)
+// ===== ״אחרי השיעור״ (13.12): המשימה של השבוע, בחוברת או באפליקציה, ואוריה כשהיא זמינה לה =====
+const APP = PCONFIG.APP_URL;
+const doLabel = (k) => (AT && AT.c2 && AT.c2.do && AT.c2.do[k]) || '';
+function afterBlock(l) {
+  const A = T.after; const a = AFTER[l.n] || { c: [], all: [] };
+  const inTrack = !!store.track();
+  const keys = (inTrack ? a.c : a.all).filter((k) => DO_HREF[k] && doLabel(k));
+  const wbMark = inTrack && Object.entries(STEP).some(([, [w, , no]]) => w === l.n && !no);
   const exp = l.explainer && (typeof l.explainer === 'string' || (store.me() && store.me().is_admin)) ? (PCONFIG.SHOW_MEDIA && typeof l.explainer === 'string'
-    ? `<div class="player sm"><iframe src="https://player.vimeo.com/video/${esc(l.explainer)}" allow="fullscreen" allowfullscreen title="${esc(T.practiceTitle)}"></iframe></div>`
-    : `<div class="player sm ph"><span class="ph-in">${IC.play}<span>${esc(T.explainerSoon)}</span></span></div>`) : '';
-  return `<section class="practice">
-    <span class="over">${esc(T.practiceOver)}</span>
-    <h2>${esc(T.practiceTitle)}</h2>
-    <p>${esc(l.level === 'full' ? T.practiceFull : T.practiceBeing)}</p>
-    ${exp}
-    <a class="btn" data-kind="app" href="${PCONFIG.APP_URL}">${esc(T.practiceBtn)}</a>
-  </section>`;
-}
-
-// ״אחרי השיעור״ המלא (8.12): סרטון הסבר, רמה, בחירה בין האפליקציה לדפים, ואוריה. כרגע רק לשושי (דוגמה לאישור)
-const afterOf = (l) => (AFTER[l.n] && store.me() && store.me().is_admin ? AFTER[l.n] : null);
-function afterBlock(l, a) {
-  const A = T.after, app = PCONFIG.APP_URL;
-  const exp = l.explainer ? (PCONFIG.SHOW_MEDIA && typeof l.explainer === 'string'
-    ? `<div class="player sm"><iframe src="https://player.vimeo.com/video/${esc(l.explainer)}" allow="fullscreen" allowfullscreen title="${esc(A.title)}"></iframe></div>`
+    ? `<div class="player sm"><iframe src="https://player.vimeo.com/video/${esc(l.explainer)}" allow="fullscreen" allowfullscreen title="${esc(A.explainerTitle)}"></iframe></div>`
     : `<div class="player sm ph"><span class="ph-in">${IC.play}<span>${esc(T.explainerSoon)}</span></span></div>`) : '';
   const wb = PCONFIG.SHOW_MEDIA && l.workbook;
-  return `<section class="after">
-    <p class="adm-note">${esc(A.adminNote)}</p>
-    <span class="over">${esc(T.practiceOver)}</span>
+  const appLinks = keys.length
+    ? `<p>${esc(A.appSub)}</p>${keys.map((k, i) => `<a class="${i ? 'btn2' : 'btn'}" data-kind="app" href="${APP}${DO_HREF[k]}">${esc(doLabel(k))}</a>`).join('')}`
+    : `<p>${esc(A.appOnlyWb)}</p><a class="btn2" data-kind="app" href="${APP}">${esc(A.appGeneral)}</a>`;
+  return `<section class="after" id="after">
+    <span class="over">${esc(A.over)}</span>
     <h2>${esc(A.title)}</h2>
-    <p class="after-intro">${esc(a.intro)}</p>
+    <p class="after-intro">${esc(A.task[l.n] || '')}</p>
     ${exp}
-    ${a.level ? `<div class="after-level"><b>${esc(A.levelOver)}</b><p>${esc(a.level)}</p><a class="btn2" data-kind="app" href="${app}#/settings">${esc(A.levelBtn)}</a></div>` : ''}
-    <h3 class="after-h3">${esc(A.chooseTitle)}</h3>
+    <p class="after-two">${esc(A.twoWays)}</p>
     <div class="after-choose">
-      <div class="ch ch-app"><b>${esc(A.appTitle)}</b><p>${esc(a.app.sub)}</p>
-        ${a.app.links.map(([t, h], i) => `<a class="${i ? 'btn2' : 'btn'}" data-kind="app" href="${app}${h}">${esc(t)}</a>`).join('')}</div>
-      <div class="ch ch-pages"><b>${esc(A.pagesTitle)}</b><p>${esc(a.pages)}</p>
-        ${wb ? `<a class="btn2" data-kind="workbook" href="${esc(l.workbook)}" target="_blank" rel="noopener">${IC.workbook}${esc(A.pagesBtn)}</a>` : `<span class="soon">${esc(A.pagesSoon)}</span>`}</div>
+      <div class="ch ch-pages"><b>${esc(A.wbTitle)}</b><p>${esc(A.wbSub)}</p>
+        ${wb ? `<a class="btn2" data-kind="workbook" href="${esc(l.workbook)}" target="_blank" rel="noopener">${IC.workbook}${esc(A.wbBtn)}</a>` : `<span class="soon">${esc(A.wbSoon)}</span>`}
+        ${wbMark ? `<p class="wbmark">${esc(A.wbMark)}</p>` : ''}</div>
+      <div class="ch ch-app"><b>${esc(A.appTitle)}</b>${appLinks}
+        ${inTrack ? `<a class="lnk wk-lnk" data-kind="app" href="${APP}#/weeks/${l.n}">${esc(A.weekBtn(l.n))}</a>` : ''}</div>
     </div>
-    ${a.coach ? `<div class="after-coach"><div><b>${esc(A.coachTitle)}</b><p>${esc(A.coachSub)}</p><small>${esc(A.coachAdminNote)}</small></div><a class="btn" data-kind="app" href="${app}#/coach">${esc(A.coachBtn)}</a></div>` : ''}
+    <div class="after-coach" id="coach" hidden><div><b>${esc(A.coachTitle)}</b><p>${esc(A.coachSub)}</p></div><a class="btn" data-kind="app" href="${APP}#/coach">${esc(A.coachBtn)}</a></div>
   </section>`;
+}
+// שיעור שעוד נעול באפליקציה: מה חסר, ואיך משלימים (באפליקציה או ״השלמתי בחוברת״)
+function lockBlock(lk) {
+  const L = T.lock; const names = (AT && AT.c2 && AT.c2.stages) || {};
+  let body = '';
+  if (lk.kind === 'need') {
+    body = `<h2>${esc(L.needTitle)}</h2><p>${esc(L.needLead)}</p>
+      <ul class="lk-list">${lk.miss.map((k) => { const [, h, no] = STEP[k];
+        return `<li><b>${esc(names[k] || k)}</b><span class="lk-do"><a class="btn2" data-kind="app" href="${APP}${h}">${esc(L.doApp)}</a>${no ? '' : `<a class="btn2" data-kind="app" href="${APP}#/wb/${k}">${esc(L.doWb)}</a>`}</span></li>`; }).join('')}</ul>
+      <p class="lk-hint">${esc(L.needHint)}</p>
+      ${lk.b > 1 ? `<a class="lnk" href="#/l/${lk.b - 1}">${esc(L.toPrev(lk.b - 1))}</a>` : ''}`;
+  } else if (lk.kind === 'order') {
+    body = `<h2>${esc(L.orderTitle)}</h2><p>${esc(L.orderText(lk.b))}</p><a class="btn" href="#/l/${lk.b}">${esc(L.orderBtn(lk.b))}</a>`;
+  } else {
+    body = `<h2>${esc(L.waitTitle)}</h2><p>${esc(L.waitText(lk.b, lk.date))}</p><a class="btn" data-kind="app" href="${APP}#/weeks/${lk.b}">${esc(L.waitBtn(lk.b))}</a>`;
+  }
+  return `<section class="lockbox">${store.me() && store.me().is_admin ? `<p class="adm-note">${esc(L.adminNote)}</p>` : ''}<span class="over">${esc(L.over(lk.n))}</span>${body}</section>`;
+}
+function wireCoach() {
+  store.coachAvailable().then((ok) => { const c = document.getElementById('coach'); if (ok && c) c.hidden = false; }).catch(() => {});
 }
 
 function watchRow(n) {
@@ -170,7 +230,8 @@ function viewLesson(n) {
   if (!l) return go('#/');
   const s = stageOf(n);
   const prev = lesson(n - 1), next = lesson(n + 1);
-  document.title = `שבוע ${n} · ${l.title}`;
+  document.title = `${T.lessonOver(n)} · ${l.title}`;
+  const lk = lockOf(n); const shut = lk && !(store.me() && store.me().is_admin);
   const side = STYLE === 'b' ? `<aside class="side" aria-label="${esc(T.navLessons)}">${stages(n, true)}</aside>` : '';
   root.innerHTML = `${header('lesson')}<main class="lesson">
     ${side}
@@ -180,19 +241,17 @@ function viewLesson(n) {
         <span class="over">${esc(T.lessonOver(n))} · ${esc(s.name)}</span>
         <h1>${esc(l.title)}</h1>
       </div>
-      <div class="screen"><div class="screen-in"><div id="pl">${player(l)}</div>${altRow(l)}${l.part2 && PCONFIG.SHOW_MEDIA ? `<div class="part2"><span class="over">${esc(l.part2.label)}</span><div class="player"><iframe id="vp2" src="${esc(vimeoSrc(l.part2.vimeo))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(l.part2.label)}"></iframe></div>${l.part2.drive ? `<div class="alt"><a class="alt-dl" data-kind="drive" href="${esc(driveView(l.part2.drive))}" target="_blank" rel="noopener">${esc(T.driveDownload)}</a></div>` : ''}</div>` : ''}</div></div>
-      <div class="wrap below">
-        <div id="watch">${watchRow(n)}</div>
+      ${lk ? `<div class="wrap">${lockBlock(lk)}</div>` : ''}
+      ${shut ? '' : `<div class="screen"><div class="screen-in"><div id="pl">${player(l)}</div>${altRow(l)}${l.part2 && PCONFIG.SHOW_MEDIA ? `<div class="part2"><span class="over">${esc(l.part2.label)}</span><div class="player"><iframe id="vp2" src="${esc(vimeoSrc(l.part2.vimeo))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(l.part2.label)}"></iframe></div>${l.part2.drive ? `<div class="alt"><a class="alt-dl" data-kind="drive" href="${esc(driveView(l.part2.drive))}" target="_blank" rel="noopener">${esc(T.driveDownload)}</a></div>` : ''}</div>` : ''}</div></div>`}
+      <div class="wrap below${shut ? ' shut' : ''}">
+        ${shut ? '' : `<div id="watch">${watchRow(n)}</div>
+        ${afterBlock(l)}
         ${chapters(l.chapters)}
         ${l.part2 ? chapters(l.part2.chapters, 2) : ''}
-        <div class="cols">
-          <section class="dls">
-            <h2 class="h2">${esc(T.downloads)}</h2>
-            <div class="dl-row">${dlCard('workbook', l.workbook)}${l.slides === null ? '' : dlCard('slides', l.slides)}${dlCard('summary', l.summary)}</div>
-          </section>
-          ${afterOf(l) ? '' : practice(l)}
-        </div>
-        ${afterOf(l) ? afterBlock(l, afterOf(l)) : ''}
+        <section class="dls">
+          <h2 class="h2">${esc(T.downloads)}</h2>
+          <div class="dl-row">${dlCard('workbook', l.workbook)}${l.slides === null ? '' : dlCard('slides', l.slides)}${dlCard('summary', l.summary)}</div>
+        </section>`}
         <nav class="pn">
           ${prev ? `<a class="pn-a prev" href="#/l/${prev.n}">${IC.arrowR}<span><small>${esc(T.prev)}</small><b>${prev.n}. ${esc(prev.title)}</b></span></a>` : '<span></span>'}
           ${next ? `<a class="pn-a nxt" href="#/l/${next.n}"><span><small>${esc(T.next)}</small><b>${next.n}. ${esc(next.title)}</b></span>${IC.arrowL}</a>` : '<span></span>'}
@@ -201,6 +260,9 @@ function viewLesson(n) {
     </div>
   </main>`;
   if (STYLE === 'b') { const c = root.querySelector('.side .lc.cur'); if (c) c.scrollIntoView({ block: 'center' }); }
+  root.querySelectorAll('.lockbox').forEach((x) => x.addEventListener('click', (e) => { const a = e.target.closest('a[data-kind]'); if (a) store.click(n, a.dataset.kind); }));
+  if (shut) return;
+  wireCoach();
   store.opened(n);
   root.querySelector('.below').addEventListener('click', (e) => { const a = e.target.closest('a[data-kind]'); if (a) store.click(n, a.dataset.kind); });
   bindWatch(n);
@@ -241,7 +303,7 @@ function seek(f, t) {
 function bindWatch(n) {
   const box = $('#watch');
   box.onclick = (e) => {
-    if (e.target.closest('[data-watch]')) store.setWatched(n, true);
+    if (e.target.closest('[data-watch]')) { store.setWatched(n, true); autoUnlock(); }
     else if (e.target.closest('[data-unwatch]')) store.setWatched(n, false);
     else return;
     box.innerHTML = watchRow(n);
@@ -277,7 +339,7 @@ function watchVimeo(n, startAt) {
     }
     if (d.event === 'pause') flush();
     const done = d.event === 'ended' || (d.event === 'timeupdate' && d.data && d.data.percent >= PCONFIG.WATCHED_AT);
-    if (done && !store.isWatched(n)) { store.setWatched(n, true); $('#watch').innerHTML = watchRow(n); }
+    if (done && !store.isWatched(n)) { store.setWatched(n, true); $('#watch').innerHTML = watchRow(n); autoUnlock(); }
   };
   const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
   window.addEventListener('message', onMsg);
@@ -405,6 +467,8 @@ async function boot() {
   if (st === 'terms') return viewGate(T.firstTime, T.firstTimeSub, T.firstTimeBtn);
   if (st === 'noaccess') return viewGate(T.noAccess, T.noAccessSub);
   if (st === 'consent') return viewGate(T.needConsent, T.needConsentSub, T.needConsentBtn, `${PCONFIG.APP_URL}#/settings`);
+  AT = await store.appText();
+  applyLang(store.lang());
   // נכנסה מהכפתור שבמייל: מציעים לבחור סיסמה לפעם הבאה (אפשר ״לא עכשיו״)
   if (store.justLinked()) return viewLogin('setpw', store.me().email || '');
   // הסרטונים והחומרים מגיעים מהמסד רק אחרי בדיקת הגישה
@@ -416,6 +480,7 @@ async function boot() {
     if (l.slides !== null) l.slides = m.slides || ''; });
   // מי שיש לה גרסה אישית (ספרדית): מקבלת את הקובץ שלה, והדרייב נפתח אצלה ראשון
   (await store.driveOverrides()).forEach((o) => { const l = lesson(o.n); if (l) { l.drive = o.drive_id; l.own = true; } });
+  await autoUnlock();
   window.onhashchange = route;
   route();
 }
