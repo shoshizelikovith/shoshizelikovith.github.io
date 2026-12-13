@@ -277,3 +277,35 @@ a.dl:hover{box-shadow:var(--sh-lift)}
 .chap-x{display:flex;flex-direction:column;gap:2px}
 .chap-x b{font-size:17px;line-height:1.35}
 .chap-x small{font-size:16px;opacity:.8;line-height:1.4}
+
+/* ״אחרי השיעור״ המלא (8.12, דוגמה לשבוע 6) */
+.after{position:relative;background:var(--paper);border-radius:26px;padding:20px 18px 18px;margin:26px 0 8px 8px;box-shadow:-8px 8px 0 0 var(--mag),var(--sh)}
+.after h2{font-size:26px;line-height:1.2;margin:2px 0 8px}
+.after-intro{font-size:18px;line-height:1.5;margin-bottom:14px}
+.after .player.sm{margin-bottom:16px;background:var(--navy);border-radius:16px}
+.after .player.sm .ph-in{font-size:16px}
+.after .player.sm .ph-in svg{width:48px;height:48px}
+.adm-note{display:inline-block;font-size:15px;font-weight:700;color:var(--cream);background:var(--plum);border-radius:999px;padding:3px 12px;margin-bottom:10px}
+.after-level{background:var(--fld);border-radius:18px;padding:14px 16px;margin-bottom:18px}
+.after-level b{display:block;font-size:17px;color:var(--plum)}
+.after-level p{margin:2px 0 10px}
+.after-h3{font-size:21px;margin:4px 0 10px}
+.after-choose{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:18px}
+.after-choose .ch{background:var(--cream);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.after-choose .ch b{font-size:20px}
+.after-choose .ch p{margin:0 0 6px}
+.after-choose .ch .btn{margin:4px 0 0}
+.after-choose .ch .btn2{justify-content:center}
+.after-choose .soon{font-weight:700;color:var(--plum)}
+.after-coach{display:grid;grid-template-columns:1fr;gap:10px;align-items:center;background:var(--navy);color:var(--cream);border-radius:20px;padding:16px 18px}
+.after-coach b{font-size:20px}
+.after-coach p{margin:2px 0}
+.after-coach small{font-size:15px;opacity:.8}
+.after-coach .btn{background:var(--mag);margin:0}
+@media (min-width:760px){
+  .after{padding:26px 28px 24px}
+  .after-choose{grid-template-columns:1fr 1fr}
+  .after-coach{grid-template-columns:1fr auto}
+  .after-coach .btn{width:auto;padding:10px 28px}
+  .after .player.sm{max-width:560px}
+}

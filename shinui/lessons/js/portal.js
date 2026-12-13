@@ -1,8 +1,8 @@
 // פורטל השיעורים של אשה רוצה עושה. שני מסכים: כל השיעורים (#/) ושיעור (#/l/9).
-import { PCONFIG } from './config.js?v=ecf5b7bbd1';
-import { T } from './content.js?v=ecf5b7bbd1';
-import { LESSONS, STAGES, stageOf, lesson } from './lessons.js?v=ecf5b7bbd1';
-import { store } from './store.js?v=ecf5b7bbd1';
+import { PCONFIG } from './config.js?v=fc4897ee11';
+import { T } from './content.js?v=fc4897ee11';
+import { LESSONS, STAGES, stageOf, lesson, AFTER } from './lessons.js?v=fc4897ee11';
+import { store } from './store.js?v=fc4897ee11';
 
 const root = document.getElementById('portal');
 const qs = new URLSearchParams(location.search);
@@ -132,6 +132,32 @@ function practice(l) {
   </section>`;
 }
 
+// ״אחרי השיעור״ המלא (8.12): סרטון הסבר, רמה, בחירה בין האפליקציה לדפים, ואוריה. כרגע רק לשושי (דוגמה לאישור)
+const afterOf = (l) => (AFTER[l.n] && store.me() && store.me().is_admin ? AFTER[l.n] : null);
+function afterBlock(l, a) {
+  const A = T.after, app = PCONFIG.APP_URL;
+  const exp = l.explainer ? (PCONFIG.SHOW_MEDIA && typeof l.explainer === 'string'
+    ? `<div class="player sm"><iframe src="https://player.vimeo.com/video/${esc(l.explainer)}" allow="fullscreen" allowfullscreen title="${esc(A.title)}"></iframe></div>`
+    : `<div class="player sm ph"><span class="ph-in">${IC.play}<span>${esc(T.explainerSoon)}</span></span></div>`) : '';
+  const wb = PCONFIG.SHOW_MEDIA && l.workbook;
+  return `<section class="after">
+    <p class="adm-note">${esc(A.adminNote)}</p>
+    <span class="over">${esc(T.practiceOver)}</span>
+    <h2>${esc(A.title)}</h2>
+    <p class="after-intro">${esc(a.intro)}</p>
+    ${exp}
+    ${a.level ? `<div class="after-level"><b>${esc(A.levelOver)}</b><p>${esc(a.level)}</p><a class="btn2" data-kind="app" href="${app}#/settings">${esc(A.levelBtn)}</a></div>` : ''}
+    <h3 class="after-h3">${esc(A.chooseTitle)}</h3>
+    <div class="after-choose">
+      <div class="ch ch-app"><b>${esc(A.appTitle)}</b><p>${esc(a.app.sub)}</p>
+        ${a.app.links.map(([t, h], i) => `<a class="${i ? 'btn2' : 'btn'}" data-kind="app" href="${app}${h}">${esc(t)}</a>`).join('')}</div>
+      <div class="ch ch-pages"><b>${esc(A.pagesTitle)}</b><p>${esc(a.pages)}</p>
+        ${wb ? `<a class="btn2" data-kind="workbook" href="${esc(l.workbook)}" target="_blank" rel="noopener">${IC.workbook}${esc(A.pagesBtn)}</a>` : `<span class="soon">${esc(A.pagesSoon)}</span>`}</div>
+    </div>
+    ${a.coach ? `<div class="after-coach"><div><b>${esc(A.coachTitle)}</b><p>${esc(A.coachSub)}</p><small>${esc(A.coachAdminNote)}</small></div><a class="btn" data-kind="app" href="${app}#/coach">${esc(A.coachBtn)}</a></div>` : ''}
+  </section>`;
+}
+
 function watchRow(n) {
   const w = store.isWatched(n);
   return w
@@ -164,8 +190,9 @@ function viewLesson(n) {
             <h2 class="h2">${esc(T.downloads)}</h2>
             <div class="dl-row">${dlCard('workbook', l.workbook)}${l.slides === null ? '' : dlCard('slides', l.slides)}${dlCard('summary', l.summary)}</div>
           </section>
-          ${practice(l)}
+          ${afterOf(l) ? '' : practice(l)}
         </div>
+        ${afterOf(l) ? afterBlock(l, afterOf(l)) : ''}
         <nav class="pn">
           ${prev ? `<a class="pn-a prev" href="#/l/${prev.n}">${IC.arrowR}<span><small>${esc(T.prev)}</small><b>${prev.n}. ${esc(prev.title)}</b></span></a>` : '<span></span>'}
           ${next ? `<a class="pn-a nxt" href="#/l/${next.n}"><span><small>${esc(T.next)}</small><b>${next.n}. ${esc(next.title)}</b></span>${IC.arrowL}</a>` : '<span></span>'}
@@ -354,9 +381,10 @@ function viewLogin(step = 'start', email = '', err = '') {
   };
 }
 
-function viewGate(title, sub, btn) {
-  root.innerHTML = `<main class="login">${logo}<h1>${esc(title)}</h1><p class="sub">${esc(sub)}</p>
-    ${btn ? `<a class="btn" href="${PCONFIG.APP_URL}">${esc(btn)}</a>` : ''}
+function viewGate(title, sub, btn, href) {
+  const subs = Array.isArray(sub) ? sub : [sub];
+  root.innerHTML = `<main class="login">${logo}<h1>${esc(title)}</h1>${subs.map((x) => `<p class="sub">${esc(x)}</p>`).join('')}
+    ${btn ? `<a class="btn" href="${href || PCONFIG.APP_URL}">${esc(btn)}</a>` : ''}
     <button class="lnk" id="out">${esc(T.logout)}</button></main>`;
   $('#out').onclick = async () => { await store.logout(); viewLogin(); };
 }
@@ -376,6 +404,7 @@ async function boot() {
   if (st === 'login') return viewLogin('start', '', store.loginError() === 'not_invited' ? T.notInvitedGoogle : store.loginError() ? T.netError : '');
   if (st === 'terms') return viewGate(T.firstTime, T.firstTimeSub, T.firstTimeBtn);
   if (st === 'noaccess') return viewGate(T.noAccess, T.noAccessSub);
+  if (st === 'consent') return viewGate(T.needConsent, T.needConsentSub, T.needConsentBtn, `${PCONFIG.APP_URL}#/settings`);
   // נכנסה מהכפתור שבמייל: מציעים לבחור סיסמה לפעם הבאה (אפשר ״לא עכשיו״)
   if (store.justLinked()) return viewLogin('setpw', store.me().email || '');
   // הסרטונים והחומרים מגיעים מהמסד רק אחרי בדיקת הגישה

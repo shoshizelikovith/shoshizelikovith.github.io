@@ -41,7 +41,7 @@ const fire = (fn, args) => { if (remote) rpc(fn, args).catch(() => {}); };
 export const store = {
   demo: DEMO,
 
-  // מחזיר: 'in' | 'login' | 'terms' | 'noaccess'
+  // מחזיר: 'in' | 'login' | 'terms' | 'noaccess' | 'consent'
   async start(access) {
     if (DEMO) { me = { email: 'demo', name: 'שושי', kind: 'graduate', is_admin: true, terms: true }; return 'in'; }
     ({ api } = await import('../../js/api.js'));
@@ -70,7 +70,11 @@ export const store = {
     if (access === 'server') {
       let ok = false;
       try { ok = await rpc('portal_access'); } catch { ok = false; }
-      if (!ok) return 'noaccess';
+      if (!ok) {
+        // 13.12: רוכשת שחסר לה רק אישור השיתוף באפליקציה מקבלת מסך משלה (נוסח ב, שושי 8.12)
+        try { if ((await rpc('portal_gate_reason')) === 'consent') return 'consent'; } catch {}
+        return 'noaccess';
+      }
     } else if (!me.is_admin && !(access === 'all' || (access === 'graduate' && me.kind === 'graduate'))) return 'noaccess';
     try {
       const rows = await rest('/rest/v1/lesson_progress?select=lesson,opens,seconds,max_percent,position,watched_at');
