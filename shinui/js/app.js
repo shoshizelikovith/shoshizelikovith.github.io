@@ -994,8 +994,7 @@ function renderDiag(sub) {
   if (pm) {
     const pi = +pm[1] - 1; const pt = G.parts[pi];
     shell(`${hd(`${T.weekNum(1)} · ${G.partWord(pt.l)}`, pt.t, 'reflect')}<p class="hint">${esc(pt.s)}</p>
-      ${pi === 0 ? `<p class="hint dgdeep">${esc(G.deep)}</p>` : ''}
-      ${pt.qs.map(([q, h], qi) => { const n = pi * 3 + qi + 1; return card(`<div class="ct"><span class="dgn">${n}</span>${esc(q)}</div><p class="hint">${esc(h)}</p>${ta('a.' + n, d.a[n], T.writeHere, 5)}<p class="dgd">${esc(G.deepShort)}</p>`); }).join('')}
+      ${pt.qs.map(([q, h], qi) => { const n = pi * 3 + qi + 1; return card(`<div class="ct"><span class="dgn">${n}</span>${esc(q)}</div><p class="hint">${esc(h)}</p>${ta('a.' + n, d.a[n], T.writeHere, 5)}`); }).join('')}
       ${pi < 4 ? nav('#/diag/p' + (pi + 2), G.toNext) : nav('#/diag/mark', G.toMark)}${toDiag}`, 'week');
     flushOnLeave(bindForm(d, save));
     return;
@@ -1049,7 +1048,7 @@ function renderDiag(sub) {
   // סקירה: חמשת החלקים, הסימון, הטבלה והמכתב
   const live = dgLive(d).length; const lw = Object.values(d.letter).some(filled);
   const row = (h, n, t, small, st) => `<a class="c2w c2t ${st}" href="${h}"><b class="c2n">${n}</b><span class="c2tx">${esc(t)}<small>${esc(small)}</small></span><i class="c2dot" aria-hidden="true"></i></a>`;
-  shell(`${hd(T.weekNum(1), G.title, 'reflect')}
+  shell(`${hd(T.weekNum(1), G.title, 'reflect')}<p class="hint dgtap">${esc(G.tapHint)}</p>
     ${card(`<p class="it">${esc(G.intro[0])}<br>${esc(G.intro[1])}</p><p class="hint" style="margin-top:8px">${esc(G.intro[2])}</p>`)}
     <details class="card dgside"><summary>${esc(G.howTitle)}</summary><ul class="dgnots">${G.how.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><p class="hint">${esc(G.deep)}</p></details>
     <p class="hint">${esc(G.pace)}</p>

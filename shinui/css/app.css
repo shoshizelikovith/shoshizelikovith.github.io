@@ -649,8 +649,7 @@ details.qs ul li{margin-bottom:6px}
 /* מחזור 2 - שלב 1 (6.12): האבחון, הסימון בטושים, טבלת האיסוף, המכתב וההדמיה */
 :root{--hl-str:#FFE07A;--hl-fear:#B9D3F2;--hl-want:#F9B4CE;--hl-dream:#D6C2EE;--hl-gap:#FFC79E;--hl-habit:#B6E2C8}
 .dgn{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:var(--plum);color:var(--cream);font-size:14px;font-weight:800;margin-inline-end:8px;vertical-align:1px;padding:0 4px}
-.dgd{font-size:14px;opacity:.6;margin:6px 0 0;line-height:1.45}
-.dgdeep{background:var(--fld);border-radius:14px;padding:10px 12px}
+.dgtap{margin:-4px 0 12px;font-weight:600}
 .dgsteps .c2n{font-size:15px}
 .dgside>summary{cursor:pointer;font-weight:700;color:var(--plum);min-height:44px;display:flex;align-items:center;list-style:none}
 .dgside>summary::-webkit-details-marker{display:none}

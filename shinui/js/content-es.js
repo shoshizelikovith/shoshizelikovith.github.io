@@ -1406,7 +1406,7 @@ export const TES = {
     how: ['Escribe con sinceridad.', 'No intentes responder “bonito”.', 'No acortes demasiado rápido.', 'Escribe ejemplos de la vida.', 'Si aparece una contradicción, está bien. Las contradicciones también son información.', 'Escríbele a la coach que hay en ti, como si fuera otra persona que quiere conocerte a través del cuestionario.'],
     pace: 'Tómate tu tiempo. No hace falta terminar de una vez. Todo lo que escribes se guarda, y puedes volver y seguir en cualquier momento.',
     deep: 'Después de cada primera respuesta, pregúntate: ¿Por qué esto es importante para mí? ¿Cómo se ve en la práctica? ¿Dónde me encuentra en el día a día?',
-    deepShort: '¿Por qué es importante para mí? · ¿Cómo se ve en la práctica? · ¿Dónde me encuentra en el día a día?',
+    tapHint: 'Toca cada sección y se abrirán las preguntas.',
     partWord: (l) => `Parte ${l}`,
     parts: [
       { l: '1', t: 'Conocerme hoy', s: 'Antes de mirar hacia adelante, nos detenemos un momento a mirar quién eres hoy, lo que viviste y lo que ya hay en ti.', qs: [

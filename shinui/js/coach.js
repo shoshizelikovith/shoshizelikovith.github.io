@@ -37,9 +37,6 @@
       inputLabel: 'ההודעה שלך לאוריה',
       inputPlaceholder: 'כתבי כאן',
       send: 'שליחה',
-      deep: 'בואי נעמיק',
-      deepOn: 'בואי נעמיק (פעיל)',
-      deepHint: 'ההודעה הבאה שלך תיענה בעומק.',
       typing: 'אוריה כותבת',
       typingLong: 'זה לוקח קצת יותר, אוריה חושבת על זה. אפשר להמתין.',
       youSaid: 'את',
@@ -75,8 +72,6 @@
     hem: {
       consentTitle: 'לפני שמתחילים',
       inputPlaceholder: 'כתוב כאן',
-      deep: 'בוא נעמיק',
-      deepOn: 'בוא נעמיק (פעיל)',
       youSaid: 'אתה',
       errCap: 'ניצלת החודש את כל זמן ההתייעצות עם אוריה. היא חוזרת אליך בתחילת החודש הבא. בינתיים אפשר להמשיך לתרגל באפליקציה, ולהעלות שאלה בקבוצה או בזום.',
       errNoProfile: 'לא מצאנו אותך באפליקציה. כתוב לנו, ונבדוק את זה.',
@@ -98,9 +93,6 @@
       inputLabel: 'Tu mensaje para Oriya',
       inputPlaceholder: 'Escribe aquí',
       send: 'Enviar',
-      deep: 'Profundicemos',
-      deepOn: 'Profundicemos (activo)',
-      deepHint: 'Tu próximo mensaje se responderá con más profundidad.',
       typing: 'Oriya está escribiendo',
       typingLong: 'Esto está tardando un poco, Oriya está pensando en ello. Puedes esperar.',
       youSaid: 'Tú',
@@ -294,11 +286,6 @@
 .coach-note{margin:0 16px 8px;flex:none}
 .coach-note.banner{margin-bottom:8px}
 .coach-comp{flex:none;padding:8px 12px calc(10px + var(--safe-b,0px));border-top:1px solid var(--line,rgba(13,18,44,.1));background:var(--cream,#F2EEE3)}
-.coach-tools{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
-.coach-deep{min-height:44px;border:2px solid var(--plum,#A62F7D);background:transparent;color:var(--plum,#A62F7D);border-radius:999px;padding:0 16px;font-size:15px;font-weight:700}
-.coach-deep[aria-pressed=true]{background:var(--plum,#A62F7D);color:var(--cream,#F2EEE3)}
-.coach-deep:disabled{opacity:.5}
-.coach-hint{font-size:14px;font-weight:600;flex:1 1 140px}
 .coach-row{display:flex;align-items:flex-end;gap:8px}
 .coach-row textarea{flex:1;min-width:0;min-height:48px;max-height:140px;resize:none;overflow-y:auto;background:#fff;border-radius:24px;padding:11px 16px}
 .coach-send{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--plum,#A62F7D);color:var(--cream,#F2EEE3);display:flex;align-items:center;justify-content:center}
@@ -331,12 +318,12 @@
     owner: '',           // של איזו משתמשת השיחה בזיכרון
     busy: false,
     slow: false,
-    deepArmed: false,
+
     blocked: null,       // { message }
     note: null,          // { text }
     draft: '',
   };
-  let V = null; // התצוגה הפתוחה: { root, sheet, log, ta, send, deep, note, opener, cleanup }
+  let V = null; // התצוגה הפתוחה: { root, sheet, log, ta, send, note, opener, cleanup }
 
   // ===================== היסטוריה (קריאה מהמסד, הרשאות שורה: כל אשה רואה רק את שלה) =====================
   async function loadHistory() {
@@ -370,7 +357,7 @@
     const owner = getUserId();
     if (S.owner !== owner) { S.msgs = []; S.convId = null; S.loaded = false; S.blocked = null; S.note = null; S.owner = owner; }
     // משוב לשלב או מכתב: שיחה חדשה שמתחילה מהתשובה, בלי לטעון את ההיסטוריה
-    if (opt && opt.fresh) { S.msgs = []; S.convId = null; S.loaded = true; S.note = null; S.deepArmed = false; }
+    if (opt && opt.fresh) { S.msgs = []; S.convId = null; S.loaded = true; S.note = null; }
     const opener = document.activeElement;
     const root = document.createElement('div');
     root.className = 'modal coach-modal';
@@ -462,7 +449,6 @@
       '<div class="coach-log" role="log" aria-live="polite" aria-relevant="additions" tabindex="-1"></div>' +
       '<div class="coach-notewrap"></div>' +
       '<div class="coach-comp">' +
-        '<div class="coach-tools"><button type="button" class="coach-deep" aria-pressed="false">' + esc(COACH_T.deep) + '</button><span class="coach-hint" aria-live="polite"></span></div>' +
         '<div class="coach-row"><textarea rows="1" maxlength="4000" aria-label="' + esc(COACH_T.inputLabel) + '" placeholder="' + esc(COACH_T.inputPlaceholder) + '"></textarea>' +
         '<button type="button" class="coach-send" aria-label="' + esc(COACH_T.send) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 21 3l-5.5 18-4-7.5L3 11.5Z"/><path d="m11.5 13.5 4-4"/></svg></button></div>' +
       '</div>';
@@ -470,12 +456,9 @@
     V.noteWrap = V.body.querySelector('.coach-notewrap');
     V.ta = V.body.querySelector('textarea');
     V.send = V.body.querySelector('.coach-send');
-    V.deep = V.body.querySelector('.coach-deep');
-    V.hint = V.body.querySelector('.coach-hint');
     V.ta.value = S.draft || '';
 
     V.send.addEventListener('click', submit);
-    V.deep.addEventListener('click', () => { if (S.busy || S.blocked) return; S.deepArmed = !S.deepArmed; syncControls(); V.ta.focus(); });
     V.ta.addEventListener('input', () => { autoGrow(); syncControls(); });
     V.ta.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia && matchMedia('(pointer:fine)').matches) { e.preventDefault(); submit(); }
@@ -499,10 +482,6 @@
     V.ta.disabled = blocked;
     const has = V.ta.value.trim().length > 0;
     V.send.disabled = S.busy || blocked || !has;
-    V.deep.disabled = S.busy || blocked;
-    V.deep.setAttribute('aria-pressed', S.deepArmed ? 'true' : 'false');
-    V.deep.textContent = S.deepArmed ? COACH_T.deepOn : COACH_T.deep;
-    V.hint.textContent = S.deepArmed ? COACH_T.deepHint : '';
     V.newBtn.hidden = !(S.msgs.length && !S.busy);
     V.sheet.querySelector('.coach-comp').hidden = false;
   }
@@ -538,7 +517,7 @@
 
   function newChat() {
     if (S.busy) return;
-    S.msgs = []; S.convId = null; S.note = null; S.deepArmed = false;
+    S.msgs = []; S.convId = null; S.note = null;
     renderLog(true); renderNote(); syncControls();
     if (V && V.ta) V.ta.focus();
   }
@@ -547,13 +526,12 @@
     if (!V || S.busy || S.blocked) return;
     const text = V.ta.value.trim();
     if (!text) return;
-    const deep = S.deepArmed;
     S.msgs.push({ role: 'user', content: text });
-    S.busy = true; S.slow = false; S.note = null; S.deepArmed = false; S.draft = '';
+    S.busy = true; S.slow = false; S.note = null; S.draft = '';
     V.ta.value = ''; autoGrow(); renderNote(); renderLog(true); syncControls();
     const slowTimer = setTimeout(() => { S.slow = true; if (S.busy) renderLog(true); }, 12000);
 
-    const r = await callApi(endpoint(), { method: 'POST', body: { conversation_id: S.convId || undefined, message: text, mode: deep ? 'deep' : 'regular' } });
+    const r = await callApi(endpoint(), { method: 'POST', body: { conversation_id: S.convId || undefined, message: text, mode: 'regular' } });
     clearTimeout(slowTimer);
     S.busy = false; S.slow = false;
 
@@ -572,7 +550,6 @@
     } else {
       S.note = { text: errText(code, r.message) };
       if (V && V.ta && !V.ta.value) { V.ta.value = text; } else { S.draft = text; }
-      if (code !== 'too_long') S.deepArmed = deep;
     }
     if (V) { renderLog(true); renderNote(); syncControls(); autoGrow(); if (V.ta && !V.ta.disabled) V.ta.focus({ preventScroll: true }); }
   }
