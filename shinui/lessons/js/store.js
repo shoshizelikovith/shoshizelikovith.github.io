@@ -90,6 +90,11 @@ export const store = {
       return await rest('/rest/v1/portal_lessons?select=n,vimeo,workbook,slides,summary,part2,gdrive_id,chapters&order=n');
     } catch { return null; }
   },
+  // קישור דרייב אישי (כתוביות בספרדית): המסד מחזיר לכל אחת רק את השורות של המייל שלה
+  async driveOverrides() {
+    if (DEMO) return [];
+    try { return (await rest('/rest/v1/portal_drive_override?select=n,drive_id')) || []; } catch { return []; }
+  },
   loginError() { return loginErr; },
   justLinked() { const v = linked; linked = false; return v; },
   // הקוד נשלח עם redirect_to של הפורטל, כדי שהמייל יגיד ״פורטל אשה רוצה עושה״ ולא ״לשחק את השינוי״

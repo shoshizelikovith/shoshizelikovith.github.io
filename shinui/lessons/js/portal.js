@@ -1,8 +1,8 @@
 // פורטל השיעורים של אשה רוצה עושה. שני מסכים: כל השיעורים (#/) ושיעור (#/l/9).
-import { PCONFIG } from './config.js?v=f464286b20';
-import { T } from './content.js?v=f464286b20';
-import { LESSONS, STAGES, stageOf, lesson } from './lessons.js?v=f464286b20';
-import { store } from './store.js?v=f464286b20';
+import { PCONFIG } from './config.js?v=ecf5b7bbd1';
+import { T } from './content.js?v=ecf5b7bbd1';
+import { LESSONS, STAGES, stageOf, lesson } from './lessons.js?v=ecf5b7bbd1';
+import { store } from './store.js?v=ecf5b7bbd1';
 
 const root = document.getElementById('portal');
 const qs = new URLSearchParams(location.search);
@@ -365,8 +365,8 @@ function viewGate(title, sub, btn) {
 function go(h) { location.hash = h; }
 function route() {
   if (vimeoOff) { vimeoOff(); vimeoOff = null; }
-  mode = 'vimeo';
   const m = location.hash.match(/^#\/l\/(\d+)/);
+  mode = m && lesson(+m[1])?.own ? 'drive' : 'vimeo';
   if (m) viewLesson(+m[1]); else if (location.hash.startsWith('#/admin')) viewAdmin(); else viewList();
   window.scrollTo(0, 0);
 }
@@ -385,6 +385,8 @@ async function boot() {
     l.vimeo = m.vimeo || ''; l.workbook = m.workbook || ''; l.summary = m.summary || ''; l.part2 = m.part2 || null;
     l.drive = m.gdrive_id || ''; l.chapters = m.chapters || null;
     if (l.slides !== null) l.slides = m.slides || ''; });
+  // מי שיש לה גרסה אישית (ספרדית): מקבלת את הקובץ שלה, והדרייב נפתח אצלה ראשון
+  (await store.driveOverrides()).forEach((o) => { const l = lesson(o.n); if (l) { l.drive = o.drive_id; l.own = true; } });
   window.onhashchange = route;
   route();
 }
