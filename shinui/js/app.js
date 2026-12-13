@@ -199,7 +199,7 @@ document.addEventListener('input', (e) => { if (e.target.classList && e.target.c
 // ===== הודעה קטנה =====
 let toastT;
 // אייקון לכל לשונית בסרגל התחתון
-const TAB_ICON = { today: 'open', week: 'week', journey: 'future', progress: 'data', collection: 'collection' };
+const TAB_ICON = { today: 'open', week: 'week', journey: 'journey', progress: 'data', collection: 'collection' };
 // רגע של הצלחה: אייקון שקופץ עם הודעה חמה, בסגירת יום ובסגירה ופתיחה של שבוע
 function celebrate(icon, msg) {
   const c = document.createElement('div'); c.className = 'cele'; c.setAttribute('role', 'status');
@@ -366,8 +366,8 @@ async function render() {
     c2AutoUnlock();
     const g = C5_ROUTES.includes(r1) ? (wkOpen(r1 === 'gap' ? 16 : 25) ? null : { week: r1 === 'gap' ? 16 : 25 }) // מחזור 2 (שלב 4): מטפלת בפער משבוע 16, רגע של פער משבוע 25
       : (r1 === 'open' || r1 === 'close' || C4_ROUTES.includes(r1)) ? gate('practice')
-      : r1 === 'diag' || r1 === 'vis' || C3_ROUTES.includes(r1) ? gate(r1)
-      : r1 === 'base' && r2 ? gate(r2)
+      : r1 === 'diag' || r1 === 'vis' || C3_ROUTES.includes(r1) ? (haveRoute('#/' + r1) ? null : gate(r1)) // 13.12: מה שכבר יש לה נפתח גם לפני השבוע שלו
+      : r1 === 'base' && r2 ? (haveRoute('#/base/' + r2) ? null : gate(r2))
       : r1 === 'week' && r2 !== 'mirror' && !c3() ? (gate('goals') || (r2 === 'close' && !(D.weeks[wsFromHash()] || {}).opened_at ? { k: 'debrief', need: ['note'] } : null))
       : null;
     if (g) return renderLocked(g, r1 === 'week' ? 'week' : r1 === 'open' || r1 === 'close' || C4_ROUTES.includes(r1) ? 'today' : 'journey');
@@ -545,15 +545,25 @@ function banners() {
   if (startedDay(yd) && !yd.closed_at && canStillClose(y)) { const yn = T.dayNames[parse(y).getDay()];
     out.push(`<div class="banner">${T.closeYesterday(yn)} <a class="lnk" href="#/close/${y}">${T.closeYesterdayCta(yn)}</a></div>`); }
   if (hasAchievement() && F().achievement_date && F().achievement_date < t) out.push(`<div class="banner">${T.achievementPassedBanner} <a class="lnk" href="#/base/achievement">${T.achievementPassedCta}</a></div>`);
-  if (c2()) { const n = curWeek() + 1; out.push(n <= 25 && weekState(n) === 'ready' ? `<a class="banner soft c2ban" href="#/weeks/${n}">${esc(T.c2.nextReady(n))}</a>` : `<a class="banner soft c2ban" href="#/weeks"><b>${esc(curWeek() ? T.c2.youAreIn(curWeek()) : T.c2.notStarted)}</b></a>`); }
+  // 13.12 (שושי): במסלול אין יותר באנר שבוע. המידע עבר לשורה שמתחת לסרגל השבועות (todayHead)
   if (c2() && levelOf() === 'being' && (c3() ? wkOpen(6) : !gate('practice'))) out.push(c4Banners()); // מחזור 3: תזכורות התכנון השבועי רק כשהגיעה לשבוע 6 במסלול
   if (levelOf() === 'being') { if (hasBase() && !(c2() && gate('goals'))) out.push(`<div class="banner soft">${T.levelUpBanner} <a class="lnk" href="#/settings">${T.levelUpCta}</a></div>`); }
   else if (!goalsMode() && !hasBase()) out.push(`<div class="banner"><b>${T.baseTitle}</b>${T.needBaseBanner} <a class="lnk" href="#/base">${T.baseGo}</a></div>`);
   else {
     const w = D.weeks[weekStart(t)];
-    if (!w || !w.opened_at) out.push(`<div class="banner soft">${T.weekNoteReminder} <a class="lnk" href="#/week/open">${T.weekNoteCta}</a></div>`);
+    if (!w || !w.opened_at) { const nb = `<div class="banner soft">${T.weekNoteReminder} <a class="lnk" href="#/week/open">${T.weekNoteCta}</a></div>`; if (c2()) out.unshift(nb); else out.push(nb); } // 13.12: במסלול תזכורת הפתק ראשונה, מעל שאר הבאנרים
   }
   return out.join('');
+}
+// 13.12 (שושי: ״יש שם פעמיים... מיותר״): ראש ״היום״ במסלול - סרגל שבועות, שורה אחת, כפתור אחד, ואז הבאנרים והיום עצמו.
+// מחוץ למסלול: בדיוק כמו קודם
+function todayHead(hdHtml) {
+  if (!c2()) return banners() + hdHtml;
+  const t = trackNow(); trackReport(t);
+  const line = t.cur >= TRACK_N ? T.jy.todayIn(TRACK_N) : t.st === 'ready' ? T.jy.todayWait(t.n) : t.cur ? T.jy.todayIn(t.cur) : T.jy.todayStart;
+  const href = t.start ? (wkOpen(1) ? '#/diag' : '#/weeks/1') : t.pend ? t.pend[3] : '#/journey';
+  setTimeout(stripCenter, 0);
+  return `${weekStrip()}<p class="it jyline">${esc(line)}</p><a class="btn jycont" href="${href}">${esc(T.jy.cont)}</a>${banners()}${hdHtml}`;
 }
 
 // ===== היום =====
@@ -645,7 +655,7 @@ function renderToday() {
   const t = today(); const d = D.days[t] || {};
   if (!d.opened_at) return renderOpen(t, true);
   if (!d.closed_at) {
-    shell(`${banners()}${hd(dayLabel(t), T.dayOpenedTitle, 'open')}${trackCard()}
+    shell(`${todayHead(hd(dayLabel(t), T.dayOpenedTitle, 'open'))}
       ${card(`<p class="ach">${esc(T.noteToday)} ${esc(d.being)}.</p>
         ${(d.sub_beings || []).filter(Boolean).length ? `<p class="hint">${esc(d.sub_beings.filter(Boolean).join(' · '))}</p>` : ''}
         ${filled(d.why_today) ? `<p class="it">${esc(d.why_today)}</p>` : ''}
@@ -658,7 +668,7 @@ function renderToday() {
     wireDuring(t);
     return;
   }
-  shell(`${banners()}${hd(dayLabel(t), T.dayClosedTitle, 'close')}${trackCard()}
+  shell(`${todayHead(hd(dayLabel(t), T.dayClosedTitle, 'close'))}
     ${filled(d.hug_find) || filled(d.strength_find) ? card(`${filled(d.hug_find) ? `<p class="q">${T.giftHugHead}</p><p class="ins">${esc(d.hug_find)}</p>` : ''}${filled(d.strength_find) ? `<p class="q">${T.giftStrHead}</p><p class="ins">${esc(d.strength_find)}</p>` : ''}`) : filled(d.insight) ? card(`<p class="q">${T.insightQ}</p><p class="ins">${esc(d.insight)}</p>`) : filled(d.day_how) ? card(`<p class="q">${T.helloQ}</p><p class="ins">${esc(d.day_how)}</p>`) : ''}
     ${filled(d.hug_find) || filled(d.strength_find) || filled(d.insight) ? `<a class="btn" href="#/sticker/${t}">${filled(d.hug_find) || filled(d.strength_find) ? T.toGifts : T.toSticker}</a>` : ''}
     <div class="btnrow"><a class="btn2" href="#/close/${t}">${T.editClosing}</a><a class="btn2" href="#/progress">${T.tabs.progress}</a></div>
@@ -799,22 +809,17 @@ function wireOrb(tries = 0) {
 // במחזור 2-3: כרטיס ״איפה אני במסע״, כל השבועות, הבסיס, והמסלול המלא (מקופל). ״משוב מאוריה״ נשאר בתוך כל שלב.
 // לכל השאר: הבסיס כמו קודם, ולמי שעוד לא אישרה - שורה על מה ייפתח לה וכפתור למכתב (מוצג רק כשאוריה זמינה לה, כמו העיגול)
 function renderJourney(tab = 'journey') {
-  if (c2()) {
-    const cur = curWeek(); const last = Math.min(25, cur + 1);
-    const row = (n) => { const st = weekState(n); return `<a class="c2w s-${st}${n === cur ? ' cur' : ''}" href="#/weeks/${n}"><b class="c2n">${n}</b><span class="c2tx">${esc(T.c2.titles[n - 1])}<small>${esc(stLabel(n, st))}</small></span><span class="c2ar" aria-hidden="true">&#8249;</span></a>`; };
-    shell(`${hd(cur ? T.c2.youAreIn(cur) : T.c2.notStarted, T.jy.title, 'future')}
-      ${trackCard()}
+  if (c2()) { // 13.12 (שושי): ״לראות את כל המסלול״ - כרטיס ״איפה אני״, ומתחתיו כל 25 השבועות בסדר עולה, כל אחד עם השלבים שלו. בלי גוש ״הבסיס שלי״ נפרד
+    const cur = curWeek();
+    shell(`${hd(cur ? T.c2.youAreIn(cur) : T.c2.notStarted, T.jy.title, 'journey')}
+      ${jyWhere()}
+      ${cur >= 3 && cur <= 5 && !wkOpen(6) ? `<a class="btn2" href="#/morning">${esc(T.c3.mCta)}</a>` : ''}
       <p class="hint">${esc(c3() ? T.c3s.weeksIntro : T.c2.weeksIntro)}</p>
-      ${cur >= 3 && cur <= 5 && !wkOpen(6) ? `<a class="btn" href="#/morning">${esc(T.c3.mCta)}</a>` : ''}
-      ${card(Array.from({ length: last }, (_, i) => row(last - i)).join(''), 'c2list')}
-      ${last < 25 ? `<p class="hint" style="text-align:center">${esc(T.c2.moreWeeks(25 - last))}</p>` : ''}
-      <h2 class="jyh">${esc(T.baseTitle)}</h2>
-      ${baseHtml()}
-      <details class="jydet"><summary>${esc(T.c2.trackTitle)}</summary>${trackHtml()}</details>`, tab);
+      ${jyWeeks()}`, tab);
     return;
   }
   const club = kindOf() === 'club';
-  shell(`${hd(firstName(), T.baseTitle, 'future')}${baseHtml()}
+  shell(`${hd(firstName(), T.baseTitle, 'journey')}${baseHtml()}
     ${needsConsent() ? `<section class="card jyc" id="jyc"${orbMode === 'letter' ? '' : ' hidden'}><p class="it">${esc(club ? T.jy.clubLine : T.jy.gradLine)}</p><button class="btn2" type="button" id="jyopen">${esc(T.jy.toLetter)}</button></section>` : ''}`, tab);
   $('#jyopen')?.addEventListener('click', () => consentPop(true));
 }
@@ -987,6 +992,58 @@ function trackHtml() {
       return `<a class="c2w c2t ${!op ? 's-locked' : ok ? 'done' : 'not'}" href="${op ? h : '#/weeks/' + w}"><span class="c2tx">${esc(T.c2.stages[k])}<small>${esc(lab)}</small></span><i class="c2dot" aria-hidden="true"></i></a>`; }).join('')}`, 'c2list');
 }
 
+// ===== 13.12 (שושי): מסע האימון כשביל אחד, וסרגל השבועות בראש ״היום״ =====
+const stageRows = () => trackRows().filter(([k]) => !(k === 'wsum' && levelOf() !== 'being'));
+const haveRoute = (h) => c2() && trackRows().some(([, , ok, x]) => ok && x === h); // שלב שכבר יש לה נפתח לצפייה ולעריכה גם לפני השבוע שלו
+// cur - השבוע שלה, done - נפתח וכל השלבים בו הושלמו, open - נפתח ונשאר בו משהו, next - השבוע הבא (נכנסים אליו כדי לפתוח), locked - בהמשך
+function jyWeek(n, rows) {
+  const cur = curWeek();
+  if (n === cur) return 'cur';
+  if (wkOpen(n)) return rows.filter(([, w]) => w === n).every(([, , ok]) => ok) ? 'done' : 'open';
+  return n === cur + 1 ? 'next' : 'locked';
+}
+function weekStrip() {
+  const rows = stageRows();
+  return `<nav class="wkstrip" aria-label="${esc(T.jy.strip)}"><ol>${Array.from({ length: TRACK_N }, (_, i) => { const n = i + 1; const s = jyWeek(n, rows);
+    const aria = T.weekNum(n) + (s === 'cur' ? ', ' + T.jy.here : s === 'done' ? ', ' + T.jy.wkDone : '');
+    const inner = `<b>${n}</b>${s === 'done' ? '<i class="wkok" aria-hidden="true"></i>' : ''}`;
+    return `<li>${s === 'locked' ? `<span class="wk s-locked" aria-label="${esc(aria)}">${inner}</span>` : `<a class="wk s-${s}" href="#/weeks/${n}" aria-label="${esc(aria)}"${s === 'cur' ? ' aria-current="step"' : ''}>${inner}</a>`}</li>`; }).join('')}</ol></nav>`;
+}
+function stripCenter() { // השבוע שלה במרכז הסרגל, בלי להזיז את הדף
+  const sc = document.querySelector('.wkstrip'); const el = sc && (sc.querySelector('.s-cur') || sc.querySelector('.s-next')); if (!el) return;
+  const a = sc.getBoundingClientRect(); const b = el.getBoundingClientRect();
+  sc.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2);
+}
+function jyWhere() {
+  const t = trackNow(); trackReport(t); const S = T.c2.stages;
+  const have = stageRows().filter(([, , ok]) => ok).map(([k]) => S[k]);
+  let lead = t.cur ? T.jy.whereIn(t.cur) : T.jy.whereStart; let nx = ''; let lab = ''; let href = '';
+  if (t.start) { nx = S.diag; lab = S.diag; href = wkOpen(1) ? '#/diag' : '#/weeks/1'; }
+  else if (t.pend) { nx = S[t.pend[0]]; lab = nx; href = t.pend[3]; }
+  else if (t.cur < TRACK_N) { nx = t.later && t.later[1] === t.n ? S[t.later[0]] : T.c2.titles[t.n - 1]; lab = T.c2.toWeek(t.n); href = '#/weeks/' + t.n; }
+  else lead = T.jy.whereAll;
+  const wbK = t.start ? (wkOpen(1) && !diagDone() && !wbDone('diag') ? 'diag' : '') : t.pend ? t.pend[0] : ''; // ״השלמתי בחוברת״ לשלב שמחכה
+  const miss = !t.start && t.miss.length > 1 ? `<p class="hint c3pl">${esc(T.c3s.needLead(t.n))}</p><ul class="c2need">${t.miss.map(([k, , , h]) => `<li><a class="lnk" href="${h}">${esc(S[k])}</a></li>`).join('')}</ul><p class="hint">${esc(T.c3s.needHint)}</p>`
+    : !t.start && !t.pend && t.st === 'soon' ? `<p class="hint">${esc(T.c2.stSoon(shortDate(opensOn(t.n))))}</p>` : '';
+  return `<section class="card c3p jywhere" aria-labelledby="jywt"><div class="ct" id="jywt">${esc(T.jy.whereT)}</div>
+    <p class="it c3pline">${esc(lead)}</p>${have.length ? `<p class="it c3pline">${esc(T.jy.have(have.join(', ')))}</p>` : ''}${nx ? `<p class="it c3pline"><b>${esc(T.jy.next(nx))}</b></p>` : ''}${miss}
+    ${lab ? `<a class="btn" href="${href}">${esc(lab)}</a>` : ''}${wbK ? wbBtn(wbK) : ''}</section>`;
+}
+function jyWeeks() {
+  const rows = stageRows(); const S = T.c2.stages;
+  return Array.from({ length: TRACK_N }, (_, i) => i + 1).map((n) => {
+    const s = jyWeek(n, rows); const op = wkOpen(n); const st = rows.filter(([, w]) => w === n);
+    const lab = s === 'cur' ? T.jy.here : s === 'done' ? T.jy.wkDone : s === 'next' ? stLabel(n, weekState(n)) : s === 'locked' ? T.jy.opensAfter(n - 1) : T.c2.stOpen;
+    const head = `<b class="c2n">${s === 'done' ? '<i class="wkok" aria-hidden="true"></i><span class="vh">' + n + '</span>' : n}</b><span class="c2tx">${esc(T.weekNum(n))} · ${esc(T.c2.titles[n - 1])}<small>${esc(lab)}</small></span>`;
+    const top = s === 'locked' ? `<div class="c2w jyhd">${head}</div>` : `<a class="c2w jyhd" href="#/weeks/${n}"${s === 'cur' ? ' aria-current="step"' : ''}>${head}<span class="c2ar" aria-hidden="true">&#8249;</span></a>`;
+    const items = st.length ? st.map(([k, , ok, h]) => { const tail = ok && !op ? T.jy.haveIt : '';
+        const inner = `<span class="c2tx">${esc(S[k])}${tail ? `<small>${esc(tail)}</small>` : ''}</span><i class="c2dot" role="img" aria-label="${esc(ok ? T.c2.trackDone : T.c2.trackNot)}"></i>`;
+        return op || ok ? `<a class="c2w c2t ${ok ? 'done' : 'not'}" href="${h}">${inner}</a>` : `<span class="c2w c2t">${inner}</span>`; }).join('')
+      : weekDo(n).map((k) => (op && DO_HREF[k] ? `<a class="c2w c2t jyplain" href="${DO_HREF[k]}"><span class="c2tx">${esc(T.c2.do[k])}</span></a>` : `<span class="c2w c2t jyplain"><span class="c2tx">${esc(T.c2.do[k])}</span></span>`)).join('');
+    return `<section class="card jywk s-${s}">${top}<div class="jyst">${items}</div></section>`;
+  }).join('');
+}
+
 // ===== מחזור 2 - שלב 1 (6.12): האבחון (שבוע 1) וההדמיה עם ״אחרי ההדמיה״ (שבוע 2) =====
 // המילוי נשמר בטבלה c2_steps, שדה JSON אחד לכל שלב (diag, vis), תוך כדי כתיבה (כמו בגרסה 61), והוא נשאר רק אצלה: לא בדשבורד ולא בהיסטוריה.
 // הסימון בצבע: היא בוחרת טוש ונוגעת במשפט. אין שום סימון אוטומטי. טבלת האיסוף נאספת מהסימונים, והמכתב ריק לגמרי (לא ממולא מראש).
@@ -1097,7 +1154,7 @@ function renderDiag(sub) {
 function renderVis(sub) {
   const G = T.vs; const v = JSON.parse(JSON.stringify(ST('vis'))); v.after = v.after || {}; const save = (x) => api.saveStep('vis', x);
   if (sub === 'after') {
-    shell(`${hd(T.weekNum(2), G.afterTitle, 'future')}
+    shell(`${hd(T.weekNum(2), G.afterTitle, 'journey')}
       ${card(G.afterIntro.map((s) => `<p class="hint">${esc(s)}</p>`).join(''), 'flat')}
       ${G.qs.map(([q, h], i) => card(`<div class="ct"><span class="dgn">${i + 1}</span>${esc(q)} ${tag(0)}</div>${h ? `<p class="hint">${esc(h)}</p>` : ''}${ta('after.' + i, v.after[i], T.writeHere, 4)}`)).join('')}
       ${coachSlots('st2')}
@@ -1107,7 +1164,7 @@ function renderVis(sub) {
   }
   let lp = 0; try { lp = +localStorage.getItem('ls-vis-pos') || 0; } catch {}
   const pos = Math.max(+v.pos || 0, lp);
-  shell(`${hd(T.weekNum(2), G.title, 'future')}
+  shell(`${hd(T.weekNum(2), G.title, 'journey')}
     ${card(G.intro.map((s) => `<p class="hint">${esc(s)}</p>`).join(''), 'flat')}
     <details class="card dgside"><summary>${esc(G.prepTitle)}</summary><ul class="dgnots">${G.prep.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>
     <details class="card dgside"><summary>${esc(G.innerTitle)}</summary><p class="hint">${esc(G.innerHint)}</p><ul class="dgnots">${G.inner.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>
@@ -1155,7 +1212,7 @@ function renderBeings() {
   const draw = () => {
     const pool = [...new Set([...allBeings(), ...b.picks])];
     const chip = (grp, v, on) => `<button type="button" aria-pressed="${on}" class="${on ? 'on' : ''}" data-g="${grp}" data-b="${esc(v)}">${esc(v)}</button>`;
-    shell(`${hd(T.weekNum(3), G.bTitle, 'future')}
+    shell(`${hd(T.weekNum(3), G.bTitle, 'journey')}
       ${card(`<p class="it">${esc(G.bIntro)}</p>`, 'flat')}
       ${card(`<div class="ct">${esc(G.b15Title)} <span class="c3cnt" id="b15n">${esc(G.bCount(b.picks.length))}</span></div><p class="hint">${esc(G.b15Hint)}</p>
         <div class="chips bgrid" id="b15">${pool.map((v) => chip('picks', v, b.picks.includes(v))).join('')}</div>
@@ -1188,7 +1245,7 @@ function renderBeings() {
     }));
     const add = () => { const el = $('#bown'); const v = (el.value || '').trim(); if (!v) return; flushNow(); if (!b.picks.includes(v)) b.picks.push(v); save(b); const y = window.scrollY; draw(); window.scrollTo(0, y); };
     $('#bownadd').addEventListener('click', add); $('#bown').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-    $('#done').addEventListener('click', () => { const was = !!b.done_at; flushNow(); if (beingsDone() && !was) { b.done_at = new Date().toISOString(); save(b); celebrate('future', G.doneCele); } else toast(T.saved); go('#/weeks/3'); });
+    $('#done').addEventListener('click', () => { const was = !!b.done_at; flushNow(); if (beingsDone() && !was) { b.done_at = new Date().toISOString(); save(b); celebrate('journey', G.doneCele); } else toast(T.saved); go('#/weeks/3'); });
   };
   draw();
 }
@@ -1202,7 +1259,7 @@ function renderMorning() {
   const being = wk >= 4 ? (m.wb || b.central) : b.central;
   const days = Object.values(m.d).filter((x) => (x.h || []).some(filled) || x.read).length;
   const draw = () => {
-    shell(`${hd(T.weekNum(Math.min(5, Math.max(3, wk))), G.mTitle, 'future')}
+    shell(`${hd(T.weekNum(Math.min(5, Math.max(3, wk))), G.mTitle, 'journey')}
       ${wk >= 4 ? card(`<div class="ct">${esc(G.wkBeing)}</div><p class="hint">${esc(G.wkBeingHint)}</p>
           ${opts.length ? `<div class="chips" id="wb">${opts.map((v) => `<button type="button" aria-pressed="${v === being}" class="${v === being ? 'on' : ''}" data-b="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : `<p class="hint"><a class="lnk" href="#/beings">${esc(G.mNoBeing)}</a></p>`}`)
         : card(`<div class="ct">${esc(G.mBeing)}</div>${filled(being) ? `<p class="ach">${esc(being)}</p>` : `<p class="hint"><a class="lnk" href="#/beings">${esc(G.mNoBeing)}</a></p>`}`)}
@@ -1244,7 +1301,7 @@ function futCard(m) {
 // במסלול, לפני שההדמיה הושלמה: מסך עדין שמפנה להדמיה. מי שהקשיבה במקום אחר (למשל בפורטל) מסמנת ״כבר הקשבתי״
 function renderVisFirst() {
   const G = T.fut;
-  shell(`${hd(T.weekNum(2), G.lockTitle, 'future')}${card(`<p class="it">${esc(G.lockText)}</p>`, 'flat')}
+  shell(`${hd(T.weekNum(2), G.lockTitle, 'journey')}${card(`<p class="it">${esc(G.lockText)}</p>`, 'flat')}
     <a class="btn" href="#/vis">${esc(G.toVis)}</a><button type="button" class="btn2" id="heard">${esc(G.heardBtn)}</button><a class="btn2" href="#/weeks/2">${esc(T.c2.toWeek(2))}</a>`, 'base');
   $('#heard').addEventListener('click', () => { const v = JSON.parse(JSON.stringify(ST('vis'))); v.heard_at = v.heard_at || new Date().toISOString(); v.heard_self = true; api.saveStep('vis', v); render(); });
 }
@@ -1265,7 +1322,7 @@ function areaCard(m) {
 function renderDeep() {
   const G = T.c3; const d = c3Model('deep', { deeper: ['', '', ''], why: ['', '', ''] }); const a = ST('area');
   const save = (x) => api.saveStep('deep', x);
-  shell(`${hd(T.weekNum(5), G.dTitle, 'future')}
+  shell(`${hd(T.weekNum(5), G.dTitle, 'journey')}
     ${besideBox(G.besideImpact, a.impact)}
     ${card(`<div class="ct">${esc(G.impTitle)}</div><p class="hint"><b>${esc(G.impNote)}</b></p><p class="hint">${esc(G.impWide)}</p><p class="hint">${esc(G.impHint)}</p><p class="hint">${esc(G.impEx)}</p>
       <p class="q">${esc(G.impWho)}</p>${ta('who', d.who, T.writeHere, 3)}
@@ -1285,7 +1342,7 @@ function renderDeep() {
 // --- שבוע 5: תמונת שיא (חוברת 5, עמ׳ 6) ---
 function renderPeak() {
   const G = T.c3; const p = c3Model('peak', {}); const save = (x) => api.saveStep('peak', x);
-  shell(`${hd(T.weekNum(5), G.pTitle, 'future')}
+  shell(`${hd(T.weekNum(5), G.pTitle, 'journey')}
     ${card(`<p class="it">${esc(G.pIntro)}</p><p class="hint" style="margin-top:8px">${esc(G.pHint)}</p>`, 'flat')}
     ${card(`<div class="ct">${esc(G.pMoment)}</div>${qList(G.pQs)}${ta('moment', p.moment, T.writeHere, 8)}`)}
     ${card(`<div class="ct">${esc(G.pName)}</div>${inp('name', p.name, '')}`)}
@@ -1322,7 +1379,7 @@ function renderLetter() {
     return [G.lHello, ...G.lLines.map(([t, k]) => `${t} ${k === 'name' ? nm : (filled(val(k)) ? String(val(k)).trim() : '…')}`), ...G.lEnd].join('\n\n');
   };
   const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  shell(`${hd(T.weekNum(5), G.lTitle, 'future')}
+  shell(`${hd(T.weekNum(5), G.lTitle, 'journey')}
     ${card(`<p class="it">${esc(G.lPre)}</p><p class="hint" style="margin-top:8px">${esc(G.lIntro)}</p>`, 'flat')}
     <details class="card dgside"><summary>${esc(G.lPaperTitle)}</summary><p class="hint">${esc(G.lPaperHint)}</p>
       <button type="button" class="btn2 c3read${l.paper ? ' on' : ''}" id="paper" aria-pressed="${!!l.paper}">${esc(G.lPaper)}</button></details>
@@ -1342,7 +1399,7 @@ function renderLetter() {
   $('#paper').addEventListener('click', (e) => { flushNow(); l.paper = !l.paper; save(l); const b = e.currentTarget; b.classList.toggle('on', l.paper); b.setAttribute('aria-pressed', l.paper); });
   $('#done').addEventListener('click', () => {
     flushNow(); const any = Array.from({ length: 18 }, (_, i) => val(i + 1)).some(filled);
-    if (any && !l.done_at) { l.done_at = new Date().toISOString(); save(l); celebrate('future', G.lDoneCele); } else toast(T.saved);
+    if (any && !l.done_at) { l.done_at = new Date().toISOString(); save(l); celebrate('journey', G.lDoneCele); } else toast(T.saved);
     go('#/weeks/5');
   });
   if (canRec) recBox(l, save);
@@ -1749,7 +1806,8 @@ function renderOpen(day, isToday = false) {
   let openMain = !m.being, openSub = false;
   const draw = () => {
     const ach = hasAchievement() ? card(`<div class="ct">${T.achievementTop} ${helpBtn('achievement')}</div><p class="ach">${esc(F().achievement)}</p>${F().achievement_date ? `<p class="hint">${esc(T.achievementDate)}: ${esc(shortDate(F().achievement_date))}</p>` : ''}`, 'flat') : '';
-    shell(`${isToday ? banners() : ''}${hd(dayLabel(day), isToday || day === today() ? T.goodMorning(firstName()) : T.openDayTitle, 'open')}${isToday ? trackCard() : ''}
+    const hdo = hd(dayLabel(day), isToday || day === today() ? T.goodMorning(firstName()) : T.openDayTitle, 'open');
+    shell(`${isToday ? todayHead(hdo) : hdo}
     ${bgBtn()}
     ${nightK ? card(`<div class="ct">${esc(T.km.nightTitle)} ${tag(0)}</div><p class="hint">${esc(T.km.nightAbout)}</p>
       <p class="km-line"><b>${esc(npd.key_action)}</b> · <i>${esc(mmSum(nightK))}</i></p>
@@ -1787,7 +1845,7 @@ function renderOpen(day, isToday = false) {
       ${helpsBank(day)}`, '', 'recover')}
     <details class="card ubox"${filled(m.unload) ? ' open' : ''}><summary><span>${esc(T.km.ubTitle)}</span><span class="tag o">${esc(T.km.ubTag)}</span></summary>
       <p class="hint">${esc(T.km.ubText)}</p>${ta('unload', m.unload, T.km.ubPh, 7).replace('<textarea ', '<textarea class="autog ub" ')}</details>
-    ${card(`<div class="ct"><img class="ct-ico" src="img/icons/future.png" width="34" height="34" alt="" aria-hidden="true">${T.convTitle} ${tag(0)} ${helpBtn('future_talk')}</div>
+    ${card(`<div class="ct"><img class="ct-ico" src="img/icons/journey.png" width="34" height="34" alt="" aria-hidden="true">${T.convTitle} ${tag(0)} ${helpBtn('future_talk')}</div>
       <p class="q">${T.convPickQ}</p>${seg('voice', m.voice || 'future', Object.entries(T.convPick))}
       <p class="guide" id="cg">${m.voice === 'god' ? T.convGuideGod : T.convGuideFuture}</p>
       <p class="q" id="cf">${m.voice === 'god' ? T.convFieldGod : T.convFieldFuture}</p><p class="hint">${T.convHint} ${T.convNoteHint}</p>
@@ -1900,7 +1958,7 @@ function renderClose(day) {
       ${outsHtml}`, 'outc', 'out')}
     ${filled(d.being_sign) ? card(`<div class="ct">${hb(T.signCloseQ2, d.being)} ${tag(1)}</div><p class="it">${esc(d.being_sign)}</p>
       <p class="q">${T.signMarkQ}</p>${seg('sign_status', m.sign_status, Object.entries(T.signStatus2))}`, '', 'signc') : ''}
-    ${filled(d.win_belief) ? card(`<div class="ct"><span><img class="ct-ico" src="img/icons/future.png" width="34" height="34" alt="" aria-hidden="true">${d.voice === 'god' ? T.wordsTitleGod : T.wordsTitleFuture}</span> ${tag(0)}</div>
+    ${filled(d.win_belief) ? card(`<div class="ct"><span><img class="ct-ico" src="img/icons/journey.png" width="34" height="34" alt="" aria-hidden="true">${d.voice === 'god' ? T.wordsTitleGod : T.wordsTitleFuture}</span> ${tag(0)}</div>
       <p class="wq">${qt(esc(String(d.win_belief).trim()))}</p>
       <p class="q">${T.wordsQ}</p>${seg('deep.words', m.deep.words, Object.entries(T.wordsRate)).replace('class="seg"', 'class="seg vert"')}`, '', 'words') : ''}
     ${act && (filled(d.key_action) || steps.length) ? `<p class="sech">${gm ? T.gActTitle : T.actTitle}</p>` : ''}
@@ -2667,7 +2725,7 @@ function bankSums() {
 }
 // כרטיסי האוסף המאוירים: לכל סוג צבע, אייקון נייר ומירכאה גדולה (12.11)
 // לכל אייקון תפקיד אחד (שושי 12.11): גילוי = התבוננות, מילים שנותנות כוח = השיחה עם האני העתידית, תחקיר = תחקיר. לסטיקר אין אייקון משלו
-const COLL_ICON = { insight: 'reflect', belief: 'future', debrief: 'debrief' };
+const COLL_ICON = { insight: 'reflect', belief: 'journey', debrief: 'debrief' };
 const bankDl = (b) => `<dl class="ccard-bank">${[b.sit, b.inner, b.thought, b.help].map((p, i) => (filled(p) ? `<dt>${esc(T.bankLabels[i])}</dt><dd>${esc(p)}</dd>` : '')).join('')}</dl>`;
 const collCard = (x, filter = 'all') => `<article class="ccard k-${x.kind}">
   <div class="ccard-top">${COLL_ICON[x.kind] ? `<img class="ccard-ico" src="img/icons/${COLL_ICON[x.kind]}.png" width="44" height="44" alt="" aria-hidden="true">` : ''}
@@ -2711,7 +2769,7 @@ function baseHtml() {
   const f = F();
   const habits = (f.plan_habits || []).filter((h) => filled(h.text)); const once = (f.plan_once || []).filter((h) => filled(h.text));
   return `${missing.length === 1 ? `<div class="banner"><b>${T.missingOneTitle}</b>${T.baseMissingOne(T.baseParts[missing[0][0]])}</div>` : missing.length ? `<div class="banner">${T.baseMissingMany}</div>` : parts.some(([k]) => lockW(k)) ? '' : `<div class="banner soft">${T.baseFull}</div>`}
-    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}${lockW(k) && !ok ? `<small class="c2sub">${esc(T.c2.trackLater(lockW(k)))}</small>` : ''}</span><i role="img" class="${ok ? 'ok' : lockW(k) ? 'c2lk' : 'no'}" aria-label="${ok ? T.partFull : lockW(k) ? esc(T.c2.trackLater(lockW(k))) : T.partMissing}"></i></a>`).join(''))}
+    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k === 'future' ? 'journey' : k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}${lockW(k) && !ok ? `<small class="c2sub">${esc(T.c2.trackLater(lockW(k)))}</small>` : ''}</span><i role="img" class="${ok ? 'ok' : lockW(k) ? 'c2lk' : 'no'}" aria-label="${ok ? T.partFull : lockW(k) ? esc(T.c2.trackLater(lockW(k))) : T.partMissing}"></i></a>`).join(''))}
     ${hasAchievement() ? card(`<div class="ct">${T.achievementLabel}</div><p class="ach">${achLine(f.achievement, f.achievement_date)}</p>
       <div class="chips" style="margin-top:10px">${Object.entries(T.achievementChecks).map(([k, v]) => `<button type="button" disabled class="${(f.achievement_checks || {})[k] ? 'on' : ''}">${v}</button>`).join('')}</div>
       <a class="lnk" href="#/base/achievement">${T.edit}</a>`) : ''}
@@ -2771,7 +2829,7 @@ function renderBasePart(part) {
     }
     if (part === 'channels') body = `<p class="hint">${T.channelsHint} ${helpBtn('channels')}</p>` + Object.entries(T.planChannels).map(([k, c]) => card(`<div class="ct">${c.name}</div><p class="hint">${c.q}</p>
         <div class="row3" style="grid-template-columns:1fr 3fr">${inp(`channels.${k}.score`, (m.channels[k] || {}).score, '1-10', 'number', 'min="1" max="10" inputmode="numeric"')}${inp(`channels.${k}.note`, (m.channels[k] || {}).note, T.channelNotePh)}</div>`)).join('') + (c2ch ? chanMoreCard(m) : '') + lessonLinks('channels');
-    shell(`${hd(T.baseTitle, T.baseParts[part] || '', ['future', 'achievement', 'plan', 'channels'].includes(part) ? part : '')}${body}${fbSlot({ future: 'st3', achievement: 'st13', plan: 'st15', channels: 'st16' }[part])}
+    shell(`${hd(T.baseTitle, T.baseParts[part] || '', ['future', 'achievement', 'plan', 'channels'].includes(part) ? (part === 'future' ? 'journey' : part) : '')}${body}${fbSlot({ future: 'st3', achievement: 'st13', plan: 'st15', channels: 'st16' }[part])}
       <button class="btn" id="done">${T.saveBase}</button><a class="btn2" href="#/base">${T.backBase}</a>`, 'base');
     const flushNow = bindForm(m, save);
     $('#c5cal')?.addEventListener('click', () => { flushNow(); icsDownload(m.achievement_date, m.achievement); });
@@ -2803,7 +2861,7 @@ function renderBeingGuide() {
   const note = (x) => (x ? `<p class="hg-note">${bgTx(x)}</p>` : '');
   const qs = (a, cls = '') => `<ul class="hg-q${cls}">${a.map((x) => `<li>${bgTx(x)}</li>`).join('')}</ul>`;
   const sec = (n, title, after = '', before = '') => `<div class="hg-sec">${before}${n ? `<span class="n">${n}</span>` : ''}<h2>${esc(title)}</h2>${after}</div>`;
-  const ICO = { future: '<img src="img/icons/future.png" width="40" height="48" alt="" aria-hidden="true">' };
+  const ICO = { future: '<img src="img/icons/journey.png" width="40" height="42" alt="" aria-hidden="true">' };
   shell(`<div class="hg-hero"><img src="img/note/art-morning-sun.png" width="150" height="131" alt="" aria-hidden="true"><h1>${esc(g.title)}</h1><p>${bgTx(g.intro)}</p></div>
     <div class="hg-quick"><h2>${esc(g.quickTitle)}</h2><p class="hint">${esc(g.quickHint)}</p><ol>${g.quick.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
     <p class="hg-deeper">${esc(g.deeper)}<span aria-hidden="true">&#8964;</span></p>
