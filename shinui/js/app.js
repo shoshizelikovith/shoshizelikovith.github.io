@@ -684,7 +684,8 @@ function mountCoach() {
 // מוצגת רק כשהשרת אומר שהמאמנת זמינה לה (ok) או שחסר רק האישור (no_consent). כל עוד הפיילוט דלוק - רק למי שבפיילוט.
 // לחברת מועדון ולמחזור 1, שעוד לא אישרו, לא במחזור 2 ולא למנהלת. ״לא עכשיו״ - חוזרת אחרי 3 ימים.
 // האישור (coach_consent בשרת): coach_consent_at, שיתוף היומן, ולחברת מועדון גם cohort=3 - המסלול בקצב עצמי.
-const needsConsent = () => !!D && api.live && !c2() && !P().coach_consent_at && !P().is_admin && ['club', 'graduate'].includes(kindOf());
+// 13.12 (שושי): ״גישה כמו לתלמידות״ - גם המנהלת מקבלת את מכתב הבשורה והאישור (הפרופיל שלה kind=club), ואחרי האישור את ״השבועות שלי״ והפורטל. אין משתמשת מנהלת אחרת.
+const needsConsent = () => !!D && api.live && !c2() && !P().coach_consent_at && ['club', 'graduate'].includes(kindOf());
 function consentCheck() { // בכל כניסה ל״היום״. הבדיקה מול השרת נשמרת 30 שניות (Coach.status)
   try { if (!needsConsent() || !window.Coach || !coachInit()) return; window.Coach.status().then((code) => { if (code === 'ok' || code === 'no_consent') consentPop(); }).catch(() => {}); } catch {}
 }
