@@ -216,7 +216,7 @@ export const TES = {
   outSitQ: '¿Qué pasó en la realidad que me sacó?',
   outSitPh: 'Por ejemplo: alguien en casa no estaba contento conmigo',
   outInnerQ: '¿Qué sentí por dentro, que fue lo que de verdad me sacó?',
-  outInnerPh: 'Por ejemplo: sentí que no confían en mí',
+  outInnerPh: 'Por ejemplo: culpa. Frustración. Ofensa. Soledad.',
   outThoughtQ: '¿Por qué creo que viví esta experiencia? ¿Qué me pasó por la cabeza en ese momento que la provocó?', // שושי 16.11
   outThoughtPh: 'Por ejemplo: me dije que si no están contentos conmigo, algo en mí está mal',
   backHelpQ: '¿Qué me ayudó a volver a mi estado?',
