@@ -166,7 +166,26 @@ const DRONE_COL = { P:C.taupeL, M:C.charcoal, A:C.taupe, B:C.rust, Y:C.cream, C:
 const BIKE = [".......................................DDDDDDDDDDD.......", "..................DDDDDDDDD.............D.......DD.......", "..................DDDDDDDDD.............D.......D........", "......................D.................D......DD........", "......................RRRRRRRRRR........D......D.........", "......................R........RRRRRRRRRR................", "........WWWWWWW......RRR...............RRRVVVVVVV........", "......WW.......WW...R..R..............RRRR.......VV......", ".....W...........W.R...R......D......RRV.R.........V.....", "...WW.............RW...R.......D....RRV..RR.........VV...", "...W.............RRW...RR......DD..RRV....R..........V...", "..W..W..........RR..W...R.......D.RRV.....RR..........V..", ".W....W........RR....W..R........RRV......RR...........V.", ".W.....W.......R.....W..R.......RR.V.......R...........V.", "W.......W.....R.......W.RR.....RR.V........RR...........V", "W........W...R........W..R....RR..V.........R...........V", "W.........W.R.........W..RDD.RR...V.........RR..........V", "W.......WW.SRRRWWWWWW.W.DR..RR....V.........RR..........V", "W.........S.S..RRRRRRRRD.RRRRD....V..........R..........V", "W........S.W.S........WRRRRR.D....V.....................V", "W.......SS.W.SS.......WD..R..D....V.....................V", ".W.....WS..W..SW.....W..D...D......V...................V.", ".W....WS...W...SW....W...DDD.......V...................V.", "..W..WS....W....SW..W...............V.................V..", "...W.SS....W....SS.W.................V...............V...", "...WWS.....W.....SWW.................VV.............VV...", "....SW.....W.....WS....................V...........V.....", ".SSSSSSSSSSSSSSSSSSSSS..................VV.......VV......", "........WWWWWWW...........................VVVVVVV........"];
 const BIKE_COL = { S:C.charcoal, R:'#B8322A', W:C.taupe, V:C.taupe, D:C.charcoal };
 const BIKE_ORDER = 'SRWVD';       // מתקן, שלדה, גלגל אחורי, גלגל קדמי, פרטים
+const BOX = [
+  '..BBB......BBB..',
+  '...BBBB..BBBB...',
+  '.....BBBBBB.....',
+  'LLLLLLLRRLLLLLLL',
+  'LLLLLLLRRLLLLLLL',
+  '..XXXXXRRXXXXX..',
+  '..XXXXXRRXXXXX..',
+  '..XXXXXRRXXXXX..',
+  '..XXXXXRRXXXXX..',
+  '..XXXXXRRXXXXX..',
+  '..XXXXXRRXXXXX..',
+  '..XXXXXRRXXXXX..',
+  '..XXXXXRRXXXXX..',
+  '..XXXXXRRXXXXX..'
+];
+const BOX_COL = { X:C.rust, L:'#9E3B27', R:C.charcoal, B:C.charcoal };
 const KINDS = {
+  box:   { rows:BOX, col:BOX_COL, label:'קופסת מתנה מלבנים',
+    order: cells => cells.slice().sort((a,b) => b[0]-a[0] || a[1]-b[1]) },
   drone: { rows:DRONE, col:DRONE_COL, label:'רחפן מלבנים',
     order: cells => cells.slice().sort((a,b) => b[0]-a[0] || b[1]-a[1]) },
   bike:  { rows:BIKE, col:BIKE_COL, label:'אופניים מלבנים',
@@ -193,7 +212,8 @@ let DATA, M, weeks, wi;
 const money = n => n + ' ' + DATA.settings.currency;
 const kidImg = (k, cls='') => `<img class="${cls}" src="${esc(k.img)}" width="${k.w}" height="${k.h}" alt="${esc(k.name)}">`;
 const sampleNote = () => DATA.sample ? `<p class="sample">אלה נתוני דוגמה. הם יוחלפו בנתונים האמיתיים מהדף הראשון שתצלמו.</p>` : '';
-const goalLine = st => st.toGoal ? `עוד <b>${money(st.toGoal)}</b> ל${esc(st.goal.name)} שלך` : `<b>הגעת! אפשר לקנות את ה${esc(st.goal.name)}</b>`;
+const theGoal = g => g.the || ('ה' + g.name);
+const goalLine = st => st.toGoal ? `עוד <b>${money(st.toGoal)}</b> ל${esc(st.goal.the || st.goal.name)} שלך` : `<b>הגעת! ${st.goal.kind==='box' ? 'הקופסה מלאה, מקבלים את ' + esc(theGoal(st.goal)) : 'אפשר לקנות את ' + esc(theGoal(st.goal))}</b>`;
 const bricksLine = st => `${Math.min(st.balance, st.share)} לבנים בנויות מתוך ${st.share}`;
 
 // ---------- מי נכנס? ----------
@@ -309,11 +329,11 @@ function viewVault(st){
   const m = mosaicSVG(st.goal.kind, st.goalP);
   return `<h2 class="page-title">הכספת שלי</h2>
   <div class="coin"><span>יש לי</span><b>${money(st.balance)}</b></div>
-  <section class="card goal"><h2>${st.goal.emoji} ה${esc(st.goal.name)} שלי</h2>
+  <section class="card goal"><h2>${st.goal.emoji} ${esc(theGoal(st.goal))} שלי</h2>
     ${m.svg}
     <p class="goal-line">${goalLine(st)}</p>
     <div class="bar" aria-hidden="true"><i style="width:${(st.goalP*100).toFixed(1)}%"></i></div>
-    <p class="sub"><b>כל שקל הוא לבנה אחת.</b> ${bricksLine(st)}. ה${esc(st.goal.name)} עולה ${money(st.share)}. כשהוא שלם, אפשר לקנות אותו.</p>
+    <p class="sub"><b>כל שקל הוא לבנה אחת.</b> ${bricksLine(st)}. ${st.goal.kind==='box' ? `צריך ${money(st.share)}. כשהקופסה מלאה, מקבלים את ${esc(theGoal(st.goal))}!` : `${esc(theGoal(st.goal))} עולה ${money(st.share)}. כשהוא שלם, אפשר לקנות אותו.`}</p>
     ${st.goal.model ? `<p class="sub model">הדגם: <bdi>${esc(st.goal.model)}</bdi>${st.goal.pieces ? ` · ${st.goal.pieces.toLocaleString('en')} חלקים` : ''}</p>` : ''}</section>
   <section class="card"><h2>מאיפה הכסף?</h2>
     ${st.earn.length ? `<ul class="ledger">${st.earn.map(e=>`<li><span>${dayName(e.date)} ${dm(e.date)}</span><span>${esc(e.reason)}</span><b>+${money(e.amt)}</b></li>`).join('')}</ul>` : '<p class="sub">עוד אין. הערב המנצח הראשון כבר בדרך.</p>'}</section>
