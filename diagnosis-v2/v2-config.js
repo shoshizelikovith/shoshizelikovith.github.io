@@ -17,7 +17,7 @@ window.DIAG_V2 = {
   },
 
   INTRO_VOICE: {
-    src: "media/intro-voice-PLACEHOLDER.mp3"     // להחליף ב-media/intro-voice.mp3
+    src: "media/intro-voice.mp3"     // להחליף ב-media/intro-voice.mp3
   },
 
   QUIZ_VOICE: {
