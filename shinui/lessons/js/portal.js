@@ -1,8 +1,8 @@
 // פורטל השיעורים של אשה רוצה עושה. שני מסכים: כל השיעורים (#/) ושיעור (#/l/9).
-import { PCONFIG } from './config.js?v=8adfc580fc';
-import { T, TES } from './content.js?v=8adfc580fc';
-import { LESSONS, STAGES, stageOf, lesson, AFTER, DO_HREF, STEP } from './lessons.js?v=8adfc580fc';
-import { store } from './store.js?v=8adfc580fc';
+import { PCONFIG } from './config.js?v=3d969f938b';
+import { T, TES } from './content.js?v=3d969f938b';
+import { LESSONS, STAGES, stageOf, lesson, AFTER, DO_HREF, STEP } from './lessons.js?v=3d969f938b';
+import { store } from './store.js?v=3d969f938b';
 
 const root = document.getElementById('portal');
 const qs = new URLSearchParams(location.search);
@@ -40,8 +40,10 @@ function missFor(n) { // מפתחות השלבים שחסרים לפני שיע�
   return null;
 }
 // null = פתוח. { kind: 'need' | 'order' | 'wait', n, b, miss, date }
+// 20.12 (שושי): ״כולן עברו את התוכנית. לכולן גישה לפורטל ללא הגבלה, כל השיעורים פתוחים.״ נעילה בפורטל רק במחזור 2.
+// מחזור 3 (בוגרות וחברות מועדון שאישרו) - הכול פתוח כאן; השלבים באפליקציה עדיין נפתחים לפי מה שהושלם (autoUnlock בודק השלמה).
 function lockOf(n) {
-  const t = store.track(); if (!t) return null;
+  const t = store.track(); if (!t || t.cohort !== 2) return null;
   const cur = curW(t.cw); const b = cur + 1;
   if (n <= cur) return null;
   const miss = missFor(b);
