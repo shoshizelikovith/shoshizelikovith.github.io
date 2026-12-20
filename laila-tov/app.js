@@ -39,7 +39,9 @@ function evalNight(n, kid, S){
   const ds = n.start ? late(n.start, t.start) : 999, dq = n.quiet ? late(n.quiet, t.quiet) : 999;
   // התחשבות חריגה של אמא (override): נחשב בזמן, ונרשם עם סיבה באזור של אמא. לא נחשב ״מדויק״
   const ov = n.override || {};
-  const startOk = ds <= S.graceMinutes || !!ov.start, quietOk = dq <= S.graceMinutes || !!ov.quiet;
+  // שושי, 20.12: במוצ״ש לא בודקים ארוחה וחדר מסודר - רק שקט
+  const noStart = n.noStart || (!n.special && n.date >= '2026-12-19' && parse(n.date).getDay() === 6);
+  const startOk = noStart || ds <= S.graceMinutes || !!ov.start, quietOk = dq <= S.graceMinutes || !!ov.quiet;
   // הסדר: שלוש תיבות בדף (צחצוח, בגדים למחר, קריאת שמע). כולן חייבות להיות מסומנות
   const routineOk = n.done ? !!(n.done.teeth && n.done.clothes && n.done.shema) : n.routine !== false;
   // שושי, 12.10: הכסף הבסיסי הוא על השעות בלבד. התיבות המסומנות פותחות את בונוסי ההפתעה
@@ -51,7 +53,9 @@ function evalNight(n, kid, S){
     early: qualifies && routineOk && n.date >= (S.earlyFrom || '2000-01-01') && (earlyStart || earlyQuiet),
     exact: qualifies && routineOk && ds <= 0 && dq <= 0,
     alone: !n.excluded && routineOk && n.indep === 'לבד',
-    graceStart: ds > 0 && ds <= S.graceMinutes, graceQuiet: dq > 0 && dq <= S.graceMinutes };
+    graceStart: ds > 0 && ds <= S.graceMinutes, graceQuiet: dq > 0 && dq <= S.graceMinutes,
+    // שושי, 20.12: שקט באיחור של יותר מ-20 דקות = המתנה מתייקרת ב-5
+    penalty: !n.excluded && !ov.quiet && !!n.quiet && n.date >= (S.latePenaltyFrom || '2999') && dq > (S.latePenaltyMinutes || 20), quietLate: dq };
 }
 
 function build(D){
@@ -111,7 +115,8 @@ function build(D){
     const buys = (D.spent||[]).filter(s=>s.kid===k.id);
     const spent = buys.reduce((a,s)=>a+s.amt,0);
     const goal = D.goals?.[k.id] || { name:D.goal.name, price:D.goal.shares?.[k.id] ?? D.goal.price, kind:'drone', emoji:'🚁' };
-    const share = goal.price;
+    const raises = list.filter(n => n.penalty).map(n => ({ date:n.date, amt:S.latePenalty || 5, late:n.quietLate }));
+    const share = goal.price + raises.reduce((a,r)=>a+r.amt,0);
     const balance = total - spent;
     let streak = 0;
     const lastN = list[list.length-1];
@@ -119,7 +124,7 @@ function build(D){
     const from = addDays(lastN ? lastN.date : today, -30);
     const recent = list.filter(n => n.date > from);
     const grace = { start: recent.filter(n=>n.graceStart).length, quiet: recent.filter(n=>n.graceQuiet).length };
-    out[k.id] = { kid:k, goal, list, byDate, morning, brushRun, earn, buys, total, spent, balance, share,
+    out[k.id] = { kid:k, goal, raises, list, byDate, morning, brushRun, earn, buys, total, spent, balance, share,
                   toGoal: Math.max(0, share - balance), goalP: Math.min(1, balance/share), streak, grace };
   }
   return out;
@@ -309,16 +314,18 @@ function viewEvening(st){
     <ol class="steps">${k.route.map(([name, t]) => {
       const key = (name==='חדר מסודר ובאים לארוחת ערב' && t===goals[0]) || (name==='שקט' && t===goals[1]);
       return `<li class="${key?'key':''}"><span class="s-icon">${STEP_ICON[name]||'⭐'}</span><span class="s-name">${esc(name)}</span><b class="s-time">${t}</b></li>`; }).join('')}</ol>
-    <p class="sub">צחצוח, בגדים למחר וקריאת שמע: רק לסמן ✓ בדף. העיקר שעשית.</p></section>
+    <p class="sub">צחצוח, בגדים למחר וקריאת שמע: אמא שואלת כל יום מה עשית. העיקר שעשית.</p></section>
   <section class="card how"><h2>איך מרוויחים</h2>
     <div class="earn"><span>🏆</span><p><b>ערב מנצח</b> = באתי לארוחה בזמן עם חדר מסודר + שקט בזמן<br><b class="amt">${money(S.base)}</b></p></div>
-    <div class="earn"><span>✅</span><p><b>מסמנים כל ערב צחצוח, בגדים וקריאת שמע</b><br>מי שמסמן הכל, מחכות לו הפתעות...</p></div>
+    <div class="earn"><span>✅</span><p><b>צחצוח, בגדים וקריאת שמע כל ערב</b><br>מי שעושה הכל, מחכות לו הפתעות...</p></div>
     <div class="earn"><span>🔥</span><p><b>3 ערבים מנצחים ברצף</b><br>עוד <b class="amt">${money(S.streak3)}</b> (אפשר פעמיים בשבוע)</p></div>
     <div class="earn"><span>⭐</span><p><b>שבוע שלם, 6 ערבים</b><br>עוד <b class="amt">${money(S.streak6)}</b></p></div>
     <div class="earn"><span>🪥</span><p><b>צחצוח בבוקר ובערב, כל יום ברצף</b><br>תסמנו כל בוקר ותעקבו אחרי הרצף. מי שמתמיד, מחכה לו הפתעה...</p></div>
     <div class="earn"><span>⏱️</span><p><b>מי שמקדים ב-5 דקות</b> לארוחה או לשקט, ועושה את זה כמה ערבים ברצף<br>מחכה לו הפתעה...</p></div>
     <div class="earn"><span>🤫</span><p><b>מה זה שקט?</b> כשאמא לא שומעת שום רעש. אמא רושמת את השעה בבוקר, לא צריך לסמן בערב.</p></div>
     <div class="earn"><span>🎁</span><p><b>ויש גם הפתעות</b><br>על דברים שהופכים אותך למנהל ערב אלוף...</p></div>
+    <div class="earn"><span>🌟</span><p><b>במוצאי שבת</b> בודקים רק את השקט.</p></div>
+    <div class="earn"><span>⚠️</span><p><b>שקט באיחור של יותר מ-${S.latePenaltyMinutes||20} דקות?</b><br>המתנה שלך מתייקרת ב-${money(S.latePenalty||5)}.</p></div>
     <p class="sub">יש לך ${S.graceMinutes} דקות חסד. אבל הכי טוב להגיע בזמן.</p></section>`;
 }
 
@@ -334,6 +341,7 @@ function viewVault(st){
     <p class="goal-line">${goalLine(st)}</p>
     <div class="bar" aria-hidden="true"><i style="width:${(st.goalP*100).toFixed(1)}%"></i></div>
     <p class="sub"><b>כל שקל הוא לבנה אחת.</b> ${bricksLine(st)}. ${st.goal.kind==='box' ? `צריך ${money(st.share)}. כשהקופסה מלאה, מקבלים את ${esc(theGoal(st.goal))}!` : `${esc(theGoal(st.goal))} עולה ${money(st.share)}. כשהוא שלם, אפשר לקנות אותו.`}</p>
+    ${st.raises.length ? `<p class="sub raise">⚠️ המחיר עלה ב-${money(st.raises.reduce((a,r)=>a+r.amt,0))}, כי ${st.raises.length===1 ? 'ערב אחד' : st.raises.length + ' ערבים'} השקט איחר ביותר מ-${DATA.settings.latePenaltyMinutes||20} דקות: ${st.raises.map(r=>`${dayName(r.date)} ${dm(r.date)}`).join(', ')}</p>` : ''}
     ${st.goal.model ? `<p class="sub model">הדגם: <bdi>${esc(st.goal.model)}</bdi>${st.goal.pieces ? ` · ${st.goal.pieces.toLocaleString('en')} חלקים` : ''}</p>` : ''}</section>
   <section class="card"><h2>מאיפה הכסף?</h2>
     ${st.earn.length ? `<ul class="ledger">${st.earn.map(e=>`<li><span>${dayName(e.date)} ${dm(e.date)}</span><span>${esc(e.reason)}</span><b>+${money(e.amt)}</b></li>`).join('')}</ul>` : '<p class="sub">עוד אין. הערב המנצח הראשון כבר בדרך.</p>'}</section>
@@ -392,7 +400,8 @@ function viewMom(){
       ${D.kids.map(k=>`<tr><td>חלון החסד של ${esc(k.name)} (30 יום)</td><td>התחלה ${M[k.id].grace.start} · שקט ${M[k.id].grace.quiet}</td></tr>`).join('')}
     </table></div>
     <div class="p-sec"><h3>החוקים</h3><table class="rules">
-      <tr><td>ערב מנצח: לארוחה (חדר מסודר) ושקט בזמן, עם ${S.graceMinutes} דקות חסד. התיבות לא נדרשות</td><td>${money(S.base)}</td></tr>
+      <tr><td>ערב מנצח: לארוחה (חדר מסודר) ושקט בזמן, עם ${S.graceMinutes} דקות חסד. התיבות לא נדרשות. במוצ״ש רק שקט</td><td>${money(S.base)}</td></tr>
+      <tr><td>שקט באיחור של יותר מ-${S.latePenaltyMinutes||20} דקות (מ-${dm(S.latePenaltyFrom||'2999-01-01')})</td><td>המתנה +${money(S.latePenalty||5)}</td></tr>
       <tr><td>3 ערבים מנצחים ברצף (אפשר פעמיים בשבוע)</td><td>+${money(S.streak3)}</td></tr>
       <tr><td>שבוע מושלם: 6 ערבים</td><td>+${money(S.streak6)}</td></tr>
       <tr><td>ערב מנצח שאמא לא בבית וכל התיבות מסומנות</td><td>+${money(S.momAway)}</td></tr>
