@@ -76,6 +76,8 @@ function build(D){
       else earlyRun = 0;
     }
     for (const n of list){
+      // שושי, 21.12: מה שעשו לבד (שלוש התיבות) נצבר להפתעה גם בערב שלא ניצח בשעות. מ-19.12, כדי לא לשנות את העבר
+      if (!n.qualifies && n.alone && n.date >= '2026-12-19' && ++alone % S.surpriseEvery === 0) earn.push({ date:n.date, amt:S.surpriseIndep, kind:'surprise', reason:'הפתעה: ערבים שעשית הכל לבד' });
       if (!n.qualifies) continue;
       earn.push({ date:n.date, amt:S.base, kind:'base', reason:'ערב מנצח' });
       if (n.momAway && n.routineOk) earn.push({ date:n.date, amt:S.momAway, kind:'bonus', reason:'הסתדרתי גם בלי אמא' });
