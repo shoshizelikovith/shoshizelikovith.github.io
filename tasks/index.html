@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="fonts/assistant.css">
 <script>
 window.__showErr=function(msg){try{if(document.getElementById('__err'))return;var d=document.createElement('div');d.id='__err';d.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;background:#fff;color:#111;z-index:99999;padding:20px;font:15px/1.5 -apple-system,Arial,sans-serif;direction:rtl;overflow:auto';
-d.innerHTML='<h2>האפליקציה נתקלה בשגיאה</h2><p>גרסה 25. לצלם מסך ולשלוח לקלוד.</p><pre style="white-space:pre-wrap;direction:ltr;text-align:left;background:#eee;padding:10px;font-size:12px">'+String(msg).replace(/</g,'&lt;')+'</pre><p><button onclick="location.reload()" style="font-size:16px;padding:12px 18px;margin:4px">טעינה מחדש</button> <button onclick="try{localStorage.setItem(\'tasks_state_backup\',localStorage.getItem(\'tasks_state\')||\'\');localStorage.removeItem(\'tasks_state\')}catch(e){};location.reload()" style="font-size:16px;padding:12px 18px;margin:4px">ניקוי הנתונים המקומיים</button></p><p style="font-size:13px;color:#555">הניקוי מוחק רק את העותק שבטלפון. מה שסונכרן לגיליון נשאר.</p>';
+d.innerHTML='<h2>האפליקציה נתקלה בשגיאה</h2><p>גרסה 26. לצלם מסך ולשלוח לקלוד.</p><pre style="white-space:pre-wrap;direction:ltr;text-align:left;background:#eee;padding:10px;font-size:12px">'+String(msg).replace(/</g,'&lt;')+'</pre><p><button onclick="location.reload()" style="font-size:16px;padding:12px 18px;margin:4px">טעינה מחדש</button> <button onclick="try{localStorage.setItem(\'tasks_state_backup\',localStorage.getItem(\'tasks_state\')||\'\');localStorage.removeItem(\'tasks_state\')}catch(e){};location.reload()" style="font-size:16px;padding:12px 18px;margin:4px">ניקוי הנתונים המקומיים</button></p><p style="font-size:13px;color:#555">הניקוי מוחק רק את העותק שבטלפון. מה שסונכרן לגיליון נשאר.</p>';
 document.documentElement.appendChild(d)}catch(e){}};
 window.addEventListener('error',function(e){window.__showErr((e.message||'')+' @'+(e.lineno||'')+':'+(e.colno||'')+' '+String(e.filename||'').split('/').pop())});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason))});
@@ -64,6 +64,12 @@ input,select,textarea.f{width:100%;border:0;background:var(--paper);border-radiu
 .toast{position:absolute;bottom:150px;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--cream);padding:9px 16px;border-radius:18px;font-size:13px;font-weight:700;z-index:30}
 .stat{display:flex;gap:8px;margin:6px 0}.stat div{flex:1;background:var(--paper);border-radius:14px;padding:10px;text-align:center;box-shadow:0 2px 0 var(--cream2)}.stat b{display:block;font-size:26px;color:var(--mag)}.stat span{font-size:11.5px}
 .sw{display:flex;gap:6px;margin-top:5px}.sw i{width:26px;height:26px;border-radius:50%;border:3px solid transparent}.sw i.on{border-color:var(--navy)}
+.hint{font-size:14px;color:var(--mut);margin:4px 4px 10px;line-height:1.45}.cnt{display:inline-block;background:var(--pink);color:#fff;border-radius:16px;font-size:17px;padding:2px 11px;vertical-align:3px}
+.card.q{display:block}.card.q .t{font-size:16.5px}.ask{font-size:14.5px;line-height:1.45;margin-top:4px;color:#3c3f4d}
+.qb{display:flex;gap:7px;margin-top:11px}.qb button{flex:1;border:0;border-radius:11px;min-height:44px;background:var(--cream2);color:var(--navy);font-family:inherit;font-weight:800;font-size:14.5px}.qb button.a{background:var(--mag);color:#fff}
+.grp{width:100%;border:0;background:var(--paper);border-radius:13px;min-height:50px;padding:0 15px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-family:inherit;font-weight:800;font-size:16px;color:var(--navy)}
+.bar.one{flex-wrap:nowrap;bottom:calc(74px + env(safe-area-inset-bottom))}.bar.one textarea{flex:1;order:0}main{padding-bottom:190px}
+.sheet{position:relative}.x{position:absolute;left:12px;top:12px;width:44px;height:44px;border:0;border-radius:50%;background:var(--cream2);font-size:17px;color:var(--navy)}details{margin-top:16px}summary{font-weight:800;color:var(--mag);padding:12px 2px;font-size:15px}
 </style></head><body><div id="app"></div>
 <script>
 var PAL=['#A62F7D','#DF1767','#0D122C','#F36E21','#6d2a8f','#2d3a7a'];
@@ -71,7 +77,7 @@ var DEF_AREAS=[{n:'אשה רוצה עושה 2026',c:PAL[0]},{n:'סרטונים �
 var S=JSON.parse(localStorage.getItem('tasks_state')||'null')||{items:[],settings:{},pending:[],last:''};
 if(!S||typeof S!=='object')S={};if(!Array.isArray(S.items))S.items=[];if(!Array.isArray(S.pending))S.pending=[];if(!S.settings||typeof S.settings!=='object')S.settings={};
 var CFG=JSON.parse(localStorage.getItem('tasks_cfg')||'{}')||{};
-var UI={tab:new URLSearchParams(location.search).get('tab')||'today',pid:null,sheet:null,type:'task',toast:'',busy:false};
+var UI={tab:new URLSearchParams(location.search).get('tab')||'today',more:null,pid:null,sheet:null,type:'task',toast:'',busy:false};
 (function(){var h=location.hash.replace('#','');if(h){var p=new URLSearchParams(h);if(p.get('k')&&p.get('u')){CFG={u:p.get('u'),k:p.get('k')};localStorage.setItem('tasks_cfg',JSON.stringify(CFG));history.replaceState(null,'',location.pathname)}}})();
 function areas(){return (S.settings&&S.settings.areas&&S.settings.areas.length)?S.settings.areas:DEF_AREAS}
 function area(n){return areas().filter(function(a){return a.n===n})[0]}
@@ -186,31 +192,54 @@ function viewDone(){
   return h+sec('כל מה שהושלם',dn.slice(0,80));
 }
 function viewMore(){
-  var guide='<div class="sec"><span>איך זה עובד</span></div><div class="card" style="display:block"><div class="t">מה אני מקלידה ומה אני מקישה</div><div class="m" style="display:block;font-size:14px;color:var(--navy);line-height:1.6">'
-   +'<b>1. כתיבה:</b> כל רעיון או משימה, בשורת הכתיבה למטה. ״🎙״ להקלטה.<br>'
-   +'<b>2. לפתוח משימה:</b> ללחוץ עליה. למעלה כתוב מה מומלץ לעשות.<br>'
-   +'<b>3. להפעיל:</b> לכתוב הנחיה (לא חובה) ולהקיש <b>״▶ בצעי עכשיו״</b>.<br>'
-   +'<b>4. יש כבר צ׳אט למשימה</b> (כתוב ״יש צ׳אט למשימה״): ההוראה נשלחת אליו לבד, והוא נעוץ למעלה. אין מה לעשות עוד.<br>'
-   +'<b>5. אין צ׳אט:</b> לכתוב לקלוד בכל צ׳אט <b>״תפתחי צ׳אטים למשימות״</b>. יופיע במחשב כפתור (צ׳יפ), ללחוץ עליו וייפתח צ׳אט חדש שנרשם כבעלים של המשימה. <b>הכפתור הזה רק מהמחשב.</b><br>'
-   +'<b>6. החלטה שלי:</b> אם משימה שייכת לפרויקט שכבר יש לו צ׳אט, אני מעבירה אליו, ולא פותחת חדש. צ׳אט חדש רק למשימה בלי פרויקט.<br>'
-   +'<b>7. מיילים:</b> בראש ״היום״, תחת ״מיילים שמחכים לך״. סיכום יומי בווטסאפ ב-8:00 וב-21:00, לא בשבת.</div></div>';
-  var h=guide+'<div class="sec"><span>בקשה למנהל המשימות</span></div><div class="card" style="display:block"><div class="m" style="display:block;margin-bottom:6px;font-size:13px">לכתוב כאן מה לסדר ברשימה, למשל: ״תעלי להיום רק משימות קצרות״. המנהל מבצע ומדווח בהערות.</div><textarea class="f" id="f_req" rows="3" style="min-height:80px" placeholder="מה לסדר?"></textarea><div class="btns"><button class="btn" data-act="sendreq">שליחה למנהל</button></div></div><div class="sec"><span>היעדים והתחומים שלי</span></div>';
+  var guide='<div class="sec"><span>איך זה עובד</span></div><div class="card" style="display:block"><div class="m" style="display:block;font-size:15px;color:var(--navy);line-height:1.7"><b>מחכה לי</b> - רק מה שצריך אותך. ✓ טופל, לענות, או לא עכשיו.<br><b>אצל קלוד</b> - אין לך מה לעשות.<br><b>בהמשך</b> - ישן או לא דחוף. לא מזכירים.<br><b>משהו חדש</b> - כותבים או מקליטים בשורה למטה.<br>הודעת בוקר עם קישור לכאן מגיעה לקבוצת קלוד ב-8:00, חוץ משבת.</div></div>';
+  var h=guide+'<div class="sec"><span>היעדים והתחומים שלי</span></div>';
   areas().forEach(function(a,ix){h+='<div class="card"><div class="body"><input data-an="'+ix+'" value="'+esc(a.n)+'"><div class="sw">'+PAL.map(function(c){return '<i data-ac="'+ix+'|'+c+'" class="'+(c===a.c?'on':'')+'" style="background:'+c+'"></i>'}).join('')+'</div></div><button class="btn d" data-ad="'+ix+'">הסרה</button></div>'});
   h+='<button class="btn o" style="width:100%;margin-top:4px" data-act="addarea">+ תחום חדש</button>';
   h+='<div class="sec"><span>חיבור</span></div><div class="card"><div class="body"><div class="t">'+(CFG.u?'מחובר לענן':'לא מחובר (שמירה במכשיר בלבד)')+'</div><div class="m">'+(S.last?'סונכרן לאחרונה: '+new Date(S.last).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'')+(S.pending.length?' · '+S.pending.length+' ממתינים לשליחה':'')+'</div></div><button class="btn o" style="flex:none" data-act="syncnow">סנכרון</button></div>';
   return h;
 }
-var TITLES={today:'היום',areas:'תחומים',projects:'פרויקטים',ideas:'רעיונות',done:'מה עשיתי',more:'הגדרות'};
+/* ---------- גרסה 26 (22.12.2026): מסך פשוט ----------
+   מחכה לי = needsMe ולא נענה ולא נדחה. אצל קלוד = ענתה עליו, או שאינו דורש אותה. בהמשך = queue later/weekend. */
+function isMe(i){return i.needsMe==='true'||i.needsMe===true}
+function answered(i){return ['go','run','deliver','newchat'].indexOf(i.queue)>-1}
+function isLater(i){return i.queue==='later'||i.queue==='weekend'}
+function live(){return S.items.filter(function(i){return isOpen(i)&&i.type!=='project'&&i.type!=='idea'&&!isLater(i)})}
+function waiting(){return live().filter(function(i){return isMe(i)&&!answered(i)}).sort(function(a,b){return pri(a)-pri(b)||((a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:0)||((a.created||'')<(b.created||'')?1:-1)})}
+function ask(i){var n=i.notes||'',m=n.match(/^מה צריך ממך: (.+)$/m)||n.match(/^מה לעשות: (.+)$/m)||n.match(/\[שאלה מקלוד [^\]]*\] (.+)/);return m?m[1].slice(0,220):''}
+function qcard(i){
+  return '<div class="card me q"><div data-edit="'+i.id+'"><div class="t">'+esc(i.title)+(pri(i)===1?' <span class="tag u">דחוף</span>':'')+'</div>'+(ask(i)?'<div class="ask">'+esc(ask(i))+'</div>':'')+(i.due?'<div class="m"><span class="'+(i.due<today()?'late':'')+'">'+dueLabel(i.due)+'</span></div>':'')+'</div>'
+  +'<div class="qb"><button data-do="'+i.id+'">✓ טופל</button><button class="a" data-edit="'+i.id+'">לענות</button><button data-act="later" data-id="'+i.id+'">לא עכשיו</button></div></div>'}
+function viewHome(){
+  var w=waiting(),cl=live().filter(function(i){return !isMe(i)||answered(i)}),h='';
+  var mine=S.items.filter(function(i){return isOpen(i)&&i.status==='inbox'}).length;
+  h+=w.length?'<div class="hint">כל מה שכאן מחכה רק לך. לכל דבר שלושה כפתורים.</div>'+w.map(qcard).join(''):'<div class="empty"><b style="font-size:20px;color:var(--mag)">הכל נקי ✓</b><br>שום דבר לא מחכה לך כרגע.</div>';
+  h+='<div class="free" data-tab="claude"><div>קלוד מטפל ב-'+cl.length+'<small>לא צריך ממך כלום</small></div><span>‹</span></div>';
+  return h}
+function viewClaude(){
+  var l=live(),a=l.filter(answered),b=l.filter(function(i){return !isMe(i)&&!answered(i)}).sort(sortT);
+  return '<div class="hint">דברים שקלוד אחראי עליהם. אין לך מה לעשות כאן.</div>'+sec('ענית, מחכה לביצוע של קלוד',a)+sec('ברשימה של קלוד',b)+(l.length&&(a.length||b.length)?'':'<div class="empty">אין כרגע כלום אצל קלוד.</div>')}
+function viewLater(){
+  var l=S.items.filter(function(i){return isOpen(i)&&i.type!=='project'&&i.type!=='idea'&&isLater(i)}).sort(function(a,b){return (a.area||'')<(b.area||'')?-1:(a.area||'')>(b.area||'')?1:sortT(a,b)}),by={},h='';
+  l.forEach(function(i){var k=i.area||'שונות';(by[k]=by[k]||[]).push(i)});
+  Object.keys(by).forEach(function(k){var o=UI.open===k;h+='<button class="grp" data-grp="'+esc(k)+'"><span>'+(o?'▾ ':'◂ ')+esc(k)+'</span><span>'+by[k].length+'</span></button>'+(o?by[k].map(function(i){return '<div class="card q"><div class="t" data-edit="'+i.id+'">'+esc(i.title)+'</div><div class="qb"><button class="a" data-act="unlater" data-id="'+i.id+'">להחזיר לרשימה</button><button data-do="'+i.id+'">✓ לא רלוונטי</button></div></div>'}).join(''):'')});
+  return '<div class="hint">דברים ישנים או לא דחופים. לא יזכירו לך אותם, ושום דבר לא נמחק.</div>'+(h||'<div class="empty">אין כאן כלום.</div>')}
+function viewMoreMenu(){
+  if(UI.more)return '<button class="back" data-act="moreback">‹ חזרה</button>'+{areas:viewAreas,projects:function(){return UI.pid?viewProject():viewProjects()},ideas:viewIdeas,settings:viewMore}[UI.more]();
+  return [['projects','פרויקטים'],['areas','לפי תחומים'],['ideas','רעיונות'],['settings','הגדרות וחיבור']].map(function(x){return '<div class="card" data-more="'+x[0]+'"><div class="body"><div class="t">'+x[1]+'</div></div><span>‹</span></div>'}).join('')}
+function syncLine(){return !CFG.u?'לא מחובר':S.pending.length?'מסנכרן...':S.last?'מסונכרן · '+new Date(S.last).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):''}
+
+var TITLES={today:'מה מחכה לי',claude:'קלוד מטפל',later:'אולי בהמשך',done:'מה עשיתי',more:'עוד'};
 function render(){
   var a=document.getElementById('app'),act=document.activeElement,keep=act&&act.id==='cap'?{v:act.value,s:act.selectionStart}:null;
-  var inProj=UI.tab==='projects'&&UI.pid;var t=new Date(),v;
-  v={today:viewToday,areas:viewAreas,projects:inProj?viewProject:viewProjects,ideas:viewIdeas,done:viewDone,more:viewMore}[UI.tab]();
-  var ph=UI.tab==='ideas'?'רעיון חדש...':inProj?'להוסיף לפרויקט...':UI.type==='project'?'שם הפרויקט...':'לכתוב משימה...';
-  var showBar=UI.tab!=='done'&&UI.tab!=='more'&&UI.tab!=='areas';
+  if(!TITLES[UI.tab])UI.tab='today';var inProj=UI.tab==='more'&&UI.more==='projects'&&UI.pid;var t=new Date(),v;
+  v={today:viewHome,claude:viewClaude,later:viewLater,done:viewDone,more:viewMoreMenu}[UI.tab]();
+  var ph=UI.more==='ideas'&&UI.tab==='more'?'רעיון חדש...':inProj?'להוסיף לפרויקט...':'לכתוב או להקליט משהו חדש...';
+  var showBar=UI.tab==='today'||inProj||(UI.tab==='more'&&UI.more==='ideas');
   var oldMain=document.querySelector('main'),sc=oldMain?oldMain.scrollTop:0;
-  a.innerHTML='<header><div class="date">יום '+DAYS[t.getDay()]+', '+t.getDate()+' ב'+MON[t.getMonth()]+'</div><h1>'+(inProj&&byId(UI.pid)?esc(byId(UI.pid).title):TITLES[UI.tab])+'</h1></header><main>'+connHtml()+v+'</main>'
-  +(showBar?'<div class="bar">'+(UI.tab==='today'||UI.tab==='projects'&&!inProj?'<button class="chip'+(UI.type==='project'?' on':'')+'" data-act="toggletype" style="padding:12px 11px">פרויקט</button>':'')+(UI.tab==='today'?'<button class="chip'+(UI.q?' on':'')+'" data-act="toggleq" style="padding:12px 11px">סוף שבוע</button>':'')+'<textarea id="cap" rows="1" placeholder="'+ph+'"></textarea><button class="fab" data-act="mic">🎙</button><button class="fab send" data-act="add">＋</button></div>':'')
-  +'<nav>'+[['today','☀','היום'],['areas','◉','תחומים'],['projects','▤','פרויקטים'],['ideas','✦','רעיונות'],['done','✓','הושלם'],['more','⚙','עוד']].map(function(x){return '<button data-tab="'+x[0]+'" class="'+(UI.tab===x[0]?'on':'')+'"><b>'+x[1]+'</b>'+x[2]+'</button>'}).join('')+'</nav>'
+  a.innerHTML='<header><div class="date">יום '+DAYS[t.getDay()]+', '+t.getDate()+' ב'+MON[t.getMonth()]+'</div><h1>'+(inProj&&byId(UI.pid)?esc(byId(UI.pid).title):TITLES[UI.tab])+(UI.tab==='today'&&waiting().length?' <span class="cnt">'+waiting().length+'</span>':'')+'</h1><div class="sync">'+syncLine()+'</div></header><main>'+connHtml()+v+'</main>'
+  +(showBar?'<div class="bar one"><textarea id="cap" rows="1" placeholder="'+ph+'"></textarea><button class="fab send" data-act="add">＋</button></div>':'')
+  +'<nav>'+[['today','☀','מחכה לי'],['claude','🤖','אצל קלוד'],['later','⏳','בהמשך'],['done','✓','הושלם'],['more','⋯','עוד']].map(function(x){return '<button data-tab="'+x[0]+'" class="'+(UI.tab===x[0]?'on':'')+'"><b>'+x[1]+'</b>'+x[2]+'</button>'}).join('')+'</nav>'
   +(UI.sheet?sheetHtml():'')+(UI.toast?'<div class="toast">'+esc(UI.toast)+'</div>':'');
   document.querySelector('main').scrollTop=sc;
   var c=document.getElementById('cap');if(c&&keep){c.value=keep.v;c.focus();c.setSelectionRange(keep.s,keep.s)}
@@ -273,19 +302,17 @@ function sheetHtml(){
   if(UI.sheet==='queue')return queueHtml();
   var i=byId(UI.sheet);if(!i)return'';
   var ps=S.items.filter(function(x){return x.type==='project'&&x.id!==i.id});
-  return '<div class="sheet-bg" data-act="closesheet"><div class="sheet"><h2>עריכה</h2>'
-  +'<label>מה</label><textarea class="f ft" id="f_title" rows="1">'+esc(i.title)+'</textarea>'
-  +adviseHtml(i)+goHtml(i)+'<button class="btn o" style="width:100%;margin:10px 0 4px;font-size:14px;padding:11px;'+(UI.copied?'background:#1f8a70':'')+'" data-act="copyprompt">'+(UI.copied?'✓ הועתק, עכשיו להדביק בצ׳אט עם קלוד':'📋 העתקת פרומפט לקלוד')+'</button>'
-  +(chatLink(i)?'<a class="btn o" style="display:block;text-decoration:none;text-align:center;margin-bottom:4px" href="'+esc(chatLink(i))+'">'+(chatLink(i).indexOf('claude://')===0?'פתיחת הצ׳אט המקורי (במק בלבד)':'פתיחת הצ׳אט (עובד גם באייפון)')+'</a>':'')
-  +'<textarea class="f" id="f_prompt" readonly onfocus="this.select()" rows="2" style="min-height:48px;font-size:13px;color:#6b6760">'+esc(promptFor(i))+'</textarea>'
-  +'<label>הערות</label><textarea class="f" id="f_notes" rows="10">'+esc(i.notes)+'</textarea>'
-  +'<div class="row2"><div><label>סוג</label><select id="f_type"><option value="task"'+(i.type==='task'?' selected':'')+'>משימה</option><option value="project"'+(i.type==='project'?' selected':'')+'>פרויקט</option><option value="idea"'+(i.type==='idea'?' selected':'')+'>רעיון</option></select></div>'
-  +'<div><label>עד מתי</label><input type="date" id="f_due" value="'+esc(i.due)+'"></div></div>'
-  +'<div class="row2"><div><label>דחיפות</label><select id="f_pri"><option value="1"'+(pri(i)===1?' selected':'')+'>אי אפשר בלי (דחוף)</option><option value="2"'+(pri(i)===2?' selected':'')+'>חשוב</option><option value="3"'+(pri(i)===3?' selected':'')+'>יפה שיהיה</option></select></div>'
-  +'<div><label>כמה זמן</label><select id="f_est">'+[['','לא ידוע'],[5,'5 דק׳'],[15,'15 דק׳'],[30,'חצי שעה'],[60,'שעה'],[120,'שעתיים'],[240,'חצי יום']].map(function(o){return '<option value="'+o[0]+'"'+(String(i.estMin)===String(o[0])?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div></div>'
-  +'<div class="row2"><div><label>תחום</label><select id="f_area"><option value="">ללא</option>'+areas().map(function(a){return '<option'+(a.n===i.area?' selected':'')+'>'+esc(a.n)+'</option>'}).join('')+'</select></div>'
-  +'<div><label>מתי לעשות</label><select id="f_queue"><option value="">כרגיל</option><option value="weekend"'+(i.queue==='weekend'||i.queue==='go'?' selected':'')+'>לתור סוף השבוע</option></select></div></div><div class="row2"><div><label>בתוך פרויקט</label><select id="f_parent"><option value="">ללא</option>'+ps.map(function(p){return '<option value="'+p.id+'"'+(p.id===i.parent?' selected':'')+'>'+esc(p.title)+'</option>'}).join('')+'</select></div></div>'
-  +'<div class="btns"><button class="btn d" data-act="del" data-id="'+i.id+'">מחיקה</button><button class="btn o" data-act="closesheet">ביטול</button><button class="btn" data-act="savesheet" data-id="'+i.id+'">שמירה</button></div></div></div>';
+  var an=answered(i),nt=(i.notes||'').trim(),last=nt.match(/\[הנחיה משושי [^\]]*\] ([^\n]+)/g);
+  var det='<label>שם המשימה</label><textarea class="f ft" id="f_title" rows="1">'+esc(i.title)+'</textarea>'
+   +'<label>כל ההערות</label><textarea class="f" id="f_notes" rows="8">'+esc(i.notes)+'</textarea>'
+   +'<div class="row2"><div><label>עד מתי</label><input type="date" id="f_due" value="'+esc(i.due)+'"></div><div><label>דחיפות</label><select id="f_pri"><option value="1"'+(pri(i)===1?' selected':'')+'>דחוף</option><option value="2"'+(pri(i)===2?' selected':'')+'>חשוב</option><option value="3"'+(pri(i)===3?' selected':'')+'>רגיל</option></select></div></div>'
+   +'<div class="row2"><div><label>סוג</label><select id="f_type">'+[['task','משימה'],['project','פרויקט'],['idea','רעיון']].map(function(o){return '<option value="'+o[0]+'"'+(i.type===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div><div><label>בתוך פרויקט</label><select id="f_parent"><option value="">ללא</option>'+ps.map(function(p){return '<option value="'+p.id+'"'+(p.id===i.parent?' selected':'')+'>'+esc(p.title)+'</option>'}).join('')+'</select></div></div>'
+   +'<div class="btns"><button class="btn d" data-act="del" data-id="'+i.id+'">מחיקה</button><button class="btn" data-act="savesheet" data-id="'+i.id+'">שמירת הפרטים</button></div>';
+  return '<div class="sheet-bg" data-act="closesheet"><div class="sheet"><button class="x" data-act="closesheet" aria-label="סגירה">✕</button><h2 style="padding-inline-end:44px;line-height:1.3">'+esc(i.title)+'</h2>'
+  +(ask(i)?'<div class="ask" style="font-size:16px;margin-bottom:8px">'+esc(ask(i))+'</div>':'')
+  +(i.type==='project'||!isOpen(i)?'':an?'<div class="card" style="display:block;background:#dff3e8"><div class="t">התשובה שלך נשמרה, ומחכה אצל קלוד.</div>'+(last?'<div class="m" style="font-size:14px">'+esc(last[last.length-1].replace(/^\[[^\]]*\] /,''))+'</div>':'')+'<div class="btns" style="margin-top:8px"><button class="btn o" data-act="gocancel">ביטול, להחזיר אליי</button></div></div>'
+   :(/כן או לא\.?$/.test(ask(i))?'<div class="qb" style="margin:4px 0 12px"><button class="a" data-act="quick" data-v="כן">כן</button><button class="a" data-act="quick" data-v="לא">לא</button></div>':'')+'<label>'+(/כן או לא\.?$/.test(ask(i))?'או לכתוב תשובה אחרת':'מה לענות לקלוד')+'</label><textarea class="f" id="f_goins" rows="3" style="min-height:90px" placeholder="למשל: כן, תעשה. או: לא רלוונטי"></textarea><button class="btn" style="width:100%;margin:8px 0;font-size:17px;padding:15px" data-act="rungo">שליחת התשובה</button><div class="qb"><button data-act="sheetdone" data-id="'+i.id+'">✓ טופל</button><button data-act="sheetlater" data-id="'+i.id+'">לא עכשיו</button></div>')
+  +'<details><summary>פרטים ועריכה</summary>'+det+'</details></div></div>';
 }
 function queueHtml(){var q=qList().sort(sortT);
   var h='<div class="sheet-bg" data-act="closesheet"><div class="sheet"><h2>תור סוף השבוע</h2><div class="m" style="margin-bottom:10px;font-size:13px">כל מה שחיכה לסוף השבוע. לבחור מה להפעיל עכשיו ומה נשאר לשבוע הבא, ולסדר דחיפות. שליחה, פרסום ומחיקה לא ירוצו בלי אישור שלך.</div>';
@@ -303,11 +330,16 @@ function freeHtml(){
 
 /* ---------- אירועים ---------- */
 document.addEventListener('click',function(e){
-  var el=e.target.closest('[data-do],[data-edit],[data-tab],[data-act],[data-proj],[data-area],[data-free],[data-ac],[data-ad]');if(!el)return;
+  var el=e.target.closest('[data-do],[data-edit],[data-tab],[data-act],[data-proj],[data-area],[data-free],[data-ac],[data-ad],[data-more],[data-grp]');if(!el)return;
   var d=el.dataset;
   if(d.do){var i=byId(d.do);if(i.status==='done'){upsert({id:i.id,status:'open',doneAt:''})}else{upsert({id:i.id,status:'done',doneAt:new Date().toISOString()});toast('נסגר ✓')}render()}
   else if(d.edit){UI.sheet=d.edit;render()}
-  else if(d.tab){UI.tab=d.tab;if(d.tab!=='projects')UI.pid=null;if(d.tab!=='areas')UI.area=null;UI.type='task';render()}
+  else if(d.tab){UI.tab=d.tab;UI.more=null;UI.pid=null;UI.area=null;UI.open=null;UI.type='task';render();document.querySelector('main').scrollTop=0}
+  else if(d.more){UI.more=d.more;render()}
+  else if(d.grp){UI.open=UI.open===d.grp?null:d.grp;render()}
+  else if(d.act==='moreback'){UI.more=null;UI.pid=null;UI.area=null;render()}
+  else if(d.act==='later'){upsert({id:d.id,queue:'later'});render();toast('עבר ל״בהמשך״')}
+  else if(d.act==='unlater'){upsert({id:d.id,queue:'',needsMe:'true'});render();toast('חזר ל״מחכה לי״')}
   else if(d.proj){UI.pid=d.proj;render()}
   else if(d.area){UI.area=d.area;render()}
   else if(d.act==='backarea'){UI.area=null;render()}
@@ -333,7 +365,11 @@ document.addEventListener('click',function(e){
   else if(d.act==='sendreq'){var rq=document.getElementById('f_req'),rt=rq?rq.value.trim():'';if(!rt){toast('לכתוב קודם מה לסדר');return}
     upsert({id:uid(),type:'task',status:'open',source:'shoshi',title:'בקשה למנהל המשימות: '+rt.split('\n')[0].slice(0,70),notes:rt,priority:'2',area:'כללי: שירות, מזכירות ותמיכה',queue:'go'});rq.value='';render();toast('נשלח למנהל המשימות')}
   else if(d.act==='rungo'){var gi=byId(UI.sheet),gf=document.getElementById('f_goins'),gt=gf?gf.value.trim():'';
-    upsert({id:gi.id,queue:'go',notes:(gi.notes||'')+(gt?'\n[הנחיה משושי '+new Date().toLocaleDateString('he-IL')+'] '+gt:'')});UI.sheet=null;render();toast('נשלח לביצוע. יבוצע כשהמק פתוח')}
+    if(!gt){toast('לכתוב קודם תשובה קצרה');return}
+    upsert({id:gi.id,queue:'go',notes:(gi.notes||'')+(gt?'\n[הנחיה משושי '+new Date().toLocaleDateString('he-IL')+'] '+gt:'')});UI.sheet=null;render();toast('התשובה נשמרה, עבר ל״אצל קלוד״')}
+  else if(d.act==='quick'){document.getElementById('f_goins').value=d.v;document.querySelector('[data-act=rungo]').click()}
+  else if(d.act==='sheetdone'){upsert({id:d.id,status:'done',doneAt:new Date().toISOString(),queue:''});UI.sheet=null;render();toast('נסגר ✓')}
+  else if(d.act==='sheetlater'){upsert({id:d.id,queue:'later'});UI.sheet=null;render();toast('עבר ל״בהמשך״')}
   else if(d.act==='gocancel'){upsert({id:UI.sheet,queue:''});UI.sheet=null;render();toast('בוטל')}
   else if(d.act==='toggletype'){UI.type=UI.type==='project'?'task':'project';render()}
   else if(d.act==='mic'){var c=document.getElementById('cap');c.focus();toast('לחצי על המיקרופון במקלדת ודברי')}
@@ -341,7 +377,7 @@ document.addEventListener('click',function(e){
   else if(d.act==='syncnow'){sync();toast('מסנכרן...')}
   else if(d.act==='addarea'){var A3=areas().map(function(a){return{n:a.n,c:a.c}});A3.push({n:'תחום חדש',c:PAL[A3.length%PAL.length]});setAreas(A3)}
   else if(d.act==='savesheet'){var v=function(x){return document.getElementById(x).value};
-    upsert({id:d.id,title:v('f_title').trim()||'ללא שם',notes:v('f_notes'),type:v('f_type'),due:v('f_due'),priority:v('f_pri'),estMin:v('f_est'),area:v('f_area'),parent:v('f_parent'),queue:(v('f_queue')==='weekend'?(byId(d.id).queue==='go'?'go':'weekend'):''),status:(byId(d.id).status==='inbox'?'open':byId(d.id).status)});UI.sheet=null;render();toast('נשמר')}
+    upsert({id:d.id,title:v('f_title').trim()||'ללא שם',notes:v('f_notes'),type:v('f_type'),due:v('f_due'),priority:v('f_pri'),parent:v('f_parent'),status:(byId(d.id).status==='inbox'?'open':byId(d.id).status)});UI.sheet=null;render();toast('נשמר')}
   else if(d.act==='del'){if(confirm('למחוק? אפשר לשחזר דרך קלוד.')){upsert({id:d.id,status:'dropped'});S.items=S.items.filter(function(x){return x.id!==d.id});UI.sheet=null;save();render()}}
 });
 document.addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.qpri){upsert({id:e.target.dataset.qpri,priority:e.target.value});return}
@@ -354,9 +390,9 @@ function addItem(){
   var c=document.getElementById('cap'),t=c.value.trim();if(!t)return;
   var ttl=t,nts='';
   if(t.indexOf('\n')>-1||t.length>90){var fl=t.split('\n')[0].trim();var m=fl.match(/^(.{20,90}?[.!?։]|.{1,90})(\s|$)/);ttl=(m?m[1]:fl.slice(0,90)).trim();nts=t}
-  var it={id:uid(),title:ttl,notes:nts,status:'inbox',type:'task',source:'shoshi',priority:3};
-  if(UI.tab==='ideas'){it.type='idea';it.status='open'}
-  else if(UI.tab==='projects'&&UI.pid){it.parent=UI.pid;it.status='open'}
+  var it={id:uid(),title:ttl,notes:nts,status:'inbox',type:'task',source:'shoshi',priority:3,needsMe:'true'};
+  if(UI.tab==='more'&&UI.more==='ideas'){it.type='idea';it.status='open'}
+  else if(UI.tab==='more'&&UI.more==='projects'&&UI.pid){it.parent=UI.pid;it.status='open'}
   else if(UI.type==='project'){it.type='project';it.status='open';UI.type='task'}
   if(UI.q){it.queue='weekend';UI.q=false}
   upsert(it);c.value='';render();toast(it.type==='project'?'נוצר פרויקט':'נוסף')
