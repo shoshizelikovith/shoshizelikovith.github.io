@@ -41,18 +41,18 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--purple);outline-of
 .bas{display:grid;gap:14px;margin:26px 0}.ba{display:grid;grid-template-columns:1fr 1fr;border-radius:16px;overflow:hidden;box-shadow:var(--sh)}
 .ba p{margin:0;padding:20px 22px;line-height:1.5}.ba span{display:block;font-weight:800;font-size:15px}
 .now{background:#E7E0D0}.aft{background:#FBF9F3;font-weight:600}.aft span{color:var(--pinkt)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}@media(min-width:900px){.two{margin-inline:-92px}}
 blockquote{margin:30px auto;max-width:640px;text-align:center;font-size:clamp(21px,3vw,26px);font-weight:700;line-height:1.45;color:var(--purple)}blockquote small{display:block;font-size:16px;font-weight:600;color:var(--ink);margin-top:8px}
-.me{display:grid;grid-template-columns:.85fr 1fr;gap:44px;align-items:center}.me img{-webkit-mask-image:linear-gradient(#000 86%,transparent),linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(#000 86%,transparent),linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+.me{display:grid;grid-template-columns:.85fr 1fr;gap:44px;align-items:center}.me img{-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 86%,transparent),linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 9%,#000 86%,transparent),linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
 .offers{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch;margin:28px 0}
 .offer{background:#FBF9F3;border-radius:20px;box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column}.offer>img{width:100%}
 .offer div{padding:24px;display:flex;flex-direction:column;flex:1}.offer h3{font-size:25px}.offer .s{font-weight:600;color:var(--purple);margin:4px 0 12px}
 .offer ul{margin:0 0 20px;padding:0 20px 0 0;line-height:1.5;font-size:18px}.offer li{margin-bottom:8px}.offer li::marker{color:var(--pink)}
 .pr{margin:auto 0 16px;line-height:1.3}.pr strong{font-size:42px;font-weight:800;display:block}.offer .btn{display:block}
 .next{background:#FBF9F3;border-radius:16px;padding:20px 24px;box-shadow:var(--sh)}.next p{margin:0}
-.wa{color:var(--purple);font-weight:700}
+.wa{color:var(--purple);font-weight:700;display:inline-block;padding:10px 8px}
 details{background:#FBF9F3;border-radius:14px;box-shadow:var(--sh);margin-bottom:12px}summary{cursor:pointer;font-weight:700;padding:18px 22px;font-size:20px;list-style:none;display:flex;justify-content:space-between;gap:14px}summary::-webkit-details-marker{display:none}summary:after{content:"+";color:var(--pinkt);font-size:26px;line-height:1}details[open] summary:after{content:"-"}details p{padding:0 22px 20px;margin:0}
-footer{text-align:center;font-size:15px;padding:30px 22px 40px;line-height:1.7}footer a{color:inherit}
+footer{text-align:center;font-size:15px;padding:30px 22px 40px;line-height:1.7}footer a{color:inherit;display:inline-block;padding:12px 4px}
 .bar{display:none}
 @media(max-width:760px){body{font-size:18px}.voices,.two,.me,.offers{grid-template-columns:1fr}.cards{grid-template-columns:1fr;gap:12px}.card{display:flex;gap:16px;padding:18px}.card img{width:50px;height:max-content;margin:0}.me{gap:18px}.me figure{max-width:330px;margin:0 auto!important}.btn{display:block;font-size:19px;padding:17px 18px}.vid small{font-size:12px}.vid div{font-size:15px;gap:7px;inset:0 3% 0 48%}.vid{border-radius:14px}
 .bar{display:block;position:fixed;inset:auto 0 0;padding:9px 16px calc(9px + env(safe-area-inset-bottom));background:rgba(242,238,227,.96);box-shadow:0 -6px 18px rgba(13,18,44,.14);transform:translateY(120%);transition:transform .25s;visibility:hidden}.bar.on{transform:none;visibility:visible}.bar .btn{padding:12px 6px;font-size:17px}footer{padding-bottom:100px}}
@@ -65,7 +65,7 @@ footer{text-align:center;font-size:15px;padding:30px 22px 40px;line-height:1.7}f
 <!-- מקום לסרטון המכירה לרוחב -->
 <div class="vid"><img src="img/shoshi-close.webp" width="900" height="1200" alt="שושי זליקוביץ׳"><div><i aria-hidden="true"></i><span>כמה מילים ממני אלייך</span><small>(כאן ייכנס הסרטון)</small></div></div>
 <a class="btn" href="#join">אני רוצה להתחיל להיות ממגנטת בזוגיות שלי</a>
-<p class="fine">נפתח מיד · מהטלפון או מהמחשב · בקצב שלך</p></div></section>
+<p class="fine">שיעורים מוקלטים · נפתח מיד · בקצב שלך</p></div></section>
 
 <section><div class="w"><h2 class="c">את לא בזוגיות רעה.<br><em>את רק לבד בתוכה</em></h2>
 <div class="voices"><p>״הוא לעולם לא יבין מה מרגש אותי.״</p><p>״אני מרגישה כמו אמא שלו, לא כמו אשתו.״</p><p>״בחוץ יש לי סבלנות לכולם. בבית יוצאת ממני המפלצת.״</p><p>״כבר אין לי כוח להסביר לו.״</p></div>
@@ -101,9 +101,9 @@ footer{text-align:center;font-size:15px;padding:30px 22px 40px;line-height:1.7}f
 
 <section id="join"><div class="x"><h2 class="c">שתי דרכים להתחיל.<br><em>את בוחרת מה מדויק לך</em></h2>
 <div class="offers">
-<article class="offer"><img src="img/p-mag.webp" width="760" height="428" alt="ממגנטת, 4 שבועות, שיעור יומי" loading="lazy"><div><h3>ממגנטת</h3><p class="s">להתחיל בבסיס, ולהחליט בהמשך אם להמשיך</p><ul><li>4 שבועות, 23 שיעורים, שיעור לכל יום</li><li>23 כרטיסי חוקי המשיכה, דפי עבודה ומשימות</li><li>המאמנת הדיגיטלית ל-3 חודשים</li><li>קורס אחד במתנה: ״לכתוב את עצמי לדעת״</li></ul><p class="pr"><strong>2,200 ש״ח</strong>או 10 תשלומים של 220 ש״ח</p><a class="btn" href="https://secure.cardcom.solutions/EA/EA5/F2ByMpW70PproDh7Hhg">אני מתחילה בממגנטת</a></div></article>
+<article class="offer"><img src="img/p-mag.webp" width="760" height="428" alt="ממגנטת, 4 שבועות, שיעור יומי" loading="lazy"><div><h3>ממגנטת</h3><p class="s">להתחיל בבסיס, ולהחליט בהמשך אם להמשיך<br>יודעת בנפרד, בהמשך: 2,700 ש״ח</p><ul><li>4 שבועות, 23 שיעורים, שיעור לכל יום</li><li>23 כרטיסי חוקי המשיכה, דפי עבודה ומשימות</li><li>המאמנת הדיגיטלית ל-3 חודשים</li><li>קורס אחד במתנה: ״לכתוב את עצמי לדעת״</li></ul><p class="pr"><strong>2,200 ש״ח</strong>או 10 תשלומים של 220 ש״ח</p><a class="btn" href="https://secure.cardcom.solutions/EA/EA5/F2ByMpW70PproDh7Hhg">אני מתחילה בממגנטת</a></div></article>
 <article class="offer"><img src="img/p-yod.webp" width="760" height="428" alt="יודעת, 16 שבועות, שיעור שבועי" loading="lazy"><div><h3>המסע השלם · ממגנטת + יודעת</h3><p class="s">ללכת עד הסוף, ברצף אחד</p><ul><li>20 שבועות, 39 שיעורים: 4 שבועות של שיעור יומי, ועוד 16 של שיעור שבועי</li><li>כל מה שיש בממגנטת, ודפי סיכום לשיעורים של יודעת</li><li>המאמנת הדיגיטלית ל-6 חודשים</li><li>שלושה קורסים במתנה: ״לכתוב את עצמי לדעת״, ״הורות, זוגיות, ומה שביניהן״, ״אשה. פרנסה. שפע.״</li></ul><p class="pr"><strong>3,400 ש״ח</strong>או 10 תשלומים של 340 ש״ח</p><a class="btn p" href="https://secure.cardcom.solutions/EA/EA5/VvZTYa029UCqUVFvoUDVuA">אני בוחרת במסע השלם</a></div></article></div>
-<div class="next"><p>בשתי הדרכים יש לך שנה שלמה באתר, והורדה לשמירה אצלך לתמיד.</p><p><b>מה קורה מיד אחרי התשלום?</b> שיעור המבוא של ממגנטת נפתח לך, ואת יכולה להתחיל ממש בעוד כמה דקות.</p></div>
+<div class="next"><p>בשתי הדרכים יש לך שנה שלמה באתר, והורדה לשמירה אצלך לתמיד.</p><p>אפשר בכרטיס אשראי, עד 10 תשלומים. ואם נוח לך, גם בתשלום אחד בהעברה או בביט: כתבי לנו.</p><p><b>מה קורה מיד אחרי התשלום?</b> שיעור המבוא של ממגנטת נפתח לך, ואת יכולה להתחיל ממש בעוד כמה דקות.</p></div>
 <p class="c gap">לא בטוחה מה מדויק לך? בואי נדבר, ונבחר ביחד.<br><a class="wa" href="https://wa.me/972504244200?text=%D7%94%D7%99%20%D7%A9%D7%95%D7%A9%D7%99%2C%20%D7%9C%D7%92%D7%91%D7%99%20%D7%94%D7%A7%D7%95%D7%A8%D7%A1%20%D7%90%D7%A9%D7%94%20%D7%9C%D7%9C%D7%90%20%D7%9E%D7%90%D7%9E%D7%A5">לכתוב לשושי בווטסאפ</a></p></div></section>
 
 <section class="dark"><div class="w c"><h2>שלושה שיעורים לבדוק.<br><em>שבוע להחליט</em></h2>
@@ -112,10 +112,10 @@ footer{text-align:center;font-size:15px;padding:30px 22px 40px;line-height:1.7}f
 <section><div class="w"><h2 class="c">מה שבטח עובר לך בראש עכשיו</h2>
 <details><summary>אני צריכה לשאול את בעלי</summary><p>אם ככה נהוג אצלכם עם הוצאות, ברור, תדברו. אבל את הרצון עצמו את לא צריכה לאשר אצל אף אחד. הוא לא צריך ללמוד איתך או לשתף פעולה כדי שתתחילי. כמה לספר לו? זו בחירה שלך:)</p></details>
 <details><summary>למה אני ולא הוא?</summary><p>כי לא צריך שניים בשביל להתחיל שינוי. לא כי ״הבעיה היא את״, אלא כי זה המקום היחיד שבאמת בשליטתך. מלנסות להזיז אותו קיבלת פטור, תהני מזה:)</p></details>
-<details><summary>אין לי כוח, ואין לי זמן</summary><p>את לא צריכה עוד תנאים כדי להשתנות. להפך, בואי נוריד תנאים. בין עשר לארבעים דקות ביום, ואם פספסת יום, הוא מחכה לך. באמת.</p></details>
+<details><summary>אין לי כוח, ואין לי זמן</summary><p>את לא צריכה עוד תנאים כדי להשתנות. להפך, בואי נוריד תנאים. בממגנטת זה בין עשר לארבעים דקות ביום. ביודעת יש שיעור אחד בשבוע, כשעה וחצי עד שעתיים, מחולק לפרקים. ואם פספסת יום, הוא מחכה לך. באמת.</p></details>
 <details><summary>כבר ניסיתי הכל</summary><p>רוב הדברים שניסית ביקשו ממך לדבר אחרת או להתנהג אחרת. פה מתאמנים על מה שקורה בתוכך לפני שפתחת את הפה: הפחד, הלחץ, הרצון. שם הכל מתחיל.</p></details>
 <details><summary>ואם הוא לא ישתנה?</summary><p>אני לא מבטיחה לך שהוא יהפוך בדיוק למה שדמיינת. אבל את כבר לא נשארת תלויה בשינוי שלו כדי להתחיל לחיות אחרת. את זה אף אחד לא לוקח לך.</p></details>
-<details><summary>יש ליווי אישי?</summary><p>התהליך לא כולל ליווי אישי איתי או עם הצוות, ואין שידורים חיים. יש לך מאמנת דיגיטלית, מבוססת בינה מלאכותית, שבניתי לפי תכני הקורס. חשוב לך ליווי אנושי? דברי איתנו, ונציע לך חבילה משודרגת בתוספת תשלום.</p></details>
+<details><summary>יש ליווי אישי?</summary><p>התהליך לא כולל ליווי אישי איתי או עם הצוות, ואין שידורים חיים. יש לך מאמנת דיגיטלית, מבוססת בינה מלאכותית, שבניתי לפי תכני הקורס. את בוחרת אם השיחה נשמרת (ואז גם אני יכולה לראות אותה) או דיסקרטית לגמרי. חשוב לך ליווי אנושי? דברי איתנו, ונציע לך חבילה משודרגת בתוספת תשלום.</p></details>
 <div class="two gap"><img class="shot" src="img/t/t81.webp" width="760" height="1283" alt="עדות: בעלי לא תמך, והיום הוא רואה את השינוי" loading="lazy"><div style="display:grid;gap:22px"><img class="shot" src="img/t/t08.webp" width="760" height="324" alt="עדות: בעלי הרגיש שינוי בלי שסיפרתי לו" loading="lazy"><img class="shot" src="img/t/t85.webp" width="760" height="946" alt="עדות: ערב פסח הכי רגוע שעברתי" loading="lazy"></div></div></div></section>
 
 <section><div class="w c"><h2>הגיע הזמן שלך<br><em>לנוח מהמאמץ</em></h2>
@@ -124,6 +124,6 @@ footer{text-align:center;font-size:15px;padding:30px 22px 40px;line-height:1.7}f
 <p>בעזרת השם, נתחיל.<br><b>אני מחכה לך בפנים♥</b><br>שושי</p>
 <a class="btn" href="#join">אני בוחרת את הדרך שלי ומתחילה</a></div></section></main>
 <footer><b>שושי זליקוביץ׳ · אשה ללא מאמץ</b><br><a href="https://shoshizelikovith.com/isha/accessibility/">הצהרת נגישות</a> · <a href="https://shoshizelikovith.com/isha/terms/">תקנון ומדיניות פרטיות</a></footer>
-<div class="bar" id="bar"><a class="btn" href="#join">להצטרפות · 10 תשלומים של 220 ש״ח</a></div>
+<div class="bar" id="bar"><a class="btn" href="#join">ממגנטת · 2,200 ש״ח, עד 10 תשלומים</a></div>
 <script>(function(){var b=document.getElementById('bar'),w=document.getElementById('what'),j=document.getElementById('join');function f(){var r=j.getBoundingClientRect();b.classList.toggle('on',w.getBoundingClientRect().top<0&&!(r.top<innerHeight*.7&&r.bottom>innerHeight*.3))}addEventListener('scroll',f,{passive:true});f()})()</script>
 </body></html>
