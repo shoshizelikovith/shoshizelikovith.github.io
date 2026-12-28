@@ -110,6 +110,7 @@ export const TES = {
   levelSettingsHint: 'Puedes cambiarlo en cualquier momento, todas las veces que quieras.',
   levelUpBanner: 'Ya llenaste un logro clave y un plan de acción. ¿Tal vez llegó el momento de la práctica de planificación?',
   levelUpCta: 'Pasar a la siguiente etapa',
+  levelUpFull: 'Ya tienes un logro clave y un plan de acción. Cuando quieras observar una sola acción clave, puedes pasar a la práctica completa.',
   weekNoteReminder: 'Todavía no llenaste la nota de metas de la semana. Vale la pena: le da dirección a todos los días, y al final de la semana vas a tener algo concreto sobre qué reflexionar.',
   weekNoteCta: 'Ir a la nota de metas',
   closeYesterday: (d) => `El ${d} todavía está abierto. Puedes cerrarlo hasta la medianoche.`,

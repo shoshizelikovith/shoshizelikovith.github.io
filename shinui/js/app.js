@@ -810,9 +810,10 @@ function wireOrb(tries = 0) {
 // במחזור 2-3: כרטיס ״איפה אני במסע״, כל השבועות, הבסיס, והמסלול המלא (מקופל). ״משוב מאוריה״ נשאר בתוך כל שלב.
 // לכל השאר: הבסיס כמו קודם, ולמי שעוד לא אישרה - שורה על מה ייפתח לה וכפתור למכתב (מוצג רק כשאוריה זמינה לה, כמו העיגול)
 function renderJourney(tab = 'journey') {
-  if (c2()) { // 13.12 (שושי): ״לראות את כל המסלול״ - כרטיס ״איפה אני״, ומתחתיו כל 25 השבועות בסדר עולה, כל אחד עם השלבים שלו. בלי גוש ״הבסיס שלי״ נפרד
+  if (c2()) { // 13.12 (שושי): ״לראות את כל המסלול״ - כרטיס ״איפה אני״, ומתחתיו כל 25 השבועות בסדר עולה, כל אחד עם השלבים שלו. בלי גוש ״הבסיס שלי״ נפרד. 28.12 (שושי): במחזור 3 (מועדון ובוגרות שאישרו) ״הבסיס שלי״ חוזר, קבוע בראש הלשונית ופתוח תמיד. מחזור 2 בלי שינוי
     const cur = curWeek();
     shell(`${hd(cur ? T.c2.youAreIn(cur) : T.c2.notStarted, T.jy.title, 'journey')}
+      ${c3() ? `<section class="jybase" id="mybase" aria-labelledby="mybt"><h2 class="jyh" id="mybt">${esc(T.baseTitle)}</h2>${baseHtml()}</section>` : ''}
       ${jyWhere()}
       ${cur >= 3 && cur <= 5 && !wkOpen(6) ? `<a class="btn2" href="#/morning">${esc(T.c3.mCta)}</a>` : ''}
       <p class="hint">${esc(c3() ? T.c3s.weeksIntro : T.c2.weeksIntro)}</p>
@@ -1305,14 +1306,14 @@ function futCard(m) {
 function renderVisFirst() {
   const G = T.fut;
   shell(`${hd(T.weekNum(2), G.lockTitle, 'journey')}${card(`<p class="it">${esc(G.lockText)}</p>`, 'flat')}
-    <a class="btn" href="#/vis">${esc(G.toVis)}</a><button type="button" class="btn2" id="heard">${esc(G.heardBtn)}</button><a class="btn2" href="#/weeks/2">${esc(T.c2.toWeek(2))}</a>`, 'base');
+    <a class="btn" href="#/vis">${esc(G.toVis)}</a><button type="button" class="btn2" id="heard">${esc(G.heardBtn)}</button>${c3() ? `<a class="btn2" href="#/base">${T.backBase}</a>` : `<a class="btn2" href="#/weeks/2">${esc(T.c2.toWeek(2))}</a>`}`, 'base');
   $('#heard').addEventListener('click', () => { const v = JSON.parse(JSON.stringify(ST('vis'))); v.heard_at = v.heard_at || new Date().toISOString(); v.heard_self = true; api.saveStep('vis', v); render(); });
 }
 function areaCard(m) {
   const G = T.c3; const a = m.c2a;
   const top = `<div class="ct">${T.futureArea}</div>${inp('future_area', m.future_area, T.futureAreaPh)}
     <p class="q">${esc(G.areaWhy)}</p>${ta('c2a.why', a.why, T.writeHere, 3)}<p class="hint">${esc(G.areaNote)}</p>${fbSlot('st5')}`;
-  if (!wkOpen(4) && !(c3() && filled(m.future_specific))) return card(top + `<p class="hint c3later">${esc(G.specLater(4))}</p>`); // מחזור 3: מי שכבר כתבה תמונה ספציפית רואה אותה
+  if (!wkOpen(4) && !c3()) return card(top + `<p class="hint c3later">${esc(G.specLater(4))}</p>`); // מחזור 3: פתוח תמיד, כמו כל הבסיס (28.12)
   const fld = (k) => { const [t, sub, qs] = G.spec[k]; return `<p class="q c3sp">${esc(t)}</p>${sub ? `<p class="hint">${esc(sub)}</p>` : ''}${qList(qs)}${ta('c2a.' + k, a[k], T.writeHere, k === 'sign' ? 2 : 5)}`; };
   return card(top) + card(`<div class="ct">${T.futureSpecific}</div><p class="hint">${esc(G.specIntro)}</p>${a.from_old ? `<p class="hint c3later">${esc(T.fut.areaCopied)}</p>` : ''}
     <p class="q c3sp">${esc(G.month)}</p>${inp('c2a.month', a.month, G.monthPh)}
@@ -2766,24 +2767,26 @@ const lessonLinks = (part) => {
     ${L.workbook ? `<a class="clip" href="${esc(L.workbook)}" target="_blank" rel="noopener"><i></i>${T.workbookLink}</a>` : ''}</div>`;
 };
 function baseHtml() {
-  const parts = [['future', c2() ? futDone() && (!wkOpen(4) || areaDone()) : futureDone()], ['achievement', hasAchievement()], ['plan', hasPlan()], ['channels', channelsDone()]];
+  const parts = [['future', c2() && !c3() ? futDone() && (!wkOpen(4) || areaDone()) : futureDone()], ['achievement', hasAchievement()], ['plan', hasPlan()], ['channels', channelsDone()]];
   const lockW = (k) => (c2() && WEEK_OF[k] && !wkOpen(WEEK_OF[k]) && !(c3() && C3_FREE.includes(k)) ? WEEK_OF[k] : 0); // מחזור 2: חלק שהשבוע שלו עוד לא נפתח (במחזור 3 הבסיס פתוח)
   const missing = parts.filter(([k, ok]) => !ok && !lockW(k));
   const f = F();
   const habits = (f.plan_habits || []).filter((h) => filled(h.text)); const once = (f.plan_once || []).filter((h) => filled(h.text));
   return `${missing.length === 1 ? `<div class="banner"><b>${T.missingOneTitle}</b>${T.baseMissingOne(T.baseParts[missing[0][0]])}</div>` : missing.length ? `<div class="banner">${T.baseMissingMany}</div>` : parts.some(([k]) => lockW(k)) ? '' : `<div class="banner soft">${T.baseFull}</div>`}
-    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k === 'future' ? 'journey' : k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}${lockW(k) && !ok ? `<small class="c2sub">${esc(T.c2.trackLater(lockW(k)))}</small>` : ''}</span><i role="img" class="${ok ? 'ok' : lockW(k) ? 'c2lk' : 'no'}" aria-label="${ok ? T.partFull : lockW(k) ? esc(T.c2.trackLater(lockW(k))) : T.partMissing}"></i></a>`).join(''))}
+    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k === 'future' ? 'journey' : k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}${lockW(k) && !ok ? `<small class="c2sub">${esc(T.c2.trackLater(lockW(k)))}</small>` : ''}</span><i role="img" class="${ok ? 'ok' : lockW(k) ? 'c2lk' : 'no'}" aria-label="${ok ? T.partFull : lockW(k) ? esc(T.c2.trackLater(lockW(k))) : T.partMissing}"></i></a>`).join('') + (c3() ? `<a class="check" href="#/base/key"><img class="ct-ico" src="img/icons/open.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.kbLabel}${filled(f.key_action_base) ? '' : `<small class="c2sub">${esc(T.optional)}</small>`}</span><i role="img" class="${filled(f.key_action_base) ? 'ok' : 'no'}" aria-label="${filled(f.key_action_base) ? T.partFull : T.partMissing}"></i></a>` : ''))}
+    ${c3() && hasBase() && levelOf() !== 'full' ? `<div class="banner soft">${goalsMode() ? T.levelUpFull : T.levelUpBanner} <a class="lnk" href="#/settings">${T.levelUpCta}</a></div>` : ''}
     ${hasAchievement() ? card(`<div class="ct">${T.achievementLabel}</div><p class="ach">${achLine(f.achievement, f.achievement_date)}</p>
       <div class="chips" style="margin-top:10px">${Object.entries(T.achievementChecks).map(([k, v]) => `<button type="button" disabled class="${(f.achievement_checks || {})[k] ? 'on' : ''}">${v}</button>`).join('')}</div>
       <a class="lnk" href="#/base/achievement">${T.edit}</a>`) : ''}
-    ${c2() ? c3BaseCard() : ''}
+    ${c2() && !c3() ? c3BaseCard() : ''}
     ${hasPlan() ? card(`<div class="ct">${T.basePlanTitle}</div>
       ${habits.map((h) => `<p class="it">${esc([h.text, h.amount, h.freq && h.freq + ' ' + T.times, h.days].filter(Boolean).join(' · '))}</p>`).join('')}
       ${once.map((h) => `<p class="it">${esc([h.date && shortDate(h.date), h.text].filter(Boolean).join(' · '))}</p>`).join('')}
       <a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}
-    ${filled(f.key_action_base) && levelOf() === 'full' ? card(`<div class="ct">${T.kbLabel}</div><p class="ach">${esc(f.key_action_base)}</p><a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}`;
+    ${filled(f.key_action_base) && (c3() || levelOf() === 'full') ? card(`<div class="ct">${T.kbLabel}</div><p class="ach">${esc(f.key_action_base)}</p><a class="lnk" href="#/base/plan">${T.edit}</a>`) : ''}`;
 }
 function renderBasePart(part) {
+  let toKey = part === 'key' && c3(); if (toKey) part = 'plan'; // 28.12: שורת ״פעולת המפתח שלי״ בבסיס של מחזור 3 פותחת את תוכנית הפעולה ישר בכרטיס שלה
   const m = JSON.parse(JSON.stringify(F()));
   ['plan_once', 'plan_habits', 'plan_support'].forEach((k) => { if (!m[k] || !m[k].length) m[k] = [{}]; });
   m.channels = m.channels || {}; m.achievement_checks = m.achievement_checks || {};
@@ -2824,7 +2827,7 @@ function renderBasePart(part) {
         + card(`<div class="ct">${T.planOnce}</div>${rowsOf('plan_once', (h, i) => `<div class="row3" style="grid-template-columns:2fr 1fr">${inp(`plan_once.${i}.text`, h.text, T.onceText)}${inp(`plan_once.${i}.date`, h.date, '', 'date')}</div>`)}`)
         + card(`<div class="ct">${T.planSupport}</div>${rowsOf('plan_support', (h, i) => inp(`plan_support.${i}.text`, h.text, T.onceText))}`)
         // פעולת המפתח נלמדת רק משיעור 15: הכרטיס מוצג רק ביומן המלא (שושי 30.11). מה שכבר נבחר נשמר
-        + (levelOf() !== 'full' && !(c2() && wkOpen(15)) ? '' : (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
+        + (levelOf() !== 'full' && !(c2() && (c3() || wkOpen(15))) ? '' : (() => { const opts = planActs(m); const cur = String(m.key_action_base || '').trim();
           return card(`<div class="ct">${T.kbTitle}</div><p class="hint">${opts.length ? T.kbHint : T.kbEmpty}</p>
             ${opts.length ? `<div class="chips kopts" id="kbopts">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" class="${o === cur ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
             ${inp('key_action_base', opts.includes(cur) ? '' : cur, T.kbOwnPh, 'text', 'id="kbown"')}`, 'kbcard', 'kb'); })()) + (c2p ? keyCheckCard(m) : '')
@@ -2834,6 +2837,7 @@ function renderBasePart(part) {
         <div class="row3" style="grid-template-columns:1fr 3fr">${inp(`channels.${k}.score`, (m.channels[k] || {}).score, '1-10', 'number', 'min="1" max="10" inputmode="numeric"')}${inp(`channels.${k}.note`, (m.channels[k] || {}).note, T.channelNotePh)}</div>`)).join('') + (c2ch ? chanMoreCard(m) : '') + lessonLinks('channels');
     shell(`${hd(T.baseTitle, T.baseParts[part] || '', ['future', 'achievement', 'plan', 'channels'].includes(part) ? (part === 'future' ? 'journey' : part) : '')}${body}${fbSlot({ future: 'st3', achievement: 'st13', plan: 'st15', channels: 'st16' }[part])}
       <button class="btn" id="done">${T.saveBase}</button><a class="btn2" href="#/base">${T.backBase}</a>`, 'base');
+    if (toKey) { toKey = false; $('[data-req="kb"]')?.scrollIntoView({ block: 'start' }); }
     const flushNow = bindForm(m, save);
     $('#c5cal')?.addEventListener('click', () => { flushNow(); icsDownload(m.achievement_date, m.achievement); });
     $('#kcchk')?.addEventListener('click', (e) => { const b = e.target.closest('[data-kc]'); if (!b) return; const k = b.dataset.kc; m.c2k.checks[k] = !m.c2k.checks[k]; b.classList.toggle('on', !!m.c2k.checks[k]); b.setAttribute('aria-pressed', !!m.c2k.checks[k]); save(m); });
