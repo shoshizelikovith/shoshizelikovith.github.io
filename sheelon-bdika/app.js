@@ -1,6 +1,6 @@
 {
 /* כל תשובה נשמרת תוך כדי כתיבה, גם בלי ללחוץ על שליחה. */
-const API="https://djhhymscemqcpkjukddi.supabase.co/rest/v1/rpc/save_answers",KEY="sb_publishable_MVB0PO_Zr4kxb3Wda7ZbUQ_MnmKxaVC",COUPON="[הקוד יופיע כאן]",STORE="sheelon20";
+const API="https://djhhymscemqcpkjukddi.supabase.co/rest/v1/rpc/save_answers",KEY="sb_publishable_MVB0PO_Zr4kxb3Wda7ZbUQ_MnmKxaVC",STORE="sheelon20";
 const CARE=/אלימות|אלים |מרביץ|מכה אותי|הרביץ|מפחדת ממנו|פוחדת ממנו|מאיים|איים עלי|לא רוצה לחיות|לפגוע בעצמי|להתאבד|רוצה למות/;
 const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let old={};try{old=JSON.parse(localStorage.getItem(STORE))||{}}catch(e){}
@@ -68,8 +68,8 @@ function done(){
   if(care)P("כתבת לי דברים שחשוב לי שלא תישארי איתם לבד. אני לא יכולה לסייע בזה דרך השאלון, וחשוב מאד שתפני לאיש מקצוע לעזרה.");
   const c=el("div","coupon"),m=el("img");m.src="img/magnetit-logo.webp";m.width=640;m.height=320;m.alt="מגנטית";
   c.append(m,el("h3","","הקורס ״מגנטית״, ממש במתנה, במקום לשלם 87 ש״ח"));
-  if(!care)c.append(el("p","","תתחילי באבחון. כשתסיימי אותו תקבלי פרטים על ״מגנטית״, ותוכלי ישר לעבור אליה."));
-  c.append(el("p","","זה הקוד שלך:"),el("b","",COUPON||"הקוד יופיע כאן"),el("p","","הקוד יישלח לך גם למייל."));
+  c.append(el("p","","הגישה לקורס בדרך אלייך למייל, תוך כמה דקות. בלי תשלום ובלי קוד. לא רואה אותה? תציצי גם בקידומי מכירות ובספאם."));
+  if(!care)c.append(el("p","","ובינתיים, תתחילי באבחון, הוא יגלה לך מה סגנון המאמץ שלך בזוגיות. (בסוף האבחון יש הצעה לקנות את ״מגנטית״. את לא צריכה, היא כבר שלך:)"));
   if(!care){const d=el("a","btn","להתחיל באבחון");d.href="https://shoshizelikovith.com/diagnosis/?utm_source=sheelon";d.target="_blank";d.rel="noopener";c.append(d)}
   s.append(c);
   if(a.in20!=="no")P("לגבי קבוצת המיקוד לפעילות החדשה שלי (20 נשים בלבד): בימים הקרובים תקבלי תשובה, ואם נכנסת, גם קישור כניסה. אז שימי עין על המייל ועל הווטסאפ, שלא תפספסי כלום.");
