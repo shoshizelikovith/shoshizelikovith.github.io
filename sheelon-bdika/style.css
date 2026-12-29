@@ -47,3 +47,5 @@ label.l{display:block;font-weight:700;margin-bottom:6px}
 .terms{width:min(740px,100% - 40px);margin:24px auto 60px}.terms img{height:74px;width:auto}.terms h1{font-size:38px;margin-top:16px}.terms li{margin-bottom:12px}
 @media(max-width:760px){body{font-size:18px}.top img{height:60px}.top{padding-top:10px}.hero{grid-template-columns:1fr;gap:4px;padding-bottom:36px}.hero .face{order:-1;width:min(250px,66%);margin:0 auto -14px}.hero h1{font-size:44px;margin-bottom:12px}.hero p{font-size:20px}.gifts{grid-template-columns:1fr}.btn{width:100%}.art{width:120px}.scale{grid-template-columns:repeat(5,1fr)}.sec{padding:40px 0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.trust{text-align:center;max-width:560px;margin:30px auto 0}

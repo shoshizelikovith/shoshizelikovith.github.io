@@ -25,6 +25,9 @@ function ask(title,text,yes,no){const o=box.querySelector(".more");if(o)o.remove
 function mailFix(m){let [u,d]=m.toLowerCase().split("@");if(!d)return"";const T={"gmail.co":"gmail.com","gmail.con":"gmail.com","gmail.cm":"gmail.com","gmail.om":"gmail.com","gmail.comm":"gmail.com","gmail.co.il":"gmail.com","gmail.net":"gmail.com","walla.com":"walla.co.il","walla.co":"walla.co.il","hotmail.co":"hotmail.com","hotmail.con":"hotmail.com","outlook.con":"outlook.com","yahoo.con":"yahoo.com"};
   let f=T[d]||d.replace(/^(gmial|gamil|gmai|gmal|gnail|gmaill|gimail|gmali|jmail)\./,"gmail.").replace(/^(hotmial|hotmal|hotmai|hormail)\./,"hotmail.").replace(/^(yaho|yahho)\./,"yahoo.");f=T[f]||f;return f!==d?u+"@"+f:""}
 function next(){i++;save();show()}
+/* כמעט אין מילים בשאלות הפתוחות: מזמינים להוסיף. שלחה בכל זאת? המתנה מחכה לאישור בדשבורד. */
+const open_=()=>list().filter(q=>q.more),words=q=>(a[q.id]||"").match(/[א-תa-z]{2,}/gi)||[];
+const thin=()=>{const L=open_(),t=L.map(q=>a[q.id]||"").join(" ");return !CARE.test(t)&&new Set(L.flatMap(words)).size<4*L.length};
 function field(l,id,o={}){const w=el("div"),b=el("label","l",l),n=el("input","in");b.htmlFor=n.id="f-"+id;n.value=a[id]||"";n.type=o.type||"text";if(o.mode)n.inputMode=o.mode;if(o.ac)n.autocomplete=o.ac;if(o.ph)n.placeholder=o.ph;if(o.ltr)n.dir="ltr";n.oninput=()=>a[id]=n.value.trim();w.append(b,n);return w}
 function show(){
   const L=list();if(i>=L.length)return done();
@@ -56,6 +59,7 @@ function show(){
   if(!auto||a[q.id]){const b=el("button","btn",q.type==="contact"?"לשלוח ולקבל את המתנה":q.btn||(q.optional?"להמשיך (אפשר גם לדלג)":"להמשיך"));b.id="next";b.onclick=()=>{const r=ok();if(r!==true)return err(r);
       const v=typeof a[q.id]==="string"?a[q.id]:"";
       if(q.more&&v.length<LONG&&!CARE.test(v)&&!asked.has(q.id)){asked.add(q.id);return ask("אני רוצה לשמוע עוד ♥",q.more+" אפילו 2-3 שורות.",["אוסיף עוד קצת",()=>{const t=box.querySelector("textarea");t.focus();t.setSelectionRange(t.value.length,t.value.length)}],["זה מה שיש לי כרגע, להמשיך",next])}
+      if(q.type==="contact"){a.thin=thin();if(a.thin&&!asked.has("thin")){asked.add("thin");return ask("רגע לפני שאת שולחת ♥","כתבת לי ממש בקצרה. את הקורס אני נותנת לך מכל הלב, ואשמח שגם את תספרי לי קצת יותר, מהלב. ככה גם לך יהיה יותר ברור מה את צריכה.",["לחזור ולהוסיף",()=>{asked.delete("thin");i=list().indexOf(open_().sort((x,y)=>words(x).length-words(y).length)[0]);show()}],["לשלוח ככה",()=>b.onclick()])}}
       const f=q.type==="contact"&&mailFix(a.email);if(f&&!asked.has(a.email)){asked.add(a.email);return ask("רק מוודאת איתך את המייל",`כתבת ${a.email}. אולי התכוונת ל-${f}?`,["כן, לתקן ולשלוח",()=>{a.email=box.querySelector("#f-email").value=f;next()}],["לא, המייל שכתבתי נכון",next])}
       next()};s.append(b)}
   box.replaceChildren(s);scrollTo(0,0);h.focus({preventScroll:true})}
@@ -68,7 +72,7 @@ function done(){
   if(care)P("כתבת לי דברים שחשוב לי שלא תישארי איתם לבד. אני לא יכולה לסייע בזה דרך השאלון, וחשוב מאד שתפני לאיש מקצוע לעזרה.");
   const c=el("div","coupon"),m=el("img");m.src="img/magnetit-logo.webp";m.width=640;m.height=320;m.alt="מגנטית";
   c.append(m,el("h3","","הקורס ״מגנטית״, ממש במתנה, במקום לשלם 87 ש״ח"));
-  c.append(el("p","","הגישה לקורס בדרך אלייך למייל, תוך כמה דקות. בלי תשלום ובלי קוד. לא רואה אותה? תציצי גם בקידומי מכירות ובספאם."));
+  c.append(el("p","",a.thin?"אנחנו נקרא את מה שכתבת, ונשלח לך את הגישה לקורס למייל. בלי תשלום ובלי קוד.":"הגישה לקורס בדרך אלייך למייל, תוך כמה דקות. בלי תשלום ובלי קוד. לא רואה אותה? תציצי גם בקידומי מכירות ובספאם."));
   if(!care)c.append(el("p","","ובינתיים, תתחילי באבחון, הוא יגלה לך מה סגנון המאמץ שלך בזוגיות. (בסוף האבחון יש הצעה לקנות את ״מגנטית״. את לא צריכה, היא כבר שלך:)"));
   if(!care){const d=el("a","btn","להתחיל באבחון");d.href="https://shoshizelikovith.com/diagnosis/?utm_source=sheelon";d.target="_blank";d.rel="noopener";c.append(d)}
   s.append(c);
