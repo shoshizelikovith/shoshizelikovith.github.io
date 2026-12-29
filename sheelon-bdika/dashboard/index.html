@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<title>הדשבורד של השאלון</title>
+<meta name="claude:search" content="דשבורד בעברית לתשובות של שאלון: תמונת מצב, בחירת 20 משתתפות, סיפורי בוגרות, תרשים לכל שאלה, רשימות והגרלה. נתוני הדגמה.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.svg">
+<style>
+@font-face{font-family:"Assistant";font-weight:200 800;src:url("fonts/assistant-hebrew.woff2") format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:"Assistant";font-weight:200 800;src:url("fonts/assistant-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+2011-206F,U+2190-2193,U+2212,U+2665}
+:root{color-scheme:light;--navy:#0D122C;--pink:#DF1767;--purple:#A62F7D;--orange:#F36E21;--cream:#F2EEE3;--card:#F9F7F0;--track:#E6E0D2;--sh:0 1px 0 rgba(13,18,44,.06),0 14px 26px -18px rgba(13,18,44,.5)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--cream);color:var(--navy);font:17px/1.5 "Assistant",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+header{background:var(--cream);position:sticky;top:0;z-index:3;box-shadow:0 10px 18px -18px rgba(13,18,44,.7)}
+.w{width:min(1180px,100% - 32px);margin-inline:auto}.hd{display:flex;align-items:center;gap:18px;padding:10px 0 2px}.hd img{height:54px;width:auto}.hd h1{font-size:25px;font-weight:800;line-height:1.1}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.tabs button{flex:none;border:0;background:none;min-height:46px;padding:8px 14px;font-weight:700;cursor:pointer;border-bottom:4px solid transparent}.tabs [aria-selected=true]{color:var(--pink);border-color:var(--pink)}
+.demo{background:var(--navy);color:var(--cream);text-align:center;padding:6px 14px;font-size:15px}
+main{padding:22px 0 60px}.card{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:20px;margin-bottom:18px}h2{font-size:23px;line-height:1.2;font-weight:800;margin-bottom:6px}.sub{font-size:16px;margin-bottom:14px}
+.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}.kpi .card{margin:0;padding:16px}.kpi b{display:block;font-size:44px;line-height:1;font-weight:800;color:var(--pink);margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.two .card{margin:0}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-bottom:11px;align-items:center}.bar span{grid-column:1/-1}.bar i{height:12px;border-radius:8px;background:var(--track);overflow:hidden}.bar i::before{content:"";display:block;height:100%;width:var(--p);background:var(--purple);border-radius:8px}.bar.top i::before{background:var(--pink)}.bar b{font-size:15px;min-width:82px;text-align:left}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}.pill,.btn{border:2px solid var(--purple);background:none;border-radius:12px;min-height:44px;padding:6px 16px;font-weight:700;cursor:pointer;color:var(--purple)}.pill[aria-pressed=true]{background:var(--purple);color:#fff}.btn.p{background:var(--pink);border-color:var(--pink);color:#fff}
+select,input[type=search]{min-height:44px;border:2px solid var(--track);border-radius:12px;background:#fff;padding:6px 12px;max-width:100%;font-size:16px}
+.wm{display:grid;grid-template-columns:44px 1fr auto;gap:4px 14px;align-items:start}.wm input{width:28px;height:28px;accent-color:var(--pink);margin:2px 0 0}.wm h3{font-size:21px;line-height:1.3}.sc{font-size:30px;font-weight:800;color:var(--pink);line-height:1;text-align:center}.sc small{display:block;font-size:13px;font-weight:600;color:var(--navy);margin-top:3px}
+.tag{display:inline-block;border-radius:8px;padding:1px 10px;font-size:15px;font-weight:700;background:var(--track);margin-inline-end:5px}.tag.g{background:var(--purple);color:#fff}.tag.o{background:var(--orange);color:var(--navy)}
+.say{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.say em{font-style:normal;font-weight:700;color:var(--purple);display:block;font-size:15px}
+.lnk{border:0;background:none;padding:0;min-height:36px;color:var(--purple);font-weight:700;text-decoration:underline;cursor:pointer}.big{font-size:20px;line-height:1.5}
+dialog{border:0;border-radius:22px;background:var(--cream);color:inherit;width:min(620px,calc(100% - 24px));max-height:88vh;padding:22px;overflow:auto}dialog::backdrop{background:rgba(13,18,44,.5)}
+.toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--navy);color:var(--cream);border-radius:12px;padding:10px 20px;z-index:9}
+@media(max-width:760px){.kpi{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.kpi b{font-size:36px}.hd img{height:44px}.hd h1{font-size:21px}.wm{grid-template-columns:36px 1fr auto;gap:4px 8px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<div class="demo" id="bar">תצוגה עם נתונים מומצאים. אין פה אף תשובה אמיתית.</div>
+<header><div class="w"><div class="hd"><img src="img/brand-logo.webp" width="748" height="549" alt="להיות אשה ללא מאמץ"><h1>הדשבורד של השאלון</h1></div><div class="tabs" role="tablist" id="tabs"></div></div></header>
+<main class="w" id="m"></main>
+<dialog id="d"></dialog>
+<script src="questions.js"></script>
+<script src="demo.js"></script>
+
+<script>
+{
+const Q=QUESTIONS,by=Object.fromEntries(Q.map(q=>[q.id,q])),$=s=>document.querySelector(s);
+const CARE=/אלימות|אלים |מרביץ|מכה אותי|הרביץ|מפחדת ממנו|פוחדת ממנו|מאיים|איים עלי|לא רוצה לחיות|לפגוע בעצמי|להתאבד|רוצה למות/;
+const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;k.flat(9).forEach(x=>x!=null&&x!==false&&e.append(x));return e};
+const btn=(c,t,f)=>{const b=el("button",c,t);b.type="button";b.onclick=f;return b};
+const grad=p=>p.a.studied==="grad"||p.a.studied==="part",care=p=>CARE.test(Object.values(p.a).flat().join(" "));
+const lab=(id,v)=>(by[id].opts.find(o=>o[0]===v)||[,v])[1],pc=(n,b)=>b?Math.round(100*n/b):0;
+let P=DEMO,done=P.filter(p=>p.done),live=false,seen="",tab="over",who="all",openQ="want",find="",story="all",winner=null;
+const toast=t=>{const x=el("div","toast",t);x.setAttribute("role","status");document.body.append(x);setTimeout(()=>x.remove(),2200)};
+const copy=t=>t?navigator.clipboard.writeText(t).then(()=>toast("הועתק"),()=>toast("ההעתקה לא הצליחה")):toast("הרשימה ריקה");
+const bar=(t,n,b,max,top)=>{const i=el("i");i.style.setProperty("--p",(max?100*n/max:0)+"%");return el("div","bar"+(top?" top":""),el("span","",t),i,el("b","",`${n} (${pc(n,b)}%)`))};
+function count(id){const q=by[id],r=P.filter(p=>[].concat(p.a[id]??[]).length);const o=q.type==="scale"?[...Array(10)].map((_,i)=>[i+1,String(i+1)]):q.opts;
+  const rows=o.map(([v,t])=>[t,r.filter(p=>[].concat(p.a[id]).includes(v)).length]);if(q.type==="many")rows.sort((a,b)=>b[1]-a[1]);return{rows,base:r.length}}
+function chart(id,title,lim){const c=count(id),mx=Math.max(...c.rows.map(r=>r[1]));return el("section","card",el("h2","",title||by[id].title),el("p","sub",`${c.base} ענו`),(lim?c.rows.slice(0,lim):c.rows).map(r=>bar(r[0],r[1],c.base,mx,r[1]===mx&&mx>0)))}
+const len=(p,k)=>Math.min(1,(p.a[k]||"").length/90);
+function score(p){const g=grad(p),k=g?["g_before","g_moment","why"]:["want","moment","why"],d=k.reduce((s,x)=>s+len(p,x),0)/3;
+  let s=p.a.in20==="yes"?35:15;s+=45*d;s+=g?10:2*(p.a.pain||0)*.7+({yy:6,always:6,y:4,m:2}[p.a.wait]||0);return Math.round(Math.min(100,s))}
+const cand=()=>done.filter(p=>p.a.in20&&p.a.in20!=="no"&&Number(p.a.years)>=1&&!care(p)).map(p=>({p,s:score(p)})).sort((a,b)=>b.s-a.s);
+const badge=p=>el("span","tag"+(grad(p)?" g":""),grad(p)?"בוגרת":"חדשה");
+const say=(id,p,t)=>p.a[id]&&el("p","say",el("em","",t||by[id].title),p.a[id]);
+function person(p){const d=$("#d");d.replaceChildren(el("div","ctl",el("h2","",p.a.name||"עוד בלי שם"),badge(p),btn("btn","סגירה",()=>d.close())),el("p","sub",[p.a.phone,p.a.email].filter(Boolean).join(" | ")),
+  ...Q.filter(q=>q.type!=="note"&&q.type!=="fields"&&q.type!=="contact"&&p.a[q.id]!=null&&[].concat(p.a[q.id]).length).map(q=>el("p","say",el("em","",q.title),[].concat(p.a[q.id]).map(v=>q.opts?lab(q.id,v):String(v)).join(", "))));d.showModal()}
+const V={
+ over(){const yes=done.filter(p=>p.a.in20&&p.a.in20!=="no").length,st=done.filter(p=>grad(p)&&p.a.g_use&&p.a.g_use!=="no").length;
+  const steps=[["התחילו",P.length],["סיפרו אם למדו אצלך",P.filter(p=>p.a.studied).length],["הגיעו לאמצע",P.filter(p=>p.done||p.at>=.5).length],["הגיעו לשאלה על ה-20",P.filter(p=>p.a.in20).length],["סיימו",done.length]];
+  const ago=p=>{const m=Math.round((Date.now()-new Date(p.updated))/6e4);return m<1?"עכשיו":m<60?`לפני ${m} דק׳`:new Date(p.updated).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})};
+  const wait=done.filter(p=>!p.listed&&!/^test/.test(p.src||"")),bad=wait.filter(p=>p.list_error);
+  return[live&&done.length>0&&el("section","card",el("h2","","מייל המתנה"),el("p","sub",wait.length?`${done.filter(p=>p.listed).length} נכנסו לרשימת המייל, ${wait.length} עוד מחכות. המערכת מנסה שוב לבד כל 2 דקות.`:"כל מי שסיימה נכנסה לרשימת המייל."),bad.map(p=>el("p","",`${p.a.name||""} ${p.a.email||""}: עוד לא נכנסה, מנסים שוב`))),live&&el("section","card",el("h2","","התשובות האחרונות"),el("p","sub","מתעדכן לבד. רואים גם מי שעדיין באמצע, ולא לחצה על שליחה."),P.slice(0,8).map(p=>el("div","ctl",btn("lnk",p.a.name||"עוד בלי שם",()=>person(p)),el("span","tag"+(p.done?" g":" o"),p.done?"סיימה":`באמצע, ${Math.round(p.at*100)}%`),el("span","",ago(p))))),el("div","kpi",[[P.length,"התחילו"],[done.length,"סיימו"],[yes,"רוצות להיות ב-20"],[done.filter(grad).length,"בוגרות שסיימו"],[st,"סיפורים שמותר לשקול לפרסום"]].map(([n,t])=>el("div","card",el("b","",n),t))),
+   el("div","two",el("section","card",el("h2","","איפה הן עוצרות?"),el("p","sub","כמה נשים הגיעו לכל שלב."),steps.map(s=>bar(s[0],s[1],P.length,P.length))),chart("wait"),chart("home","מה הכי קורה להן בבית?",5),chart("stop","מה יעצור אותן מלקנות?",5))]},
+ pick(){let L=cand();const n=P.filter(p=>p.picked).length,cr=done.filter(care);if(who!=="all")L=L.filter(x=>grad(x.p)===(who==="grad"));
+  return[el("section","card",el("h2","",`בחרת ${n} מתוך 20`),el("p","sub","הציון מסדר לך את הרשימה לפי רצון, כאב ופירוט. הוא לא מחליט. את קוראת, ואת מסמנת."),el("div","ctl",[["all","כולן"],["new","חדשות"],["grad","בוגרות"]].map(([k,t])=>{const b=btn("pill",t,()=>{who=k;draw()});b.setAttribute("aria-pressed",who===k);return b}),btn("btn p","להעתיק את מי שבחרתי",()=>copy(P.filter(p=>p.picked).map(p=>[p.a.name,p.a.phone,p.a.email].join("\t")).join("\n"))))),
+   L.slice(0,40).map(({p,s})=>{const c=el("input");c.type="checkbox";c.checked=!!p.picked;c.setAttribute("aria-label","לבחור את "+p.a.name);c.onchange=()=>{if(c.checked&&P.filter(x=>x.picked).length>=20){c.checked=false;return toast("כבר בחרת 20")}p.picked=c.checked;if(live)rpc("dash_pick",{p_sid:p.sid,p_on:c.checked}).catch(()=>{p.picked=!c.checked;toast("הבחירה לא נשמרה, תנסי שוב");draw(1)});draw(1)};
+    return el("section","card wm",c,el("div","",el("h3","",p.a.name+" "),badge(p),el("span","tag",`${p.a.years} שנות נישואין`),!grad(p)&&el("span","tag",`כאב ${p.a.pain}`),p.a.in20==="maybe"&&el("span","tag o","משהו עלול להפריע לה"),say(grad(p)?"g_before":"want",p,grad(p)?"מה כאב לה לפני הקורס":"מה היא רוצה ולא מקבלת"),say("why",p,"למה עכשיו"),btn("lnk","לכל התשובות שלה",()=>person(p))),el("div","sc",s,el("small","","ציון")))}),
+   cr.length&&el("section","card",el("h2","","לקרוא באופן אישי"),el("p","sub","כתבו מילים שיכולות להעיד על פחד או פגיעה. הן לא בדירוג, ולא מקבלות הודעת מכירה."),cr.map(p=>el("p","",btn("lnk",p.a.name,()=>person(p)))))]},
+ story(){const F={all:"כל השאלות",g_before:"הכאב שלפני",g_moment:"הרגע שהשתנה",g_magnet:"בא ממנו לבד",g_he:"מה הוא אמר",g_self:"מה היא מעיזה",g_friend:"מה היא אומרת לחברה"},s=el("select");Object.entries(F).forEach(([v,t])=>s.append(new Option(t,v,0,v===story)));s.onchange=()=>{story=s.value;draw()};s.setAttribute("aria-label","איזה חלק להציג");
+  const L=done.filter(p=>grad(p)&&p.a.g_use&&p.a.g_use!=="no"),no=done.filter(p=>grad(p)&&p.a.g_use==="no").length;
+  return[el("section","card",el("h2","","הסיפורים של הבוגרות"),el("p","sub",`${L.length} סיפורים. ליד כל אחד כתוב מה היא אישרה. ${no} ביקשו שזה יישאר רק אצלך, והן לא מופיעות כאן.`),s),
+   el("div","two",L.slice(0,30).map(p=>{const ks=story==="all"?["g_before","g_moment","g_magnet","g_he"]:[story];if(!ks.some(k=>p.a[k]))return null;const nm=p.a.g_use==="anon"?"בלי שם":p.a.name;
+    return el("section","card big",el("span","tag"+(p.a.g_use==="ask"?" o":" g"),{full:"מותר עם השם",first:"מותר בשם פרטי",anon:"מותר בלי שם",ask:"לשאול אותה קודם"}[p.a.g_use]),el("b","",nm),ks.map(k=>say(k,p,F[k])),el("div","ctl",btn("lnk","להעתיק",()=>copy(ks.map(k=>p.a[k]).filter(Boolean).join("\n")+"\n- "+nm)),btn("lnk","לכל התשובות שלה",()=>person(p))))}))]},
+ each(){return[el("div","two",Q.filter(q=>q.opts||q.type==="scale").map(q=>chart(q.id)))]},
+ words(){const s=el("select"),f=el("input"),box=el("div");Q.filter(q=>q.type==="long"||q.type==="text").forEach(q=>s.append(new Option((q.path==="grad"?"בוגרות: ":"")+q.title,q.id,0,q.id===openQ)));s.onchange=()=>{openQ=s.value;fill()};s.setAttribute("aria-label","שאלה");f.type="search";f.placeholder="לחפש מילה";f.value=find;f.setAttribute("aria-label","לחפש מילה");f.oninput=()=>{find=f.value.trim();fill()};
+  const fill=()=>{const L=P.filter(p=>p.a[openQ]&&p.a[openQ].includes(find));box.replaceChildren(el("p","sub",`${L.length} תשובות`),...L.slice(0,100).map(p=>el("div","card",el("p","big say",p.a[openQ]),btn("lnk",p.a.name,()=>person(p)))))};fill();
+  return[el("section","card",el("h2","","במילים שלהן"),el("p","sub","מכאן לוקחים מילים לדף המכירה, למיילים ולאתגר."),el("div","ctl",s,f)),box]},
+ lists(){const R=[["סיימו","כולן מקבלות את הקופון למגנטית.",done],["התחילו ולא סיימו","מופיעות בלי פרטי קשר, כי המייל נשאל רק בסוף.",P.filter(p=>!p.done)],["אישרו לקבל מיילים","רק אותן מצרפים לרשימת הדיוור.",done.filter(p=>p.a.mailok)],["בלי ווטסאפ","צריך לענות להן במייל או בטלפון.",done.filter(p=>!p.a.whatsapp)]];
+  const e=[...new Map(done.filter(p=>p.a.age).map(p=>[p.a.email,p])).values()];
+  return[el("div","two",R.map(([t,s,l])=>el("section","card",el("h2","",`${t}: ${l.length}`),el("p","sub",s),t==="התחילו ולא סיימו"&&l.map(p=>el("div","",btn("lnk",(p.a.name||"עוד בלי שם")+`, ענתה על ${Math.round(p.at*100)}%`,()=>person(p)))),l.some(p=>p.a.email)&&btn("btn","להעתיק את הרשימה",()=>copy(l.map(p=>[p.a.name,p.a.email,p.a.phone].join("\t")).join("\n")))))),
+   el("section","card",el("h2","","ההגרלה, יום ראשון 24.1"),el("p","sub",`${e.length} נשים בהגרלה על המסע השלם. כל אשה נספרת פעם אחת, והתשובות לא משפיעות על הסיכוי.`),live?el("p","","ההגרלה עצמה תופעל אחרי שהשאלון נסגר."):winner?el("p","big",`בהדגמה זכתה: ${winner}`):btn("btn p","לנסות הגרלה (הדגמה)",()=>{const r=new Uint32Array(1);crypto.getRandomValues(r);winner=e[r[0]%e.length].a.name;draw(1)}))].map((x,i)=>{if(i)x.style.marginTop="18px";return x})}
+};
+const T=[["over","תמונת מצב"],["pick","לבחור את ה-20"],["story","סיפורי בוגרות"],["words","במילים שלהן"],["each","כל השאלות"],["lists","רשימות והגרלה"]];
+T.forEach(([k,t])=>{const b=btn("",t,()=>{tab=k;draw()});b.id="t-"+k;b.setAttribute("role","tab");$("#tabs").append(b)});
+function draw(keep){const y=scrollY;T.forEach(([k])=>$("#t-"+k).setAttribute("aria-selected",k===tab));$("#m").replaceChildren(...V[tab]().flat(9).filter(Boolean));scrollTo(0,keep?y:0)}
+const rpc=(f,b)=>fetch("https://djhhymscemqcpkjukddi.supabase.co/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:"sb_publishable_MVB0PO_Zr4kxb3Wda7ZbUQ_MnmKxaVC","Content-Type":"application/json"},body:JSON.stringify({p_key:window.DASH_KEY,...b})}).then(async r=>{if(!r.ok)throw 0;const t=await r.text();return t?JSON.parse(t):null});
+const isDemo=new URLSearchParams(location.search).has("demo")||!window.DASH_KEY;
+async function load(){try{const d=await rpc("dash_read",{}),k=JSON.stringify(d);live=true;$("#bar").textContent="מחובר לשאלון. מתעדכן כל 10 שניות.";if(k===seen||$("#d").open||/INPUT|SELECT/.test(document.activeElement.tagName))return;seen=k;P=d;done=P.filter(p=>p.done);draw(1)}catch(e){$("#bar").textContent="אין חיבור כרגע. מנסה שוב."}}
+if(isDemo)draw();else{P=[];done=[];live=true;draw();load();setInterval(load,10000)}
+}
+</script>
+</body></html>
