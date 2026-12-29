@@ -92,7 +92,12 @@ const goalsMode = () => levelOf() === 'goals';
 const LEVELS = () => [['being', T.levelBeing], ['goals', T.levelGoals], ['full', T.levelFull]];
 const levelSub = (l) => (l === 'full' ? T.levelFullSub : l === 'goals' ? T.levelGoalsSub : T.levelBeingSub);
 // בחירת השלב: כל שלב עם ההסבר שלו (שושי 30.11)
-const levelPick = (cur) => `<div class="seg lvpick" role="radiogroup" aria-label="${esc(T.levelSettingsTitle)}" data-seg="level">${LEVELS().map(([v, l]) => { const lk = c2() && v !== 'being' && !!gate(v); return `<button type="button" role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-v="${v}"${lk ? ' disabled' : ''}><b>${esc(l)}</b><small>${esc(lk ? T.c2.levelLocked : levelSub(v))}</small></button>`; }).join('')}</div>`;
+// 29.12 (שושי): במחזור 3 תרגול תכנון נפתח כשיש הישג מפתח ותוכנית פעולה, ותרגול מלא כשיש גם פעולת מפתח. מי שכבר ברמה גבוהה יותר (נשמרה לפני כן) לא יורדת ולא ננעלת: נועלים רק רמה שמעל הרמה השמורה שלה
+const LV_RANK = { being: 0, goals: 1, full: 2 };
+const lvNeed = (v) => (c3() && v !== 'being' ? needList(v) : []);
+const lvLocked = (v) => (c3() ? lvNeed(v).length > 0 && LV_RANK[v] > LV_RANK[P().level || (P().kind === 'graduate' ? 'full' : 'being')] : c2() && v !== 'being' && !!gate(v));
+const lvMissingHtml = () => (c3() ? LEVELS().filter(([v]) => v !== 'being' && lvLocked(v)).slice(0, 1).map(([v, l]) => `<p class="hint">${esc(T.lvMissing(l))}</p><ul class="c2need">${lvNeed(v).map((x) => `<li><a class="lnk" href="${x === 'key' ? '#/base/key' : NEED_HREF[x]}">${esc(T.c2.need[x])}</a></li>`).join('')}</ul>`).join('') : '');
+const levelPick = (cur) => `<div class="seg lvpick" role="radiogroup" aria-label="${esc(T.levelSettingsTitle)}" data-seg="level">${LEVELS().map(([v, l]) => { const lk = lvLocked(v); return `<button type="button" role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-v="${v}"${lk ? ' disabled' : ''}><b>${esc(l)}</b><small>${esc(lk ? (c3() ? (v === 'full' ? T.lvLockFull : T.lvLockGoals) : T.c2.levelLocked) : levelSub(v))}</small></button>`; }).join('')}</div>`;
 const chkOpts = () => (goalsMode() ? { ...T.chk, na: T.chkNa } : T.chk);
 const channelsDone = () => ['physical', 'cognitive', 'spiritual', 'emotional'].every((k) => (F().channels || {})[k] && filled(F().channels[k].score));
 const futureDone = () => filled(F().future_general) || filled(F().future_specific);
@@ -342,7 +347,7 @@ async function render() {
   if (lx) { if (P().lang !== curL) api.saveProfile({ lang: curL }); setLx(null); }
   // קישור משיעור: ?level=being או ?level=full
   const qLevel = new URLSearchParams(location.search).get('level');
-  if (['being', 'goals', 'full'].includes(qLevel) && P().level !== qLevel) api.saveProfile({ level: qLevel });
+  if (['being', 'goals', 'full'].includes(qLevel) && P().level !== qLevel && !lvLocked(qLevel)) api.saveProfile({ level: qLevel });
   if (P().pin_hash && !isUnlocked()) return renderLock();
   if (!P().terms_at) return renderTerms();
   const [, r1, r2] = (location.hash || '#/today').split('?')[0].split('/');
@@ -835,7 +840,7 @@ function c2() { return !!D && (P().cohort || 0) >= 2; }
 // מחזור 3 = מסלול המועדון בקצב עצמי (8.12): נכנסות רק בלחיצה על ״מאשרת ומתחילה עם המאמנת״. התרגול המלא פתוח מהשבוע הראשון (לפי הבסיס שכבר כתבו),
 // ושבוע במסלול נפתח כשכל השלבים של השבועות שלפניו הושלמו (trackRows), בלי המתנה של שבוע. מחזור 2 לא משתנה
 function c3() { return c2() && (P().cohort || 0) >= 3; }
-const C3_FREE = ['future', 'practice', 'achievement', 'plan', 'channels', 'goals', 'full']; // בבסיס וברמות: במחזור 3 רק הבסיס החסר עוצר, לא השבוע
+const C3_FREE = ['vis', 'future', 'practice', 'achievement', 'plan', 'channels', 'goals', 'full']; // בבסיס וברמות: במחזור 3 רק הבסיס החסר עוצר, לא השבוע
 const CW = () => (D && D.cw) || {};
 const LP = () => (D && D.lp) || {};
 const wkOpen = (n) => !!CW()[n];
@@ -2773,8 +2778,8 @@ function baseHtml() {
   const f = F();
   const habits = (f.plan_habits || []).filter((h) => filled(h.text)); const once = (f.plan_once || []).filter((h) => filled(h.text));
   return `${missing.length === 1 ? `<div class="banner"><b>${T.missingOneTitle}</b>${T.baseMissingOne(T.baseParts[missing[0][0]])}</div>` : missing.length ? `<div class="banner">${T.baseMissingMany}</div>` : parts.some(([k]) => lockW(k)) ? '' : `<div class="banner soft">${T.baseFull}</div>`}
-    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k === 'future' ? 'journey' : k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}${lockW(k) && !ok ? `<small class="c2sub">${esc(T.c2.trackLater(lockW(k)))}</small>` : ''}</span><i role="img" class="${ok ? 'ok' : lockW(k) ? 'c2lk' : 'no'}" aria-label="${ok ? T.partFull : lockW(k) ? esc(T.c2.trackLater(lockW(k))) : T.partMissing}"></i></a>`).join('') + (c3() ? `<a class="check" href="#/base/key"><img class="ct-ico" src="img/icons/open.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.kbLabel}${filled(f.key_action_base) ? '' : `<small class="c2sub">${esc(T.optional)}</small>`}</span><i role="img" class="${filled(f.key_action_base) ? 'ok' : 'no'}" aria-label="${filled(f.key_action_base) ? T.partFull : T.partMissing}"></i></a>` : ''))}
-    ${c3() && hasBase() && levelOf() !== 'full' ? `<div class="banner soft">${goalsMode() ? T.levelUpFull : T.levelUpBanner} <a class="lnk" href="#/settings">${T.levelUpCta}</a></div>` : ''}
+    ${card(parts.map(([k, ok]) => `<a class="check" href="#/base/${k}"><img class="ct-ico" src="img/icons/${k === 'future' ? 'journey' : k}.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.baseParts[k]}${lockW(k) && !ok ? `<small class="c2sub">${esc(T.c2.trackLater(lockW(k)))}</small>` : ''}</span><i role="img" class="${ok ? 'ok' : lockW(k) ? 'c2lk' : 'no'}" aria-label="${ok ? T.partFull : lockW(k) ? esc(T.c2.trackLater(lockW(k))) : T.partMissing}"></i></a>`).join('') + (c3() ? `<a class="check" href="#/base/key"><img class="ct-ico" src="img/icons/open.png" width="34" height="34" alt="" aria-hidden="true"><span>${T.kbLabel}${filled(f.key_action_base) || levelOf() === 'full' ? '' : `<small class="c2sub">${esc(T.optional)}</small>`}</span><i role="img" class="${filled(f.key_action_base) ? 'ok' : 'no'}" aria-label="${filled(f.key_action_base) ? T.partFull : T.partMissing}"></i></a>` : ''))}
+    ${c3() && hasBase() && levelOf() !== 'full' ? `<div class="banner soft">${goalsMode() ? T.levelUpFull : T.levelUpBanner} ${goalsMode() && !filled(f.key_action_base) ? `<a class="lnk" href="#/base/key">${T.kbPick}</a>` : `<a class="lnk" href="#/settings">${T.levelUpCta}</a>`}</div>` : ''}
     ${hasAchievement() ? card(`<div class="ct">${T.achievementLabel}</div><p class="ach">${achLine(f.achievement, f.achievement_date)}</p>
       <div class="chips" style="margin-top:10px">${Object.entries(T.achievementChecks).map(([k, v]) => `<button type="button" disabled class="${(f.achievement_checks || {})[k] ? 'on' : ''}">${v}</button>`).join('')}</div>
       <a class="lnk" href="#/base/achievement">${T.edit}</a>`) : ''}
@@ -2904,7 +2909,7 @@ function renderSettings() {
     ${card(`<label class="q" for="nm">${T.myName}</label><input id="nm" type="text" value="${esc(p.full_name)}">`)}
     ${needsConsent() ? `<section class="card" id="ccset" hidden><div class="ct">${esc(T.cc.title)}</div><button class="btn2" type="button" id="ccopen">${esc(T.cc.go)}</button></section>` : ''}
     ${c2() || p.coach_consent_at ? '' : card(`<div class="ct">${p.share_journal ? T.shareStatusOn : T.shareStatusOff}</div><button class="btn2" id="sh">${p.share_journal ? T.shareToggleOn : T.shareToggleOff}</button>`)}
-    ${card(`<div class="ct">${T.levelSettingsTitle}</div>${levelPick(levelOf())}<p class="hint">${T.levelSettingsHint}</p>`)}
+    ${card(`<div class="ct">${T.levelSettingsTitle}</div>${levelPick(levelOf())}${lvMissingHtml()}<p class="hint">${T.levelSettingsHint}</p>`)}
     ${WFB_ON ? card(`<div class="ct">${T.fbSettingsTitle}</div><p class="hint">${fbActive() ? T.fbOnStatus : T.fbOffStatus}</p><div class="btnrow"><button class="btn2" id="wfb">${fbActive() ? T.fbTurnOff : T.fbTurnOn}</button>${WFB().length ? `<a class="btn2" href="#/reflect">${T.fbNav}</a>` : ''}</div>`) : ''}
     ${card(`<div class="ct">${T.langTitle}</div>${seg('lang', curL, [['he', 'עברית'], ['es', 'Español']])}`)}
     ${isEs() ? '' : card(`<div class="ct">${T.genderTitle}</div>${seg('gender', p.gender === 'm' ? 'm' : 'f', [['f', T.genderF], ['m', T.genderM]])}`)}
