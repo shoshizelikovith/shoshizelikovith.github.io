@@ -33,8 +33,8 @@ function show(){
   const L=list();if(i>=L.length)return done();
   const q=L[i],s=el("section","q "+q.type),p=Math.round(i/(L.length+(a.in20?0:1))*100);
   $(".bar i").style.width=p+"%";$(".bar").setAttribute("aria-valuenow",p);
-  const T=L.length+(a.in20?0:1),left=T-i; /* השאלה ״למה עכשיו״ נספרת מראש, כדי שהמספר לא יגדל באמצע */
-  $("#count").textContent=a.studied&&i?`${i+1} מתוך ${T}`+(i===Math.ceil(T/2)?". איזה יופי, עברת חצי!":left===1?". זהו, האחרונה!":left<5?`. עוד ${left} וסיימת`:""):"";
+  const real=x=>x.type!=="note"&&x.type!=="contact",T=L.filter(real).length+(a.in20?0:1),n=L.slice(0,i+1).filter(real).length,left=T-n; /* סופרים רק שאלות, כמו שהבטחנו בפתיחה. ״למה עכשיו״ נספרת מראש, כדי שהמספר לא יגדל באמצע */
+  $("#count").textContent=q.type==="contact"?"זהו, ענית על הכול!":a.studied&&i&&real(q)?`${n} מתוך ${T}`+(n===Math.ceil(T/2)+1?". איזה יופי, עברת חצי!":!left?". זהו, האחרונה!":left===1?". עוד אחת וסיימת":left<4?`. עוד ${left} וסיימת`:""):"";
   if(q.art){const m=el("img","art");m.src=`img/q${q.art}.webp`;m.width=m.height=440;m.alt="";s.append(m)}
   if(q.photo){const m=el("img","ph");m.src="img/shoshi2.webp";m.width=700;m.height=934;m.alt="שושי";s.append(m)}
   const h=el("h2","",q.title);h.tabIndex=-1;h.id="qt";s.append(h);
