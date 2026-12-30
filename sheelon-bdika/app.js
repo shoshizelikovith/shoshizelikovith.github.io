@@ -31,18 +31,20 @@ const thin=()=>{const L=open_(),t=L.map(q=>a[q.id]||"").join(" ");return !CARE.t
 function field(l,id,o={}){const w=el("div"),b=el("label","l",l),n=el("input","in");b.htmlFor=n.id="f-"+id;n.value=a[id]||"";n.type=o.type||"text";if(o.mode)n.inputMode=o.mode;if(o.ac)n.autocomplete=o.ac;if(o.ph)n.placeholder=o.ph;if(o.ltr)n.dir="ltr";n.oninput=()=>a[id]=n.value.trim();w.append(b,n);return w}
 function show(){
   const L=list();if(i>=L.length)return done();
-  const q=L[i],s=el("section","q "+q.type),p=Math.round(i/L.length*100);
+  const q=L[i],s=el("section","q "+q.type),p=Math.round(i/(L.length+(a.in20?0:1))*100);
   $(".bar i").style.width=p+"%";$(".bar").setAttribute("aria-valuenow",p);
-  $("#count").textContent=a.studied?`${i+1} מתוך ${L.length}`+(i+1===Math.ceil(L.length/2)+1?", כבר עברת חצי!":i===L.length-1?", ממש סוף":""):"";
+  const T=L.length+(a.in20?0:1),left=T-i; /* השאלה ״למה עכשיו״ נספרת מראש, כדי שהמספר לא יגדל באמצע */
+  $("#count").textContent=a.studied&&i?`${i+1} מתוך ${T}`+(i===Math.ceil(T/2)?". איזה יופי, עברת חצי!":left===1?". זהו, האחרונה!":left<5?`. עוד ${left} וסיימת`:""):"";
   if(q.art){const m=el("img","art");m.src=`img/q${q.art}.webp`;m.width=m.height=440;m.alt="";s.append(m)}
   if(q.photo){const m=el("img","ph");m.src="img/shoshi2.webp";m.width=700;m.height=934;m.alt="שושי";s.append(m)}
   const h=el("h2","",q.title);h.tabIndex=-1;h.id="qt";s.append(h);
   if(q.help)s.append(el("p","help",q.help.replace("{name}",a.name||"אהובה")));
   let ok=()=>true,auto=false;
+  if(q.pick&&a[q.pick]&&a[q.pick]!=="other"){const o=QUESTIONS.find(x=>x.id===q.pick).opts.find(o=>o[0]===a[q.pick]);if(o)s.append(el("p","picked","סימנת: "+o[1]))}
   if(q.type==="note")q.text.forEach(t=>s.append(el("p","",t)));
-  if(q.type==="fields"){q.fields.forEach(f=>s.append(field(f.label,f.id,f)));ok=()=>q.fields.every(f=>a[f.id])||(!a.name?"רגע, איך קוראים לך? אני רוצה לדעת עם מי אני מדברת:)":"ועוד דבר קטן: כמה שנים את נשואה?")}
+  if(q.fields){q.fields.forEach(f=>s.append(field(f.label,f.id,f)));ok=()=>q.fields.every(f=>a[f.id])||"רגע, איך קוראים לך? אני רוצה לדעת עם מי אני מדברת:)"}
   if(q.type==="text"||q.type==="long"){const t=el(q.type==="long"?"textarea":"input","in");t.id="f-"+q.id;t.setAttribute("aria-labelledby","qt");t.value=a[q.id]||"";t.oninput=()=>a[q.id]=t.value.trim();s.append(t);ok=()=>q.optional||a[q.id]?true:"נשאר פה ריק. תכתבי לי אפילו כמה מילים ♥ ואם לא נוח לך, תכתבי פשוט ״לא נוח לי״"}
-  if(q.type==="scale"){const g=el("div","scale");g.setAttribute("role","radiogroup");g.setAttribute("aria-labelledby","qt");for(let n=1;n<=10;n++){const b=el("button","",n);b.setAttribute("role","radio");b.setAttribute("aria-checked",a[q.id]===n);b.onclick=()=>{a[q.id]=n;[...g.children].forEach(c=>c.setAttribute("aria-checked",c===b))};g.append(b)}const e=el("div","ends");e.append(el("span","","1 - "+q.low),el("span","","10 - "+q.high));s.append(g,e);ok=()=>!!a[q.id]||"תבחרי מספר אחד, מה שהכי קרוב להרגשה שלך"}
+  if(q.type==="scale"){const g=el("div","scale");g.setAttribute("role","radiogroup");g.setAttribute("aria-labelledby","qt");for(let n=1;n<=10;n++){const b=el("button","",n);b.setAttribute("role","radio");b.setAttribute("aria-checked",a[q.id]===n);b.onclick=()=>{a[q.id]=n;[...g.children].forEach(c=>c.setAttribute("aria-checked",c===b));setTimeout(()=>{if(list()[i]===q&&box.contains(b))next()},260)};g.append(b)}const e=el("div","ends");e.append(el("span","","1 - "+q.low),el("span","","10 - "+q.high));s.append(g,e);auto=true;ok=()=>!!a[q.id]||"תבחרי מספר אחד, מה שהכי קרוב להרגשה שלך"}
   if(q.type==="one"||q.type==="many"){const many=q.type==="many",g=el("div","opts");g.setAttribute("role",many?"group":"radiogroup");g.setAttribute("aria-labelledby","qt");
     if(many)a[q.id]=a[q.id]||[];
     q.opts.forEach(([v,t])=>{const b=el("button","opt",t);b.setAttribute("role",many?"checkbox":"radio");const on=()=>many?a[q.id].includes(v):a[q.id]===v;b.setAttribute("aria-checked",on());
@@ -71,14 +73,14 @@ function done(){
   P("תודה שישבת וכתבת לי. אני יודעת שלא תמיד קל לכתוב דברים כאלה.");
   if(care)P("כתבת לי דברים שחשוב לי שלא תישארי איתם לבד. אני לא יכולה לסייע בזה דרך השאלון, וחשוב מאד שתפני לאיש מקצוע לעזרה.");
   const c=el("div","coupon"),m=el("img");m.src="img/magnetit-logo.webp";m.width=640;m.height=320;m.alt="מגנטית";
-  c.append(m,el("h3","","הקורס ״מגנטית״, ממש במתנה, במקום לשלם 87 ש״ח"));
+  c.append(m,el("h3","","הקורס ״מגנטית״, ממש במתנה, במקום לשלם 87\u00a0ש״ח"));
   c.append(el("p","",a.thin?"אנחנו נקרא את מה שכתבת, ונשלח לך את הגישה לקורס למייל. בלי תשלום ובלי קוד.":"הגישה לקורס בדרך אלייך למייל, תוך כמה דקות. בלי תשלום ובלי קוד. לא רואה אותה? תציצי גם בקידומי מכירות ובספאם."));
   if(!care)c.append(el("p","","ובינתיים, תתחילי באבחון, הוא יגלה לך מה סגנון המאמץ שלך בזוגיות. (בסוף האבחון יש הצעה לקנות את ״מגנטית״. את לא צריכה, היא כבר שלך:)"));
   if(!care){const d=el("a","btn","להתחיל באבחון");d.href="https://shoshizelikovith.com/diagnosis/?utm_source=sheelon";d.target="_blank";d.rel="noopener";c.append(d)}
   s.append(c);
   if(a.in20!=="no")P("לגבי קבוצת המיקוד לפעילות החדשה שלי (20 נשים בלבד): בימים הקרובים תקבלי תשובה, ואם נכנסת, גם קישור כניסה. אז שימי עין על המייל ועל הווטסאפ, שלא תפספסי כלום.");
   P("ואת גם בהגרלה על ״אשה ללא מאמץ״, המסע השלם. מגרילות ביום ראשון, 24.1.");
-  if(!care){const l=el("a","btn btn2","להצטרף לקבוצת הווטסאפ שלי");l.href="https://chat.whatsapp.com/GQkop31ZpyfIIINsou3l8b";l.target="_blank";l.rel="noopener";s.append(l)}
+  if(!care){const l=el("a","btn wa","להצטרף לקבוצת הווטסאפ");l.append(el("span","arr","←"));P("ובינתיים, בואי להיות איתי גם בווטסאפ:)");l.href="https://chat.whatsapp.com/GQkop31ZpyfIIINsou3l8b";l.target="_blank";l.rel="noopener";s.append(l)}
   const f=el("p","help","חיבוק ♥ שושי");f.style.marginTop="24px";s.append(f);
   box.replaceChildren(s);scrollTo(0,0);h.focus({preventScroll:true})}
 document.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>{$("#home").hidden=true;$("#quiz").hidden=false;show()});
