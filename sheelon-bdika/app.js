@@ -31,16 +31,16 @@ const thin=()=>{const L=open_(),t=L.map(q=>a[q.id]||"").join(" ");return !CARE.t
 function field(l,id,o={}){const w=el("div"),b=el("label","l",l),n=el("input","in");b.htmlFor=n.id="f-"+id;n.value=a[id]||"";n.type=o.type||"text";if(o.mode)n.inputMode=o.mode;if(o.ac)n.autocomplete=o.ac;if(o.ph)n.placeholder=o.ph;if(o.ltr)n.dir="ltr";n.oninput=()=>a[id]=n.value.trim();w.append(b,n);return w}
 function show(){
   const L=list();if(i>=L.length)return done();
-  const q=L[i],s=el("section","q "+q.type),p=Math.round(i/(L.length+(a.in20?0:1))*100);
+  const q=L[i],s=el("section","q "+q.type),add=(a.in20?0:1)+(isGrad()||a.learn?0:1),p=Math.round(i/(L.length+add)*100);
   $(".bar i").style.width=p+"%";$(".bar").setAttribute("aria-valuenow",p);
-  const real=x=>x.type!=="note"&&x.type!=="contact",T=L.filter(real).length+(a.in20?0:1),n=L.slice(0,i+1).filter(real).length,left=T-n; /* סופרים רק שאלות, כמו שהבטחנו בפתיחה. ״למה עכשיו״ נספרת מראש, כדי שהמספר לא יגדל באמצע */
+  const real=x=>!["note","contact","details"].includes(x.type),T=L.filter(real).length+add,n=L.slice(0,i+1).filter(real).length,left=T-n; /* סופרים רק שאלות, כמו שהבטחנו בפתיחה. ״למה עכשיו״ ו״מה חשוב לך ללמוד״ נספרות מראש, כדי שהמספר לא יגדל באמצע */
   $("#count").textContent=q.type==="contact"?"זהו, ענית על הכול!":a.studied&&i&&real(q)?`${n} מתוך ${T}`+(n===Math.ceil(T/2)+1?". איזה יופי, עברת חצי!":!left?". זהו, האחרונה!":left===1?". עוד אחת וסיימת":left<4?`. עוד ${left} וסיימת`:""):"";
   if(q.art){const m=el("img","art");m.src=`img/q${q.art}.webp`;m.width=m.height=440;m.alt="";s.append(m)}
   if(q.photo){const m=el("img","ph");m.src="img/shoshi2.webp";m.width=700;m.height=934;m.alt="שושי";s.append(m)}
   const h=el("h2","",q.title);h.tabIndex=-1;h.id="qt";s.append(h);
   if(q.help)s.append(el("p","help",q.help.replace("{name}",a.name||"אהובה")));
   let ok=()=>true,auto=false;
-  if(q.pick&&a[q.pick]&&a[q.pick]!=="other"){const o=QUESTIONS.find(x=>x.id===q.pick).opts.find(o=>o[0]===a[q.pick]);if(o)s.append(el("p","picked","סימנת: "+o[1]))}
+  if(q.pick){const o=QUESTIONS.find(x=>x.id===q.pick).opts.filter(o=>[].concat(a[q.pick]||[]).includes(o[0])).map(o=>o[1]);if(a["o_"+q.pick])o.push(a["o_"+q.pick]);if(o.length){const u=el("ul","picked","סימנת:");o.forEach(t=>u.append(el("li","",t)));s.append(u)}}
   if(q.type==="note")q.text.forEach(t=>s.append(el("p","",t)));
   if(q.fields){q.fields.forEach(f=>s.append(field(f.label,f.id,f)));ok=()=>q.fields.every(f=>a[f.id])||"רגע, איך קוראים לך? אני רוצה לדעת עם מי אני מדברת:)"}
   if(q.type==="text"||q.type==="long"){const t=el(q.type==="long"?"textarea":"input","in");t.id="f-"+q.id;t.setAttribute("aria-labelledby","qt");t.value=a[q.id]||"";t.oninput=()=>a[q.id]=t.value.trim();s.append(t);ok=()=>q.optional||a[q.id]?true:"נשאר פה ריק. תכתבי לי אפילו כמה מילים ♥ ואם לא נוח לך, תכתבי פשוט ״לא נוח לי״"}
@@ -50,19 +50,19 @@ function show(){
     q.opts.forEach(([v,t])=>{const b=el("button","opt",t);b.setAttribute("role",many?"checkbox":"radio");const on=()=>many?a[q.id].includes(v):a[q.id]===v;b.setAttribute("aria-checked",on());
       b.onclick=()=>{if(many){const r=a[q.id];if(r.includes(v))r.splice(r.indexOf(v),1);else if(q.max&&r.length>=q.max)return err(`אפשר לבחור עד ${q.max}. רוצה להחליף? תורידי אחת ותסמני אחרת`);else r.push(v);b.setAttribute("aria-checked",on());err("")}else{a[q.id]=v;[...g.children].forEach(c=>c.setAttribute("aria-checked",c===b));setTimeout(()=>{if(list()[i]===q&&box.contains(b))next()},220)}};g.append(b)});
     s.append(g);if(q.other)s.append(field("משהו אחר? תכתבי לי","o_"+q.id));auto=!many;ok=()=>many?(a[q.id].length||a["o_"+q.id]?true:"תסמני לפחות אחת. לא מצאת את שלך? תכתבי לי למטה"):!!a[q.id]||"תבחרי תשובה אחת"}
-  if(q.type==="contact"){s.append(field("מייל","email",{type:"email",ac:"email",ltr:1}),field("טלפון","phone",{type:"tel",ac:"tel",ltr:1}));
+  if(q.type==="details"||q.type==="contact"){const first=q.type==="details";s.append(field("מייל","email",{type:"email",ac:"email",ltr:1}));if(first)s.append(field("טלפון","phone",{type:"tel",ac:"tel",ltr:1}));
     const c=(id,t)=>{const l=el("label","chk"),n=el("input");n.type="checkbox";n.id="f-"+id;n.checked=!!a[id];n.onchange=()=>a[id]=n.checked;l.append(n,el("span","",t));s.append(l)};
-    c("whatsapp","יש לי ווטסאפ במספר הזה");c("mailok","אני מאשרת לקבל משושי מיילים ועדכונים, ואפשר להסיר את עצמי בכל רגע");c("age","אני מעל גיל 18, וקראתי את תקנון ההגרלה");
+    if(first)c("whatsapp","יש לי ווטסאפ במספר הזה");else{c("mailok","אני מאשרת לקבל משושי מיילים ועדכונים, ואפשר להסיר את עצמי בכל רגע");c("age","אני מעל גיל 18, וקראתי את תקנון ההגרלה")}
     ok=()=>{const m=a.email||"",t=(a.phone||"").replace(/[^\d+]/g,"");
       return !m?"חסר לי המייל שלך. לשם אני שולחת לך את המתנה ♥":/[א-ת]/.test(m)?"המייל נכתב בעברית. תחליפי רגע לאנגלית במקלדת:)":!m.includes("@")?"במייל חסר ה-@. תבדקי אותו רגע?":!/^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/i.test(m)?"משהו במייל לא שלם. תבדקי אותו רגע? חבל שהמתנה תלך לאיבוד":
-      !t?"חסר לי מספר הטלפון שלך":!(/^0(5\d{8}|[23489]\d{7}|7\d{8})$/.test(t)||/^\+?972\d{8,9}$/.test(t)||/^(\+|00)(?!972)\d{8,14}$/.test(t))?"נראה לי שחסרה או מיותרת ספרה בטלפון. תבדקי אותו רגע? (מחו״ל? תתחילי ב-+)":
-      !a.mailok?"צריך לסמן שאת מאשרת לקבל ממני מיילים. ככה המתנה והתשובה שלך יגיעו אלייך ♥":!a.age?"עוד סימון קטן אחד: שאת מעל גיל 18, ושקראת את תקנון ההגרלה":true}}
+      !first?(!a.mailok?"צריך לסמן שאת מאשרת לקבל ממני מיילים. ככה המתנה והתשובה שלך יגיעו אלייך ♥":!a.age?"עוד סימון קטן אחד: שאת מעל גיל 18, ושקראת את תקנון ההגרלה":true):
+      !t?"חסר לי מספר הטלפון שלך":!(/^0(5\d{8}|[23489]\d{7}|7\d{8})$/.test(t)||/^\+?972\d{8,9}$/.test(t)||/^(\+|00)(?!972)\d{8,14}$/.test(t))?"נראה לי שחסרה או מיותרת ספרה בטלפון. תבדקי אותו רגע? (מחו״ל? תתחילי ב-+)":true}}
   const e=el("p","err");e.setAttribute("role","alert");s.append(e);
   if(!auto||a[q.id]){const b=el("button","btn",q.type==="contact"?"לשלוח ולקבל את המתנה":q.btn||(q.optional?"להמשיך (אפשר גם לדלג)":"להמשיך"));b.id="next";b.onclick=()=>{const r=ok();if(r!==true)return err(r);
       const v=typeof a[q.id]==="string"?a[q.id]:"";
       if(q.more&&v.length<LONG&&!CARE.test(v)&&!asked.has(q.id)){asked.add(q.id);return ask("אני רוצה לשמוע עוד ♥",q.more+" אפילו 2-3 שורות.",["אוסיף עוד קצת",()=>{const t=box.querySelector("textarea");t.focus();t.setSelectionRange(t.value.length,t.value.length)}],["זה מה שיש לי כרגע, להמשיך",next])}
       if(q.type==="contact"){a.thin=thin();if(a.thin&&!asked.has("thin")){asked.add("thin");return ask("רגע לפני שאת שולחת ♥","כתבת לי ממש בקצרה. את הקורס אני נותנת לך מכל הלב, ואשמח שגם את תספרי לי קצת יותר, מהלב. ככה גם לך יהיה יותר ברור מה את צריכה.",["לחזור ולהוסיף",()=>{asked.delete("thin");i=list().indexOf(open_().sort((x,y)=>words(x).length-words(y).length)[0]);show()}],["לשלוח ככה",()=>b.onclick()])}}
-      const f=q.type==="contact"&&mailFix(a.email);if(f&&!asked.has(a.email)){asked.add(a.email);return ask("רק מוודאת איתך את המייל",`כתבת ${a.email}. אולי התכוונת ל-${f}?`,["כן, לתקן ולשלוח",()=>{a.email=box.querySelector("#f-email").value=f;next()}],["לא, המייל שכתבתי נכון",next])}
+      const f=(q.type==="contact"||q.type==="details")&&mailFix(a.email);if(f&&!asked.has(a.email)){asked.add(a.email);return ask("רק מוודאת איתך את המייל",`כתבת ${a.email}. אולי התכוונת ל-${f}?`,["כן, לתקן",()=>{a.email=box.querySelector("#f-email").value=f;next()}],["לא, המייל שכתבתי נכון",next])}
       next()};s.append(b)}
   box.replaceChildren(s);scrollTo(0,0);h.focus({preventScroll:true})}
 /* היומן: כל מה שהיא כתבה, כתמונה אחת. נבנה במכשיר שלה, לא נשלח לשום מקום. */
