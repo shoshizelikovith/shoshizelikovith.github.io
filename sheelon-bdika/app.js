@@ -65,15 +65,50 @@ function show(){
       const f=q.type==="contact"&&mailFix(a.email);if(f&&!asked.has(a.email)){asked.add(a.email);return ask("רק מוודאת איתך את המייל",`כתבת ${a.email}. אולי התכוונת ל-${f}?`,["כן, לתקן ולשלוח",()=>{a.email=box.querySelector("#f-email").value=f;next()}],["לא, המייל שכתבתי נכון",next])}
       next()};s.append(b)}
   box.replaceChildren(s);scrollTo(0,0);h.focus({preventScroll:true})}
+/* היומן: כל מה שהיא כתבה, כתמונה אחת. נבנה במכשיר שלה, לא נשלח לשום מקום. */
+async function diary(){
+  const W=400,X=W-30,IW=W-60,rows=[],img=u=>new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.onerror=()=>r(null);m.src=u});
+  const items=list().filter(q=>q.j).map(q=>{const v=a[q.id],lab=k=>(q.opts.find(o=>o[0]===k)||[])[1],o=a["o_"+q.id];
+    const t=q.type==="many"?[...(v||[]).map(lab),o].filter(Boolean).map(x=>"♥ "+x):q.type==="one"?(v&&v!=="other"?[lab(v)]:[]):String(v||"").split(/\n+/).filter(x=>x.trim());return[q.j,t]}).filter(x=>x[1].length);
+  if(!items.length)return null;
+  const F=(w,z)=>`${w} ${z}px Assistant, sans-serif`;
+  await Promise.all([document.fonts.load(F(400,18),"אב1♥"),document.fonts.load(F(800,34),"אב1♥")]).catch(()=>{});
+  const [logo,heart]=await Promise.all([img("img/brand-logo.webp"),img("img/q1.webp")]);
+  const c=el("canvas"),x=c.getContext("2d");
+  const wrap=(t,f)=>{x.font=f;const L=[];let l="";for(let w of t.trim().split(/\s+/)){while(x.measureText(w).width>IW){let n=w.length;while(x.measureText(w.slice(0,n)).width>IW)n--;if(l){L.push(l);l=""}L.push(w.slice(0,n));w=w.slice(n)}const m=l?l+" "+w:w;if(x.measureText(m).width>IW){L.push(l);l=w}else l=m}if(l)L.push(l);return L};
+  const add=(t,f,col,lh,gap)=>{wrap(t,f).forEach(l=>rows.push([l,f,col,lh]));rows.push([null,0,0,gap])};
+  const now=new Date();
+  add("היומן הקטן "+(a.name?"של "+a.name:"שלי"),F(800,33),"#DF1767",38,2);add(`רגע של עצירה, ${now.getDate()}.${now.getMonth()+1}.${now.getFullYear()}`,F(400,17),"#0D122C",24,22);
+  items.forEach(([h,t])=>{add(h,F(800,21),"#A62F7D",27,3);t.forEach(p=>add(p,F(400,18),"#0D122C",27,4));rows.push([null,0,0,18])});
+  const top=196,H=top+rows.reduce((s,r)=>s+r[3],0)+34,k=Math.min(2.7,15000/H);
+  c.width=Math.round(W*k);c.height=Math.round(H*k);x.scale(k,k);x.fillStyle="#F2EEE3";x.fillRect(0,0,W,H);
+  if(logo){const h=62;x.drawImage(logo,X-h*logo.width/logo.height,22,h*logo.width/logo.height,h)}
+  if(heart){x.drawImage(heart,22,14,140,140)}
+  x.fillStyle="#DF1767";x.fillRect(X-54,top-46,54,5);
+  x.direction="rtl";x.textAlign="right";x.textBaseline="top";let y=top-24;
+  for(const [t,f,col,lh] of rows){if(t){x.font=f;x.fillStyle=col;x.fillText(t,X,y)}y+=lh}
+  const blob=await new Promise(r=>c.toBlob(r,"image/png"));if(!blob)return null;
+  return{blob,w:c.width,h:c.height,text:items.map(([h,t])=>h+": "+t.join(" ")).join(". ")}}
+async function showDiary(d){
+  const r=await diary().catch(()=>null);if(!r)return;
+  const file=new File([r.blob],"היומן-שלי.png",{type:"image/png"}),url=URL.createObjectURL(r.blob),m=el("img"),v=el("div","dv"),b=el("button","btn","לשמור את היומן שלי"),o=el("button","link","לראות את כל היומן"),n=el("p","dn","התמונה נשמרת במכשיר שלך. לא נשמרה? לחיצה ארוכה על היומן, ואז לשמור.");
+  m.src=url;m.width=r.w;m.height=r.h;m.alt="היומן הקטן שלך. "+r.text;v.append(m);n.setAttribute("role","status");
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+  const down=()=>{const l=el("a");l.href=url;l.download=file.name;document.body.append(l);l.click();l.remove()};
+  b.onclick=()=>{if(ios&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(e=>{if(e.name!=="AbortError")down()});else down()};
+  o.onclick=()=>{v.classList.add("open");o.remove()};
+  d.append(v,o,b,n);d.hidden=false;if(m.height*v.clientWidth/m.width<=v.clientHeight+4){v.classList.add("open");o.remove()}}
 function done(){
   save(true);$(".bar i").style.width="100%";$(".nav").hidden=true;
   const s=el("section","q"),P=t=>s.append(el("p","help",t)),care=CARE.test(Object.values(a).flat().join(" "));
   if(!care){const m=el("img","art");m.src="img/burst.webp";m.width=500;m.height=676;m.alt="";s.append(m)}
-  const h=el("h2","",`תודה${a.name?" "+a.name:""}, סיימת!`);h.tabIndex=-1;s.append(h);
+  const h=el("h2","",care?`תודה${a.name?" "+a.name:""}, סיימת`:`כל הכבוד${a.name?" "+a.name:""}, אלופה!`);h.tabIndex=-1;s.append(h);
+  if(!care){const p=el("p","help praise");["על הזמן שהקדשת לעצמך,","לזוגיות שלך,","וגם לשאלות שלי ;)"].forEach(t=>p.append(el("span","",t)));s.append(p)}
   P("תודה שישבת וכתבת לי. אני יודעת שלא תמיד קל לכתוב דברים כאלה.");
   if(care)P("כתבת לי דברים שחשוב לי שלא תישארי איתם לבד. אני לא יכולה לסייע בזה דרך השאלון, וחשוב מאד שתפני לאיש מקצוע לעזרה.");
+  if(!care){const d=el("div","diary");d.hidden=true;d.append(el("h3","","סיכמתי לך כאן את כל מה ששיתפת"),el("p","","שיישאר לך יומן קטן מרגע העצירה הזה ♥"));s.append(d);setTimeout(()=>showDiary(d))}
   const c=el("div","coupon"),m=el("img");m.src="img/magnetit-logo.webp";m.width=640;m.height=320;m.alt="מגנטית";
-  c.append(m,el("h3","","הקורס ״מגנטית״, ממש במתנה, במקום לשלם 87\u00a0ש״ח"));
+  c.append(m,el("h3","","ועכשיו המתנה שלך: הקורס ״מגנטית״, ממש במתנה, במקום לשלם 87\u00a0ש״ח"));
   c.append(el("p","",a.thin?"אנחנו נקרא את מה שכתבת, ונשלח לך את הגישה לקורס למייל. בלי תשלום ובלי קוד.":"הגישה לקורס בדרך אלייך למייל, תוך כמה דקות. בלי תשלום ובלי קוד. לא רואה אותה? תציצי גם בקידומי מכירות ובספאם."));
   if(!care)c.append(el("p","","ובינתיים, תתחילי באבחון, הוא יגלה לך מה סגנון המאמץ שלך בזוגיות. (בסוף האבחון יש הצעה לקנות את ״מגנטית״. את לא צריכה, היא כבר שלך:)"));
   if(!care){const d=el("a","btn","להתחיל באבחון");d.href="https://shoshizelikovith.com/diagnosis/?utm_source=sheelon";d.target="_blank";d.rel="noopener";c.append(d)}
