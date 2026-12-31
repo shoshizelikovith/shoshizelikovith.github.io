@@ -100,22 +100,21 @@ async function showDiary(d){
   d.append(v,o,b,n);d.hidden=false;if(m.height*v.clientWidth/m.width<=v.clientHeight+4){v.classList.add("open");o.remove()}}
 function done(){
   save(true);$(".bar i").style.width="100%";$(".nav").hidden=true;
-  const s=el("section","q"),P=t=>s.append(el("p","help",t)),care=CARE.test(Object.values(a).flat().join(" "));
-  if(!care){const m=el("img","art");m.src="img/burst.webp";m.width=500;m.height=676;m.alt="";s.append(m)}
-  const h=el("h2","",care?`תודה${a.name?" "+a.name:""}, סיימת`:`כל הכבוד${a.name?" "+a.name:""}, אלופה!`);h.tabIndex=-1;s.append(h);
-  if(!care){const p=el("p","help praise");["על הזמן שהקדשת לעצמך,","לזוגיות שלך,","וגם לשאלות שלי ;)"].forEach(t=>p.append(el("span","",t)));s.append(p)}
+  const s=el("section","q"),P=t=>s.append(el("p","help",t));
+  {const m=el("img","art");m.src="img/burst.webp";m.width=500;m.height=676;m.alt="";s.append(m)}
+  const h=el("h2","",`כל הכבוד${a.name?" "+a.name:""}, אלופה!`);h.tabIndex=-1;s.append(h);
+  {const p=el("p","help praise");["על הזמן שהקדשת לעצמך,","לזוגיות שלך,","וגם לשאלות שלי ;)"].forEach(t=>p.append(el("span","",t)));s.append(p)}
   P("תודה שישבת וכתבת לי. אני יודעת שלא תמיד קל לכתוב דברים כאלה.");
-  if(care)P("כתבת לי דברים שחשוב לי שלא תישארי איתם לבד. אני לא יכולה לסייע בזה דרך השאלון, וחשוב מאד שתפני לאיש מקצוע לעזרה.");
-  if(!care){const d=el("div","diary");d.hidden=true;d.append(el("h3","","סיכמתי לך כאן את כל מה ששיתפת"),el("p","","שיישאר לך יומן קטן מרגע העצירה הזה ♥"));s.append(d);setTimeout(()=>showDiary(d))}
+  {const d=el("div","diary");d.hidden=true;d.append(el("h3","","סיכמתי לך כאן את כל מה ששיתפת"),el("p","","שיישאר לך יומן קטן מרגע העצירה הזה ♥"));s.append(d);setTimeout(()=>showDiary(d))}
   const c=el("div","coupon"),m=el("img");m.src="img/magnetit-logo.webp";m.width=640;m.height=320;m.alt="מגנטית";
   c.append(m,el("h3","","ועכשיו המתנה שלך: הקורס ״מגנטית״, ממש במתנה, במקום לשלם 87\u00a0ש״ח"));
   c.append(el("p","",a.thin?"אנחנו נקרא את מה שכתבת, ונשלח לך את הגישה לקורס למייל. בלי תשלום ובלי קוד.":"הגישה לקורס בדרך אלייך למייל, תוך כמה דקות. בלי תשלום ובלי קוד. לא רואה אותה? תציצי גם בקידומי מכירות ובספאם."));
-  if(!care)c.append(el("p","","ובינתיים, תתחילי באבחון, הוא יגלה לך מה סגנון המאמץ שלך בזוגיות. (בסוף האבחון יש הצעה לקנות את ״מגנטית״. את לא צריכה, היא כבר שלך:)"));
-  if(!care){const d=el("a","btn","להתחיל באבחון");d.href="https://shoshizelikovith.com/diagnosis/?utm_source=sheelon";d.target="_blank";d.rel="noopener";c.append(d)}
+  c.append(el("p","","ובינתיים, תתחילי באבחון, הוא יגלה לך מה סגנון המאמץ שלך בזוגיות. (בסוף האבחון יש הצעה לקנות את ״מגנטית״. את לא צריכה, היא כבר שלך:)"));
+  {const d=el("a","btn","להתחיל באבחון");d.href="https://shoshizelikovith.com/diagnosis/?utm_source=sheelon";d.target="_blank";d.rel="noopener";c.append(d)}
   s.append(c);
   if(a.in20!=="no")P("לגבי קבוצת המיקוד לפעילות החדשה שלי (20 נשים בלבד): בימים הקרובים תקבלי תשובה, ואם נכנסת, גם קישור כניסה. אז שימי עין על המייל ועל הווטסאפ, שלא תפספסי כלום.");
   P("ואת גם בהגרלה על ״אשה ללא מאמץ״, המסע השלם. מגרילות ביום ראשון, 24.1.");
-  if(!care){const l=el("a","btn wa","להצטרף לקבוצת הווטסאפ");l.append(el("span","arr","←"));P("ובינתיים, בואי להיות איתי גם בווטסאפ:)");l.href="https://chat.whatsapp.com/GQkop31ZpyfIIINsou3l8b";l.target="_blank";l.rel="noopener";s.append(l)}
+  {const l=el("a","btn wa","להצטרף לקבוצת הווטסאפ");l.append(el("span","arr","←"));P("ובינתיים, בואי להיות איתי גם בווטסאפ:)");l.href="https://chat.whatsapp.com/GQkop31ZpyfIIINsou3l8b";l.target="_blank";l.rel="noopener";s.append(l)}
   const f=el("p","help","חיבוק ♥ שושי");f.style.marginTop="24px";s.append(f);
   box.replaceChildren(s);scrollTo(0,0);h.focus({preventScroll:true})}
 document.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>{$("#home").hidden=true;$("#quiz").hidden=false;show()});
